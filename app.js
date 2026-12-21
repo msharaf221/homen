@@ -32,7 +32,7 @@
       '  <div class="drawer__veil" data-close-cart></div>',
       '  <aside class="drawer__panel" role="dialog" aria-label="Cart">',
       '    <div class="drawer__head">',
-      '      <h3>Cart / السلة</h3>',
+      '      <h3>Cart / <span class="ar">السلة</span></h3>',
       '      <button data-close-cart aria-label="Close" style="font-size:20px">✕</button>',
       '    </div>',
       '    <div class="drawer__body" id="cartBody"></div>',
@@ -262,7 +262,7 @@
       img2 ? '    <img src="' + esc(img2) + '" alt="" loading="lazy">' : '',
       '  </a>',
       '  <div class="card__sizes">' + sizeBtns + '</div>',
-      '  <a class="card__quick" href="product.html?id=' + encodeURIComponent(p.id) + '">Quick add / اختار مقاسك</a>',
+      '  <a class="card__quick" href="product.html?id=' + encodeURIComponent(p.id) + '">Quick add / <span class="ar">اختار مقاسك</span></a>',
       '  <div class="card__body">',
       '    <div class="card__name">' + esc(p.name) + '</div>',
       '    <div class="card__color">' + esc(p.color) + ' · ' + esc(p.nameAr || '') + '</div>',
@@ -331,7 +331,11 @@
       var val = c[key];
       if (val == null) return;
       if (key === 'marquee' && Array.isArray(val)) {
-        var line = val.concat(val).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+        var line = val.concat(val).map(function (t) {
+          /* Arabic items keep their own tracking: letter-spacing breaks the joins */
+          var cls = /[\u0600-\u06FF]/.test(t) ? ' class="ar"' : '';
+          return '<span' + cls + '>' + esc(t) + '</span>';
+        }).join('');
         el.innerHTML = line;
       } else {
         el.textContent = val;
@@ -427,7 +431,7 @@
       '  <div class="pdp__ar">' + esc(p.nameAr || '') + ' — ' + esc(p.colorAr || p.color) + '</div>',
       '  <div class="pdp__price">' + S.money(p.price) + (p.compareAt > p.price ? ' <s>' + S.money(p.compareAt) + '</s>' : '') + '</div>',
       '  <p class="pdp__desc">' + esc(p.desc) + '</p>',
-      '  <div class="mono" style="color:var(--mute);margin-bottom:8px">' + (stock > 0 ? 'In stock / متاح' : 'Sold out / خلص') + '</div>',
+      '  <div class="mono" style="color:var(--mute);margin-bottom:8px">' + (stock > 0 ? 'In stock / <span class="ar">متاح</span>' : 'Sold out / <span class="ar">خلص</span>') + '</div>',
       '  <div class="sizes" id="sizeRow">' + S.SIZES.map(function (s) {
         var n = (p.sizes && p.sizes[s]) || 0;
         return '<button class="size-btn" data-size="' + s + '"' + (n ? '' : ' disabled') + '>' + s + '</button>';
@@ -437,9 +441,9 @@
       '    <a class="btn btn--ghost" id="waOrder" target="_blank" rel="noopener" href="#"><span>Order on WhatsApp</span></a>',
       '  </div>',
       '  <div class="acc">',
-      '    <div class="acc__item"><button class="acc__btn"><span>التفاصيل / Details</span><span>+</span></button><div class="acc__panel">' + esc(p.descAr || p.desc) + '</div></div>',
-      '    <div class="acc__item"><button class="acc__btn"><span>الشحن والاستبدال / Shipping</span><span>+</span></button><div class="acc__panel">شحن لكل المحافظات. الاستبدال خلال ١٤ يوم بشرط إن التاج متبهدلش. الشحن مجاني فوق ' + S.money(S.data().settings.freeShippingOver) + '.</div></div>',
-      '    <div class="acc__item"><button class="acc__btn"><span>المقاسات / Size</span><span>+</span></button><div class="acc__panel">القصة oversized. لو بين مقاسين خد الأصغر لو عايز قصة عادية، والأكبر لو عايزها واسعة زيادة.</div></div>',
+      '    <div class="acc__item"><button class="acc__btn"><span><span class="ar">التفاصيل</span> / Details</span><span>+</span></button><div class="acc__panel">' + esc(p.descAr || p.desc) + '</div></div>',
+      '    <div class="acc__item"><button class="acc__btn"><span><span class="ar">الشحن والاستبدال</span> / Shipping</span><span>+</span></button><div class="acc__panel">شحن لكل المحافظات. الاستبدال خلال ١٤ يوم بشرط إن التاج متبهدلش. الشحن مجاني فوق ' + S.money(S.data().settings.freeShippingOver) + '.</div></div>',
+      '    <div class="acc__item"><button class="acc__btn"><span><span class="ar">المقاسات</span> / Size</span><span>+</span></button><div class="acc__panel">القصة oversized. لو بين مقاسين خد الأصغر لو عايز قصة عادية، والأكبر لو عايزها واسعة زيادة.</div></div>',
       '  </div>',
       '</div>'
     ].join('\n');

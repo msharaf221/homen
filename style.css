@@ -105,7 +105,7 @@ input, select, textarea { font: inherit; color: inherit; }
   gap: 42px;
 }
 
-.ticker__track span::after { content: '◆'; font-size: 6px; }
+.ticker__track > span::after { content: '◆'; font-size: 6px; }
 
 @keyframes slide {
   from { transform: translateX(0); }
@@ -1013,10 +1013,10 @@ input, select, textarea { font: inherit; color: inherit; }
   background: var(--paper);
   color: var(--ink);
   padding: 13px 22px;
-  font-family: var(--f-mono);
-  font-size: 10.5px;
-  letter-spacing: .16em;
-  text-transform: uppercase;
+  font-family: var(--f-ar);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
   z-index: 200;
   opacity: 0;
   pointer-events: none;
@@ -1316,6 +1316,17 @@ html.noanim .reveal { opacity: 1 !important; transform: none !important; transit
   font-weight: 900;
   font-stretch: 125%;
 }
+
+/* Arabic runs inside tracked Latin labels: letter-spacing breaks the cursive
+   joins, so Arabic keeps its own tracking wherever it sits in a mono label. */
+.ticker__track span.ar, .card__quick .ar, .drawer__head .ar, .mono .ar,
+.acc__btn .ar, .acc__panel .ar { letter-spacing: 0; }
+
+/* The checkout form is Arabic-only, so its labels and errors take the small
+   Arabic role instead of the mono face they inherit (mono has no Arabic). */
+.field label { font-family: var(--f-ar); font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.field__err { font-family: var(--f-ar); letter-spacing: 0; }
+.field input, .field select, .field textarea { font-family: var(--f-ar); letter-spacing: 0; }
 
 /* Aref Ruqaa is a calligraphic naskh: readable only from about 34px up.
    Below that the words merge and the dots/tashkeel collide, so smaller
