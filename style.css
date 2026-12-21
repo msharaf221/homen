@@ -1215,6 +1215,8 @@ html.noanim .reveal { opacity: 1 !important; transform: none !important; transit
   .pdp__info { position: static; }
 }
 
+.hero--short { min-height: min(72vh, 720px); }
+
 @media (max-width: 860px) {
   .head__in { grid-template-columns: auto 1fr auto; height: 64px; }
   .head__nav { display: none; }
@@ -1229,8 +1231,34 @@ html.noanim .reveal { opacity: 1 !important; transform: none !important; transit
   .foot__grid { grid-template-columns: 1fr; gap: 26px; }
   .card__quick { display: none; }
   .card__sizes { display: none; }
-  .hero__media { background-position: center 72%; }
-  .hero { min-height: 88vh; }
+  /* mobile hero: show the square source at its own scale instead of
+     stretching a 640px photo over a full-height phone viewport */
+  .hero, .hero--short {
+    min-height: 0;
+    display: block;
+    background: var(--ink);
+  }
+  .hero__media {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background-size: cover;
+    background-position: center;
+    transform: none;
+    animation: none;
+  }
+  .hero__media::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 34%;
+    background: linear-gradient(180deg, transparent, var(--ink));
+    pointer-events: none;
+  }
+  .hero__veil { display: none; }
+  .hero__in { padding: 26px var(--pad) 34px; }
+  .hero h1 { font-size: clamp(46px, 15.5vw, 78px); }
 }
 
 /* ---------- mobile menu ---------- */
