@@ -244,6 +244,16 @@ input, select, textarea { font: inherit; color: inherit; }
   animation: heroIn 1.6s var(--ease) forwards;
 }
 
+.hero__media picture { display: block; width: 100%; height: 100%; }
+
+.hero__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
 @keyframes heroIn {
   to { transform: scale(1); }
 }
@@ -1231,14 +1241,39 @@ html.noanim .reveal { opacity: 1 !important; transform: none !important; transit
   .foot__grid { grid-template-columns: 1fr; gap: 26px; }
   .card__quick { display: none; }
   .card__sizes { display: none; }
-  /* mobile hero: show the square source at its own scale instead of
-     stretching a 640px photo over a full-height phone viewport */
-  .hero, .hero--short {
-    min-height: 0;
-    display: block;
+  /* landing hero: full-bleed portrait photo, type sitting over a bottom
+     gradient. The phone gets the 1080x1920 original, not the 640 square. */
+  .hero {
+    min-height: calc(100vh - 99px);
+    min-height: calc(100svh - 99px);
     background: var(--ink);
   }
-  .hero__media {
+  .hero__media { background-position: center 46%; }
+  .hero__media img { object-position: center 46%; }
+  .hero__media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg,
+      rgba(0, 0, 0, .38) 0%,
+      rgba(0, 0, 0, 0) 20%,
+      rgba(0, 0, 0, .30) 48%,
+      rgba(0, 0, 0, .88) 86%,
+      var(--ink) 100%);
+    pointer-events: none;
+  }
+  .hero__veil { display: none; }
+  .hero__in { padding: 0 var(--pad) 26px; }
+  .hero__kicker { margin-bottom: 10px; font-size: 9.5px; letter-spacing: .2em; }
+  .hero h1 { font-size: clamp(38px, 12.4vw, 58px); line-height: .92; margin-bottom: 4px; }
+  .hero__ar { font-size: clamp(20px, 5.6vw, 26px); margin: 2px 0 10px; }
+  .hero__sub { font-size: 13px; line-height: 1.5; margin: 0 0 14px; max-width: 36ch; }
+  .hero__cta { gap: 8px; }
+  .hero__cta .btn { flex: 1 1 0; min-width: 0; height: 44px; padding: 0 12px; font-size: 9.5px; letter-spacing: .12em; }
+
+  /* story page: the square brand photo at its own scale, type underneath */
+  .hero--short { min-height: 0; display: block; }
+  .hero--short .hero__media {
     position: relative;
     inset: auto;
     width: 100%;
@@ -1248,17 +1283,12 @@ html.noanim .reveal { opacity: 1 !important; transform: none !important; transit
     transform: none;
     animation: none;
   }
-  .hero__media::after {
-    content: '';
-    position: absolute;
+  .hero--short .hero__media::after {
     inset: auto 0 0 0;
-    height: 34%;
-    background: linear-gradient(180deg, transparent, var(--ink));
-    pointer-events: none;
+    height: 24%;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 50%, var(--ink));
   }
-  .hero__veil { display: none; }
-  .hero__in { padding: 26px var(--pad) 34px; }
-  .hero h1 { font-size: clamp(46px, 15.5vw, 78px); }
+  .hero--short .hero__in { padding: 20px var(--pad) 28px; }
 }
 
 /* ---------- mobile menu ---------- */
