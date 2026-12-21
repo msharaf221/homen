@@ -11,7 +11,7 @@
   --a-bad: #a3131c;
   --f-ar: 'Noto Kufi Arabic', 'Cairo', system-ui, sans-serif;
   --f-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --f-disp: 'Anton', 'Arial Narrow', sans-serif;
+  --f-disp: 'Bodoni Moda', 'Didot', serif;
 }
 
 * { box-sizing: border-box; }
