@@ -120,7 +120,7 @@
     if (!d) return;
     d.classList.add('is-open');
     d.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('is-locked');
+    document.body.classList.add('is-locked', 'is-cart');
     renderCart();
   }
 
@@ -129,7 +129,7 @@
     if (!d) return;
     d.classList.remove('is-open');
     d.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('is-locked');
+    document.body.classList.remove('is-locked', 'is-cart');
   }
 
   /* ---------------- checkout ---------------- */
