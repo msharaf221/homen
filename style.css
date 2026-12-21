@@ -555,7 +555,7 @@ input, select, textarea { font: inherit; color: inherit; }
   align-items: baseline;
 }
 
-.card__price s { color: var(--mute); font-size: 11px; }
+.card__price s { color: #8f8c86; font-size: 12px; margin-left: 2px; }
 
 .card__sizes {
   position: absolute;
