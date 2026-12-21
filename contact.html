@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contact — HOMEN</title>
 <meta name="description" content="Order HOMEN on WhatsApp — +20 106 492 4939. Shipping across Egypt, 14-day exchange.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="favicon.png">
 </head>
@@ -29,7 +27,7 @@
       <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
     </button>
     <a class="logo" href="index.html" aria-label="HOMEN home">
-      <img class="logo__emblem" src="emblem.png" alt="HOMEN" width="180" height="64">
+      <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
     </a>
     <div class="head__actions">
       <button class="icon-btn" data-open-search aria-label="Search">
@@ -114,7 +112,7 @@
   <div class="wrap">
     <div class="foot__grid">
       <div>
-        <div class="foot__brand"><img class="foot__emblem" src="emblem.png" alt="HOMEN" width="140" height="48"></div>
+        <div class="foot__brand"><picture><source type="image/webp" srcset="emblem-380.webp"><img class="foot__emblem" src="emblem-380.png" alt="HOMEN" width="140" height="48"></picture></div>
         <p style="color:var(--mute);font-size:13px;max-width:28ch" data-content="footerNote">More than brand™ — Cairo, Egypt</p>
       </div>
       <div>

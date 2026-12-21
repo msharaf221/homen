@@ -123,7 +123,7 @@
         badge: 'LIMITED',
         featured: true,
         visible: true,
-        images: ['p-hoodie-black-arabic.jpg', 'p-hoodie-black-plain.jpg'],
+        images: ['p-hoodie-black-arabic.webp', 'p-hoodie-black-plain.webp'],
         sizes: sizeStock(14),
         desc: 'Heavyweight 450gsm fleece, double metal zipper, hooded. Arabic calligraphy on the chest: "خرج عن المألوف ولم يعد". Cut oversized, drops at the shoulder.',
         descAr: 'قطن تقيل ٤٥٠ جرام، سحاب مزدوج معدني، بقبعة. الكتابة العربية على الصدر. القصة واسعة ومنزلقة من الكتف.'
@@ -141,7 +141,7 @@
         badge: '',
         featured: true,
         visible: true,
-        images: ['p-hoodie-navy-arabic.jpg', 'p-hoodie-navy-mask.jpg'],
+        images: ['p-hoodie-navy-arabic.webp', 'p-hoodie-navy-mask.webp'],
         sizes: sizeStock(11),
         desc: 'Same heavyweight body in deep navy, double zipper, Arabic calligraphy across the chest. The navy reads black under low light.',
         descAr: 'نفس الجسم التقيل بلون كحلي غامق، سحاب مزدوج، والكتابة العربية على الصدر.'
@@ -159,7 +159,7 @@
         badge: '',
         featured: true,
         visible: true,
-        images: ['p-hoodie-black-plain.jpg', 'p-hoodie-black-arabic.jpg'],
+        images: ['p-hoodie-black-plain.webp', 'p-hoodie-black-arabic.webp'],
         sizes: sizeStock(16),
         desc: 'The core piece: 450gsm fleece, double metal zipper, clean chest. Nothing on it, everything in the cut.',
         descAr: 'القطعة الأساسية: قطن ٤٥٠ جرام، سحاب مزدوج معدني، ومن غير أي كتابة. القصة هي اللي بتتكلم.'
@@ -177,7 +177,7 @@
         badge: '',
         featured: false,
         visible: true,
-        images: ['p-hoodie-grey.jpg', 'p-hoodie-grey-mask.jpg'],
+        images: ['p-hoodie-grey.webp', 'p-hoodie-grey-mask.webp'],
         sizes: sizeStock(12),
         desc: 'Washed grey heavyweight fleece with the same double zipper. Fades into a softer grey with every wash.',
         descAr: 'رمادي مغسول بنفس السحاب المزدوج. بيفتح لون أكتر مع كل غسلة.'
@@ -195,7 +195,7 @@
         badge: 'NEW',
         featured: true,
         visible: true,
-        images: ['p-hoodie-black-mask.jpg', 'p-hoodie-black-arabic.jpg'],
+        images: ['p-hoodie-black-mask.webp', 'p-hoodie-black-arabic.webp'],
         sizes: sizeStock(9),
         desc: 'Balaclava print stitched into the chest, tonal on black. Off the radar, on the mission.',
         descAr: 'طبعة البالاكلافا على الصدر، سودا على أسود. بعيد عن الأنظار، وفي المهمة.'
@@ -213,7 +213,7 @@
         badge: 'NEW',
         featured: false,
         visible: true,
-        images: ['p-hoodie-navy-mask.jpg', 'p-hoodie-navy-arabic.jpg'],
+        images: ['p-hoodie-navy-mask.webp', 'p-hoodie-navy-arabic.webp'],
         sizes: sizeStock(8),
         desc: 'Balaclava print on deep navy. Heavy fleece, oversized hood, ribbed cuffs.',
         descAr: 'طبعة البالاكلافا على كحلي غامق. قطن تقيل وقبعة واسعة.'
@@ -231,7 +231,7 @@
         badge: '',
         featured: false,
         visible: true,
-        images: ['p-hoodie-grey-mask.jpg', 'p-hoodie-grey.jpg'],
+        images: ['p-hoodie-grey-mask.webp', 'p-hoodie-grey.webp'],
         sizes: sizeStock(10),
         desc: 'The balaclava print in black on washed grey — the loudest piece in the quietest colour.',
         descAr: 'طبعة البالاكلافا سودا على رمادي مغسول — أعلى قطعة في أهدى لون.'
@@ -249,7 +249,7 @@
         badge: 'SET',
         featured: true,
         visible: true,
-        images: ['p-hoodie-grey.jpg', 'p-hoodie-grey-mask.jpg'],
+        images: ['p-hoodie-grey.webp', 'p-hoodie-grey-mask.webp'],
         sizes: sizeStock(6),
         desc: 'The full set: double zipper sweatshirt + wide leg sweatpants, same fleece, same wash. Numbered drop, cut once.',
         descAr: 'الطقم الكامل: سويت شيرت دبل زيب + بنطلون واسع، نفس القماش ونفس الغسلة. إصدار مرقم ومحدود.'

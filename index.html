@@ -11,9 +11,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="hero-keffiyeh-900.webp" imagesrcset="hero-keffiyeh-480.webp 480w, hero-keffiyeh-900.webp 900w" imagesizes="100vw" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="favicon.png">
 </head>
@@ -35,7 +34,7 @@
       <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
     </button>
     <a class="logo" href="index.html" aria-label="HOMEN home">
-      <img class="logo__emblem" src="emblem.png" alt="HOMEN" width="180" height="64">
+      <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
     </a>
     <div class="head__actions">
       <button class="icon-btn" data-open-search aria-label="Search">
@@ -53,6 +52,8 @@
 <section class="hero">
   <div class="hero__media">
     <picture>
+      <source type="image/webp" media="(max-width: 860px)" srcset="hero-keffiyeh-480.webp 480w, hero-keffiyeh-900.webp 900w" sizes="100vw">
+      <source type="image/webp" srcset="hero-keffiyeh-900.webp 900w" sizes="100vw">
       <source media="(max-width: 860px)" srcset="hero-keffiyeh-portrait-810.jpg 810w, hero-keffiyeh-portrait.jpg 1080w" sizes="100vw">
       <img src="hero-keffiyeh-portrait.jpg" alt="" width="1080" height="1920" fetchpriority="high" decoding="async">
     </picture>
@@ -129,9 +130,9 @@
     </div>
   </div>
   <div class="look">
-    <div class="look__item reveal"><img src="hero-desert.jpg" alt="HOMEN — off the radar"><div class="look__cap"><span class="mono">Off the radar</span><span class="ar">بعيد عن الأنظار</span></div></div>
-    <div class="look__item reveal"><img src="hero-truck.jpg" alt="HOMEN on the mission"><div class="look__cap"><span class="mono">On the mission</span><span class="ar">في المهمة</span></div></div>
-    <div class="look__item reveal"><img src="look-window.jpg" alt="HOMEN keffiyeh"><div class="look__cap"><span class="mono">Balance</span><span class="ar">توازن</span></div></div>
+    <div class="look__item reveal"><img src="hero-desert.webp" alt="HOMEN — off the radar"><div class="look__cap"><span class="mono">Off the radar</span><span class="ar">بعيد عن الأنظار</span></div></div>
+    <div class="look__item reveal"><img src="hero-truck.webp" alt="HOMEN on the mission"><div class="look__cap"><span class="mono">On the mission</span><span class="ar">في المهمة</span></div></div>
+    <div class="look__item reveal"><img src="look-window.webp" alt="HOMEN keffiyeh"><div class="look__cap"><span class="mono">Balance</span><span class="ar">توازن</span></div></div>
     <div class="look__item reveal"><img src="p-hoodie-black-arabic.jpg" alt="HOMEN double zipper hoodie"><div class="look__cap"><span class="mono">Double zipper</span><span class="ar">خرج عن المألوف</span></div></div>
     <div class="look__item reveal"><img src="p-hoodie-grey-mask.jpg" alt="HOMEN balaclava hoodie"><div class="look__cap"><span class="mono">Balaclava</span><span class="ar">بعيد عن الأنظار</span></div></div>
   </div>
@@ -149,7 +150,7 @@
         <a class="btn btn--dark" href="about.html" style="margin-top:10px"><span>Read our story</span></a>
       </div>
       <div class="statement__media reveal">
-        <img src="look-window.jpg" alt="HOMEN">
+        <img src="look-window.webp" alt="HOMEN">
       </div>
     </div>
   </div>
@@ -183,7 +184,7 @@
   <div class="wrap">
     <div class="foot__grid">
       <div>
-        <div class="foot__brand"><img class="foot__emblem" src="emblem.png" alt="HOMEN" width="140" height="48"></div>
+        <div class="foot__brand"><picture><source type="image/webp" srcset="emblem-380.webp"><img class="foot__emblem" src="emblem-380.png" alt="HOMEN" width="140" height="48"></picture></div>
         <p style="color:var(--mute);font-size:13px;max-width:28ch" data-content="footerNote">More than brand™ — Cairo, Egypt</p>
       </div>
       <div>

@@ -355,7 +355,7 @@
     });
 
     var hero = q('.hero__media');
-    if (hero && !hero.querySelector('picture')) hero.style.backgroundImage = 'url("' + (hero.getAttribute('data-img') || 'hero-desert.jpg') + '")';
+    if (hero && !hero.querySelector('picture')) hero.style.backgroundImage = 'url("' + (hero.getAttribute('data-img') || 'hero-desert.webp') + '")';
   }
 
   /* ---------------- page inits ---------------- */

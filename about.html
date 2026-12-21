@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Our Story — HOMEN</title>
 <meta name="description" content="HOMEN — a community before a label. Heavyweight fleece, Arabic calligraphy, cut in black and white, made in Egypt.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="favicon.png">
 </head>
@@ -29,7 +27,7 @@
       <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
     </button>
     <a class="logo" href="index.html" aria-label="HOMEN home">
-      <img class="logo__emblem" src="emblem.png" alt="HOMEN" width="180" height="64">
+      <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
     </a>
     <div class="head__actions">
       <button class="icon-btn" data-open-search aria-label="Search">
@@ -45,7 +43,7 @@
 
 <main>
   <section class="hero hero--short">
-    <div class="hero__media" data-img="hero-truck.jpg"></div>
+    <div class="hero__media" data-img="hero-truck.webp"></div>
     <div class="hero__veil"></div>
     <div class="hero__in">
       <div class="hero__kicker mono">// Our story</div>
@@ -63,7 +61,7 @@
           <p>HOMEN started as "مُجتمعنا" — our community — before it was a label. A group of people who wanted clothes that said something in Arabic without shouting it, cut heavy, worn quiet.</p>
           <p>Every drop is small, numbered and cut once. When a piece is gone it does not come back. That is not marketing; it is how we keep the quality and the people in the same room.</p>
         </div>
-        <div class="statement__media reveal"><img src="look-window.jpg" alt="HOMEN"></div>
+        <div class="statement__media reveal"><img src="look-window.webp" alt="HOMEN"></div>
       </div>
     </div>
   </section>
@@ -103,7 +101,7 @@
   <section class="section" style="padding-top:0">
     <div class="wrap">
       <div class="statement">
-        <div class="statement__media reveal" style="aspect-ratio:1/1"><img src="hero-truck.jpg" alt="HOMEN off the radar"></div>
+        <div class="statement__media reveal" style="aspect-ratio:1/1"><img src="hero-truck.webp" alt="HOMEN off the radar"></div>
         <div class="statement__text reveal">
           <div class="mono" style="color:var(--mute);margin-bottom:14px">// 02 — The mission</div>
           <h2 style="font-size:clamp(24px,3.3vw,44px)">Off the radar, on the mission</h2>
@@ -117,7 +115,7 @@
 
   <section class="section monogram-band">
     <div class="wrap">
-      <img class="monogram" src="logo-mark-white.png" alt="HOMEN monogram" width="180" height="186">
+      <picture><source type="image/webp" srcset="logo-mark-white.webp"><img class="monogram" src="logo-mark-white.png" alt="HOMEN monogram" width="180" height="186"></picture>
       <div class="monogram-band__line mono">More than brand™</div>
     </div>
   </section>
@@ -137,7 +135,7 @@
   <div class="wrap">
     <div class="foot__grid">
       <div>
-        <div class="foot__brand"><img class="foot__emblem" src="emblem.png" alt="HOMEN" width="140" height="48"></div>
+        <div class="foot__brand"><picture><source type="image/webp" srcset="emblem-380.webp"><img class="foot__emblem" src="emblem-380.png" alt="HOMEN" width="140" height="48"></picture></div>
         <p style="color:var(--mute);font-size:13px;max-width:28ch" data-content="footerNote">More than brand™ — Cairo, Egypt</p>
       </div>
       <div>
