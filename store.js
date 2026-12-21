@@ -1,0 +1,590 @@
+/* HOMEN — data layer
+   كل حاجة بتتحفظ في المتصفح (localStorage) على الجهاز اللي فاتح الموقع.
+   مفيش سيرفر، عشان الموقع شغال على GitHub Pages. النسخ الاحتياطي من لوحة الإدارة. */
+
+(function () {
+  'use strict';
+
+  var KEY = 'homen_store_v1';
+  var CART = 'homen_cart_v1';
+
+  /* ---------- helpers ---------- */
+
+  function uid(prefix) {
+    return (prefix || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function money(n) {
+    n = Number(n) || 0;
+    return n.toLocaleString('en-US') + ' EGP';
+  }
+
+  function moneyShort(n) {
+    n = Number(n) || 0;
+    return n.toLocaleString('en-US');
+  }
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+  function orderNo() {
+    var d = new Date();
+    var stamp = String(d.getFullYear()).slice(2) +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      String(d.getDate()).padStart(2, '0');
+    var rnd = String(Math.floor(Math.random() * 9000) + 1000);
+    return 'HMN-' + stamp + '-' + rnd;
+  }
+
+  function hash(text) {
+    /* SHA-256 via WebCrypto; falls back to a simple digest on file:// where crypto.subtle may be missing */
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+          return b.toString(16).padStart(2, '0');
+        }).join('');
+      });
+    }
+    var h = 5381, i;
+    for (i = 0; i < text.length; i++) { h = ((h << 5) + h + text.charCodeAt(i)) >>> 0; }
+    return Promise.resolve('djb2-' + h.toString(16));
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- seed ---------- */
+
+  var SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+
+  function sizeStock(base) {
+    var out = {};
+    SIZES.forEach(function (s, i) { out[s] = Math.max(0, base - i * 2); });
+    return out;
+  }
+
+  var SEED = {
+    version: 1,
+    settings: {
+      storeName: 'HOMEN',
+      tagline: 'More than brand™',
+      currency: 'EGP',
+      whatsapp: '+201064924939',
+      whatsappDisplay: '01064924939',
+      instagram: 'https://www.instagram.com/homen.co',
+      email: '',
+      city: 'Cairo, Egypt',
+      shipping: 80,
+      freeShippingOver: 2500,
+      codEnabled: true,
+      instapayEnabled: true,
+      vodafoneEnabled: true,
+      adminUser: 'homen',
+      adminPassHash: 'PLACEHOLDER',
+      defaultAdminPass: 'homen2026',
+      passwordChanged: false,
+      pricesArePlaceholders: true
+    },
+    content: {
+      heroKicker: 'WINTER // 27 — LIVE NOW',
+      heroTitle: 'MORE THAN BRAND',
+      heroArabic: 'خرج عن المألوف ولم يعد',
+      heroSub: 'Streetwear cut in black and white. Made in Egypt, made for you.',
+      marquee: ['MORE THAN BRAND™', 'WINTER // 27', 'MADE FOR YOU', 'FREE SHIPPING OVER 2,500 EGP', 'أكثر من براند'],
+      dropTitle: 'THE WINTER DROP',
+      dropArabic: 'مجموعة الشتاء',
+      codeTitle: 'FASHION / DUNYA / DEEN',
+      codeArabic: 'الدين والدنيا واللبس — توازن',
+      codeBody: 'We started from a simple line: fashion, dunya, deen — balance. Clothing that carries Arabic calligraphy without noise, cut heavy, worn quiet. Everything here is made for the people who move between two worlds and refuse to pick one.',
+      aboutTitle: 'A BRAND WITH A MISSION',
+      aboutArabic: 'الحياة لمن يجرؤ',
+      aboutBody: 'HOMEN began as a community before it was a label — "مُجتمعنا" first, clothes second. Every drop is small, numbered and cut once. When a piece is gone, it does not come back.',
+      lookbookTitle: 'OFF THE RADAR',
+      lookbookArabic: 'بعيد عن الأنظار',
+      contactTitle: 'ORDER ON WHATSAPP',
+      contactArabic: 'اطلب على واتساب',
+      footerNote: 'More than brand™ — Cairo, Egypt'
+    },
+    products: [
+      {
+        id: 'hd-black-arabic',
+        name: 'DOUBLE ZIPPER HOODIE',
+        nameAr: 'هودي دبل زيب',
+        color: 'BLACK',
+        colorAr: 'أسود',
+        price: 1950,
+        compareAt: 0,
+        category: 'hoodies',
+        drop: 'WINTER // 27',
+        badge: 'LIMITED',
+        featured: true,
+        visible: true,
+        images: ['p-hoodie-black-arabic.jpg', 'p-hoodie-black-plain.jpg'],
+        sizes: sizeStock(14),
+        desc: 'Heavyweight 450gsm fleece, double metal zipper, hooded. Arabic calligraphy on the chest: "خرج عن المألوف ولم يعد". Cut oversized, drops at the shoulder.',
+        descAr: 'قطن تقيل ٤٥٠ جرام، سحاب مزدوج معدني، بقبعة. الكتابة العربية على الصدر. القصة واسعة ومنزلقة من الكتف.'
+      },
+      {
+        id: 'hd-navy-arabic',
+        name: 'DOUBLE ZIPPER HOODIE',
+        nameAr: 'هودي دبل زيب',
+        color: 'NAVY',
+        colorAr: 'كحلي',
+        price: 1950,
+        compareAt: 0,
+        category: 'hoodies',
+        drop: 'WINTER // 27',
+        badge: '',
+        featured: true,
+        visible: true,
+        images: ['p-hoodie-navy-arabic.jpg', 'p-hoodie-navy-mask.jpg'],
+        sizes: sizeStock(11),
+        desc: 'Same heavyweight body in deep navy, double zipper, Arabic calligraphy across the chest. The navy reads black under low light.',
+        descAr: 'نفس الجسم التقيل بلون كحلي غامق، سحاب مزدوج، والكتابة العربية على الصدر.'
+      },
+      {
+        id: 'hd-black-plain',
+        name: 'DOUBLE ZIPPER HOODIE',
+        nameAr: 'هودي دبل زيب',
+        color: 'BLACK',
+        colorAr: 'أسود',
+        price: 1850,
+        compareAt: 0,
+        category: 'hoodies',
+        drop: 'CORE',
+        badge: '',
+        featured: true,
+        visible: true,
+        images: ['p-hoodie-black-plain.jpg', 'p-hoodie-black-arabic.jpg'],
+        sizes: sizeStock(16),
+        desc: 'The core piece: 450gsm fleece, double metal zipper, clean chest. Nothing on it, everything in the cut.',
+        descAr: 'القطعة الأساسية: قطن ٤٥٠ جرام، سحاب مزدوج معدني، ومن غير أي كتابة. القصة هي اللي بتتكلم.'
+      },
+      {
+        id: 'hd-grey',
+        name: 'DOUBLE ZIPPER HOODIE',
+        nameAr: 'هودي دبل زيب',
+        color: 'GREY',
+        colorAr: 'رمادي',
+        price: 1850,
+        compareAt: 0,
+        category: 'hoodies',
+        drop: 'CORE',
+        badge: '',
+        featured: false,
+        visible: true,
+        images: ['p-hoodie-grey.jpg', 'p-hoodie-grey-mask.jpg'],
+        sizes: sizeStock(12),
+        desc: 'Washed grey heavyweight fleece with the same double zipper. Fades into a softer grey with every wash.',
+        descAr: 'رمادي مغسول بنفس السحاب المزدوج. بيفتح لون أكتر مع كل غسلة.'
+      },
+      {
+        id: 'hd-black-mask',
+        name: 'BALACLAVA HOODIE',
+        nameAr: 'هودي البالاكلافا',
+        color: 'BLACK',
+        colorAr: 'أسود',
+        price: 1950,
+        compareAt: 0,
+        category: 'hoodies',
+        drop: 'WINTER // 27',
+        badge: 'NEW',
+        featured: true,
+        visible: true,
+        images: ['p-hoodie-black-mask.jpg', 'p-hoodie-black-arabic.jpg'],
+        sizes: sizeStock(9),
+        desc: 'Balaclava print stitched into the chest, tonal on black. Off the radar, on the mission.',
+        descAr: 'طبعة البالاكلافا على الصدر، سودا على أسود. بعيد عن الأنظار، وفي المهمة.'
+      },
+      {
+        id: 'hd-navy-mask',
+        name: 'BALACLAVA HOODIE',
+        nameAr: 'هودي البالاكلافا',
+        color: 'NAVY',
+        colorAr: 'كحلي',
+        price: 1950,
+        compareAt: 0,
+        category: 'hoodies',
+        drop: 'WINTER // 27',
+        badge: 'NEW',
+        featured: false,
+        visible: true,
+        images: ['p-hoodie-navy-mask.jpg', 'p-hoodie-navy-arabic.jpg'],
+        sizes: sizeStock(8),
+        desc: 'Balaclava print on deep navy. Heavy fleece, oversized hood, ribbed cuffs.',
+        descAr: 'طبعة البالاكلافا على كحلي غامق. قطن تقيل وقبعة واسعة.'
+      },
+      {
+        id: 'hd-grey-mask',
+        name: 'BALACLAVA HOODIE',
+        nameAr: 'هودي البالاكلافا',
+        color: 'GREY',
+        colorAr: 'رمادي',
+        price: 1850,
+        compareAt: 0,
+        category: 'hoodies',
+        drop: 'WINTER // 27',
+        badge: '',
+        featured: false,
+        visible: true,
+        images: ['p-hoodie-grey-mask.jpg', 'p-hoodie-grey.jpg'],
+        sizes: sizeStock(10),
+        desc: 'The balaclava print in black on washed grey — the loudest piece in the quietest colour.',
+        descAr: 'طبعة البالاكلافا سودا على رمادي مغسول — أعلى قطعة في أهدى لون.'
+      },
+      {
+        id: 'set-winter-27',
+        name: 'WINTER // 27 FULL SET',
+        nameAr: 'طقم الشتاء // ٢٧',
+        color: 'GREY / BLACK',
+        colorAr: 'رمادي / أسود',
+        price: 3400,
+        compareAt: 3700,
+        category: 'sets',
+        drop: 'WINTER // 27',
+        badge: 'SET',
+        featured: true,
+        visible: true,
+        images: ['p-hoodie-grey.jpg', 'p-hoodie-grey-mask.jpg'],
+        sizes: sizeStock(6),
+        desc: 'The full set: double zipper sweatshirt + wide leg sweatpants, same fleece, same wash. Numbered drop, cut once.',
+        descAr: 'الطقم الكامل: سويت شيرت دبل زيب + بنطلون واسع، نفس القماش ونفس الغسلة. إصدار مرقم ومحدود.'
+      }
+    ],
+    orders: [],
+    customers: []
+  };
+
+  /* ---------- storage ---------- */
+
+  function read() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || !data.settings || !data.products) return null;
+      return data;
+    } catch (e) { return null; }
+  }
+
+  function write(data) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      console.error('HOMEN: تعذر الحفظ', e);
+      return false;
+    }
+  }
+
+  var memoryFallback = null;
+
+  function data() {
+    var d = read();
+    if (d) return d;
+    if (memoryFallback) return memoryFallback;
+    memoryFallback = clone(SEED);
+    write(memoryFallback);
+    return memoryFallback;
+  }
+
+  function save(d) {
+    memoryFallback = d;
+    return write(d);
+  }
+
+  function reset() {
+    var fresh = clone(SEED);
+    save(fresh);
+    return fresh;
+  }
+
+  function ensurePassword() {
+    var d = data();
+    if (d.settings.adminPassHash === 'PLACEHOLDER') {
+      return hash(d.settings.defaultAdminPass).then(function (h) {
+        d.settings.adminPassHash = h;
+        save(d);
+        return h;
+      });
+    }
+    return Promise.resolve(d.settings.adminPassHash);
+  }
+
+  /* ---------- products ---------- */
+
+  function products(opts) {
+    opts = opts || {};
+    var list = data().products.filter(function (p) {
+      return opts.includeHidden ? true : p.visible !== false;
+    });
+    if (opts.category && opts.category !== 'all') {
+      list = list.filter(function (p) { return p.category === opts.category; });
+    }
+    if (opts.featured) list = list.filter(function (p) { return p.featured; });
+    return list;
+  }
+
+  function product(id) {
+    return data().products.filter(function (p) { return p.id === id; })[0] || null;
+  }
+
+  function stockOf(p) {
+    var total = 0;
+    Object.keys(p.sizes || {}).forEach(function (k) { total += Number(p.sizes[k]) || 0; });
+    return total;
+  }
+
+  function upsertProduct(p) {
+    var d = data();
+    var i = d.products.findIndex(function (x) { return x.id === p.id; });
+    if (i === -1) {
+      p.id = p.id || uid('p');
+      d.products.unshift(p);
+    } else {
+      d.products[i] = p;
+    }
+    save(d);
+    return p;
+  }
+
+  function deleteProduct(id) {
+    var d = data();
+    d.products = d.products.filter(function (p) { return p.id !== id; });
+    save(d);
+  }
+
+  /* ---------- cart ---------- */
+
+  function cart() {
+    try { return JSON.parse(localStorage.getItem(CART)) || []; } catch (e) { return []; }
+  }
+
+  function setCart(items) {
+    localStorage.setItem(CART, JSON.stringify(items));
+    document.dispatchEvent(new CustomEvent('homen:cart'));
+    return items;
+  }
+
+  function addToCart(id, size, qty) {
+    var p = product(id);
+    if (!p) return null;
+    qty = Math.max(1, Number(qty) || 1);
+    var items = cart();
+    var line = items.filter(function (l) { return l.id === id && l.size === size; })[0];
+    if (line) { line.qty += qty; } else { items.push({ id: id, size: size, qty: qty }); }
+    return setCart(items);
+  }
+
+  function updateQty(id, size, qty) {
+    var items = cart().map(function (l) {
+      if (l.id === id && l.size === size) l.qty = Math.max(0, Number(qty) || 0);
+      return l;
+    }).filter(function (l) { return l.qty > 0; });
+    return setCart(items);
+  }
+
+  function removeLine(id, size) {
+    return setCart(cart().filter(function (l) { return !(l.id === id && l.size === size); }));
+  }
+
+  function clearCart() { return setCart([]); }
+
+  function cartDetailed() {
+    return cart().map(function (l) {
+      var p = product(l.id);
+      if (!p) return null;
+      return {
+        id: l.id, size: l.size, qty: l.qty,
+        name: p.name, color: p.color, price: p.price,
+        image: p.images[0], lineTotal: p.price * l.qty
+      };
+    }).filter(Boolean);
+  }
+
+  function totals(items) {
+    var s = data().settings;
+    var sub = items.reduce(function (a, l) { return a + l.lineTotal; }, 0);
+    var shipping = sub === 0 ? 0 : (s.freeShippingOver && sub >= s.freeShippingOver ? 0 : Number(s.shipping) || 0);
+    return { subtotal: sub, shipping: shipping, total: sub + shipping };
+  }
+
+  /* ---------- orders ---------- */
+
+  function createOrder(payload) {
+    var d = data();
+    var items = cartDetailed();
+    if (!items.length) return { ok: false, error: 'السلة فاضية' };
+    var t = totals(items);
+    var order = {
+      id: uid('o'),
+      no: orderNo(),
+      createdAt: new Date().toISOString(),
+      status: 'new',
+      items: items,
+      subtotal: t.subtotal,
+      shipping: t.shipping,
+      total: t.total,
+      customer: {
+        name: payload.name || '',
+        phone: payload.phone || '',
+        altPhone: payload.altPhone || '',
+        governorate: payload.governorate || '',
+        address: payload.address || '',
+        notes: payload.notes || ''
+      },
+      payment: payload.payment || 'cod',
+      source: payload.source || 'site'
+    };
+    d.orders.unshift(order);
+
+    /* customer roll-up */
+    var key = (order.customer.phone || '').replace(/\s+/g, '');
+    var cust = d.customers.filter(function (c) { return c.phone === key; })[0];
+    if (!cust) {
+      cust = { id: uid('c'), name: order.customer.name, phone: key, orders: 0, spent: 0, first: order.createdAt, last: order.createdAt };
+      d.customers.push(cust);
+    }
+    cust.name = order.customer.name || cust.name;
+    cust.orders += 1;
+    cust.spent += order.total;
+    cust.last = order.createdAt;
+
+    /* stock */
+    order.items.forEach(function (l) {
+      var p = d.products.filter(function (x) { return x.id === l.id; })[0];
+      if (p && p.sizes && typeof p.sizes[l.size] === 'number') {
+        p.sizes[l.size] = Math.max(0, p.sizes[l.size] - l.qty);
+      }
+    });
+
+    save(d);
+    clearCart();
+    return { ok: true, order: order };
+  }
+
+  function updateOrder(id, patch) {
+    var d = data();
+    var o = d.orders.filter(function (x) { return x.id === id; })[0];
+    if (!o) return null;
+    Object.assign(o, patch);
+    save(d);
+    return o;
+  }
+
+  function deleteOrder(id) {
+    var d = data();
+    d.orders = d.orders.filter(function (o) { return o.id !== id; });
+    save(d);
+    return d.orders;
+  }
+
+  function stats() {
+    var d = data();
+    var today = todayISO();
+    var paid = d.orders.filter(function (o) { return o.status !== 'cancelled'; });
+    var revenue = paid.reduce(function (a, o) { return a + o.total; }, 0);
+    var todayOrders = paid.filter(function (o) { return (o.createdAt || '').slice(0, 10) === today; });
+    var todayRevenue = todayOrders.reduce(function (a, o) { return a + o.total; }, 0);
+    var newOrders = d.orders.filter(function (o) { return o.status === 'new'; }).length;
+    var lowStock = d.products.filter(function (p) { return stockOf(p) <= 5; }).length;
+    return {
+      revenue: revenue,
+      orders: d.orders.length,
+      todayRevenue: todayRevenue,
+      todayOrders: todayOrders.length,
+      aov: paid.length ? Math.round(revenue / paid.length) : 0,
+      newOrders: newOrders,
+      lowStock: lowStock,
+      customers: d.customers.length,
+      products: d.products.length
+    };
+  }
+
+  function salesByDay(days) {
+    var d = data();
+    var out = [];
+    for (var i = days - 1; i >= 0; i--) {
+      var dt = new Date();
+      dt.setDate(dt.getDate() - i);
+      var key = dt.toISOString().slice(0, 10);
+      var sum = d.orders.filter(function (o) {
+        return o.status !== 'cancelled' && (o.createdAt || '').slice(0, 10) === key;
+      }).reduce(function (a, o) { return a + o.total; }, 0);
+      out.push({ day: key, total: sum });
+    }
+    return out;
+  }
+
+  /* ---------- whatsapp ---------- */
+
+  function waNumber() {
+    return String(data().settings.whatsapp || '').replace(/[^\d]/g, '');
+  }
+
+  function waLink(text) {
+    return 'https://wa.me/' + waNumber() + '?text=' + encodeURIComponent(text);
+  }
+
+  function orderMessage(order) {
+    var s = data().settings;
+    var lines = [];
+    lines.push('أوردر جديد من موقع HOMEN — ' + order.no);
+    lines.push('');
+    order.items.forEach(function (l) {
+      lines.push('• ' + l.name + ' / ' + l.color + ' — مقاس ' + l.size + ' × ' + l.qty + ' = ' + money(l.lineTotal));
+    });
+    lines.push('');
+    lines.push('الشحن: ' + money(order.shipping));
+    lines.push('الإجمالي: ' + money(order.total));
+    lines.push('');
+    lines.push('الاسم: ' + order.customer.name);
+    lines.push('الموبايل: ' + order.customer.phone);
+    if (order.customer.governorate) lines.push('المحافظة: ' + order.customer.governorate);
+    lines.push('العنوان: ' + order.customer.address);
+    if (order.customer.notes) lines.push('ملاحظات: ' + order.customer.notes);
+    lines.push('الدفع: ' + ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي', vodafone: 'فودافون كاش' }[order.payment] || order.payment));
+    return lines.join('\n');
+  }
+
+  /* ---------- export ---------- */
+
+  window.HOMEN = {
+    KEY: KEY,
+    SIZES: SIZES,
+    data: data,
+    save: save,
+    reset: reset,
+    ensurePassword: ensurePassword,
+    hash: hash,
+    products: products,
+    product: product,
+    stockOf: stockOf,
+    upsertProduct: upsertProduct,
+    deleteProduct: deleteProduct,
+    cart: cart,
+    addToCart: addToCart,
+    updateQty: updateQty,
+    removeLine: removeLine,
+    clearCart: clearCart,
+    cartDetailed: cartDetailed,
+    totals: totals,
+    createOrder: createOrder,
+    updateOrder: updateOrder,
+    deleteOrder: deleteOrder,
+    stats: stats,
+    salesByDay: salesByDay,
+    waNumber: waNumber,
+    waLink: waLink,
+    orderMessage: orderMessage,
+    money: money,
+    moneyShort: moneyShort,
+    esc: esc,
+    uid: uid,
+    todayISO: todayISO
+  };
+})();

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop — HOMEN</title>
+<meta name="description" content="Shop HOMEN — heavyweight hoodies, balaclava prints and wide-leg sets. Winter // 27.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0b'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='7' fill='none' stroke='%23f6f5f2' stroke-width='1.5'/%3E%3C/svg%3E">
+</head>
+<body data-page="shop">
+
+<div class="ticker">
+  <div class="ticker__track" data-content="marquee"><span>MORE THAN BRAND™</span><span>WINTER // 27</span><span>FREE SHIPPING OVER 2,500 EGP</span></div>
+</div>
+
+<header class="head">
+  <div class="head__in">
+    <nav class="head__nav">
+      <a href="shop.html">Shop</a>
+      <a href="shop.html?cat=sets">Sets</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <button class="burger icon-btn" data-open-menu aria-label="Menu">
+      <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
+    </button>
+    <a class="logo" href="index.html" aria-label="HOMEN home">
+      <svg width="116" height="36" viewBox="0 0 116 36" role="img" aria-label="HOMEN">
+        <ellipse cx="58" cy="18" rx="56" ry="16" fill="none" stroke="currentColor" stroke-width="1.1"/>
+        <text x="58" y="23" text-anchor="middle" font-family="Anton, Arial Narrow, sans-serif" font-size="15" letter-spacing="2.4" fill="currentColor">HOMEN</text>
+      </svg>
+    </a>
+    <div class="head__actions">
+      <button class="icon-btn" data-open-search aria-label="Search">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6" stroke="currentColor"/><path d="M12 12l5 5" stroke="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" data-open-cart aria-label="Cart">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 5h14l-1.2 10H3.2L2 5z" stroke="currentColor"/><path d="M6 5V3.5a3 3 0 016 0V5" stroke="currentColor"/></svg>
+        <span class="cart-count" data-cart-count style="display:none">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div class="mono" style="color:var(--mute-dark);margin-bottom:12px">// Winter 27 — all pieces</div>
+    <h1>Shop</h1>
+    <div class="ar">المتجر</div>
+  </div>
+
+  <div class="filters">
+    <div class="chips">
+      <button class="chip is-on" data-cat="all">All</button>
+      <button class="chip" data-cat="hoodies">Hoodies</button>
+      <button class="chip" data-cat="sets">Sets</button>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <span class="count" id="shopCount">0 PIECES</span>
+      <select class="select" id="sortSelect">
+        <option value="new">Newest</option>
+        <option value="price-asc">Price ↑</option>
+        <option value="price-desc">Price ↓</option>
+        <option value="name">A–Z</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid-products" id="shopGrid" style="margin:clamp(24px,4vw,44px) 0 clamp(60px,8vw,110px)"></div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__grid">
+      <div>
+        <div class="foot__brand">HOMEN</div>
+        <p style="color:var(--mute);font-size:13px;max-width:28ch" data-content="footerNote">More than brand™ — Cairo, Egypt</p>
+      </div>
+      <div>
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="shop.html">All pieces</a></li>
+          <li><a href="shop.html?cat=hoodies">Hoodies</a></li>
+          <li><a href="shop.html?cat=sets">Sets</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Brand</h4>
+        <ul>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+          <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Help</h4>
+        <ul>
+          <li><a href="contact.html">Shipping &amp; returns</a></li>
+          <li><a href="contact.html">Size guide</a></li>
+          <li><a href="admin.html">Admin</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot__bottom mono">
+      <span>© <span data-year>2026</span> HOMEN — More than brand™</span>
+      <span>Made in Egypt</span>
+    </div>
+  </div>
+</footer>
+
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
