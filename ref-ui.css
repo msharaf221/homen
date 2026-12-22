@@ -1035,7 +1035,10 @@ body.view-flat .card__shot--model { opacity: 0; }
   font-weight: 500;
   border-bottom-color: var(--r-ink);
 }
-.viewswitch[disabled] { opacity: .45; cursor: not-allowed; }
+.viewswitch[disabled] { opacity: 1; cursor: not-allowed; }
+.viewswitch[disabled] span { color: #757575; }
+.viewswitch[disabled] span[data-view="flat"] { color: #0b0b0b; }
+.viewswitch[disabled] i { background: #757575; }
 
 /* quick add sits in the media row, never over the price */
 .card { display: grid; grid-template-columns: 1fr; grid-template-rows: auto auto; }
@@ -1050,4 +1053,18 @@ body.view-flat .card__shot--model { opacity: 0; }
   margin: 0 10px 10px 0;
   width: 28px;
   height: 28px;
+}
+
+/* --- Flat view: the card keeps its label and its bookmark --------------- */
+body.view-flat .card__labels { opacity: 1; pointer-events: auto; }
+body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
+.card__labels .card__label {
+  color: #0b0b0b;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  padding: 2px 6px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: .08em;
 }
