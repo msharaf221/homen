@@ -17,8 +17,9 @@
     <div class="login__kick mono">// Access</div>
     <img class="login__emblem" src="../emblem-380.webp" alt="HOMEN" width="108" height="38">
     <h1>HOMEN</h1>
-    <p>لوحة الإدارة — دخول بكلمة السر</p>
+    <p id="loginSub">لوحة الإدارة — دخول بكلمة السر</p>
     <div class="login__err" id="loginErr"></div>
+    <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="username" style="display:none">
     <input type="password" id="loginPass" placeholder="كلمة السر" autocomplete="current-password" required>
     <button type="submit">دخول</button>
   </form>
@@ -70,6 +71,8 @@
 
 <div class="toast-a" id="toastA"></div>
 
+<script src="../supabase/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../store.js"></script>
 <script src="o.js"></script>
 </body>

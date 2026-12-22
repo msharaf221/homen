@@ -45,9 +45,34 @@
 
   function closeDrawer() { $('#drawer').classList.remove('is-open'); }
 
-  /* ---------- auth ---------- */
+  /* ---------- auth ----------
+     Three cases, in order:
+       1. a backend is configured  -> Supabase auth, a real session, no local password
+       2. no backend, localhost    -> the old local password, for development only
+       3. no backend, real host    -> the panel refuses to open and says so */
 
-  function logged() { return sessionStorage.getItem(SESSION) === '1'; }
+  function localDev() {
+    var h = location.hostname;
+    return h === 'localhost' || h === '127.0.0.1' || h === '' || location.protocol === 'file:';
+  }
+
+  function logged() {
+    if (S.configured()) return !!sessionStorage.getItem('homen.sb.on');
+    return sessionStorage.getItem(SESSION) === '1';
+  }
+
+  function notConfigured() {
+    $('#appView').style.display = 'none';
+    var v = $('#loginView');
+    v.style.display = 'grid';
+    var form = $('#loginForm');
+    if (form) form.innerHTML = [
+      '<div class="login__kick mono">// Setup</div>',
+      '<img class="login__emblem" src="../emblem-380.webp" alt="HOMEN" width="108" height="38">',
+      '<h1>HOMEN</h1>',
+      '<p>اللوحة مش متظبطة. لازم تحط رابط المشروع والمفتاح في <span class="mono">supabase/config.js</span> الأول.</p>'
+    ].join('');
+  }
 
   function showApp() {
     $('#loginView').style.display = 'none';
@@ -61,16 +86,41 @@
   }
 
   function initLogin() {
-    $('#loginForm').addEventListener('submit', function (e) {
+    var form = $('#loginForm');
+    var email = $('#loginEmail');
+    var pass = $('#loginPass');
+
+    if (S.configured()) {
+      $('#loginSub').textContent = 'لوحة الإدارة — دخول بالبريد وكلمة السر';
+      if (email) { email.style.display = 'block'; email.required = true; }
+      if (pass) pass.setAttribute('autocomplete', 'current-password');
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        $('#loginErr').textContent = '';
+        S.signIn((email && email.value || '').trim(), pass.value).then(function (sess) {
+          if (!sess) throw new Error('no session');
+          sessionStorage.setItem('homen.sb.on', '1');
+          pass.value = '';
+          S.load().then(showApp);
+        }).catch(function (err) {
+          $('#loginErr').textContent = 'الدخول فشل — ' + ((err && err.message) || 'اتأكد من البريد وكلمة السر');
+        });
+      });
+      return;
+    }
+
+    if (!localDev()) return;
+
+    form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var pass = $('#loginPass').value;
+      var v = pass.value;
       S.ensurePassword().then(function () {
-        return S.hash(pass);
+        return S.hash(v);
       }).then(function (h) {
         if (h === S.data().settings.adminPassHash) {
           sessionStorage.setItem(SESSION, '1');
           $('#loginErr').textContent = '';
-          $('#loginPass').value = '';
+          pass.value = '';
           showApp();
         } else {
           $('#loginErr').textContent = 'كلمة السر غلط';
@@ -118,7 +168,7 @@
     var days = S.salesByDay(14);
     var max = Math.max.apply(null, days.map(function (d) { return d.total; }).concat([1]));
     var orders = S.data().orders.slice(0, 6);
-    var low = S.data().products.filter(function (p) { return S.stockOf(p) <= 5; });
+    var low = S.products({ includeHidden: true }).filter(function (p) { return S.stockOf(p) <= 5; });
 
     $('#view').innerHTML = [
       st.newOrders ? '<div class="note">فيه <b>' + st.newOrders + '</b> أوردر جديد محتاج تأكيد. <a href="#orders" style="text-decoration:underline">افتح الأوردرات</a></div>' : '',
@@ -221,7 +271,7 @@
   }
 
   function viewProducts() {
-    var products = S.data().products;
+    var products = S.products({ includeHidden: true });
     $('#view').innerHTML = [
       '<div class="panel"><div class="panel__head"><h3>المنتجات (' + products.length + ')</h3>',
       '<button class="btn" id="newProduct">+ منتج جديد</button></div>',
@@ -365,10 +415,11 @@
       };
       S.SIZES.forEach(function (s) { obj.sizes[s] = Number(fd.get('size-' + s)) || 0; });
       if (!obj.name) { toast('اكتب اسم المنتج'); return; }
-      S.upsertProduct(obj);
-      toast('اتحفظ');
-      closeDrawer();
-      viewProducts();
+      var saved = S.upsertProduct(obj);
+      var done = function () { toast('اتحفظ'); closeDrawer(); viewProducts(); };
+      if (saved && typeof saved.then === 'function') {
+        saved.then(done).catch(function (e) { toast('الحفظ فشل — ' + ((e && e.message) || '')); });
+      } else { done(); }
     });
   }
 
@@ -532,6 +583,8 @@
 
     $('#logoutBtn').addEventListener('click', function () {
       sessionStorage.removeItem(SESSION);
+      sessionStorage.removeItem('homen.sb.on');
+      if (S.configured()) { S.signOut(); }
       showLogin();
     });
 
@@ -579,9 +632,22 @@
 
   /* ---------- boot ---------- */
 
-  S.ensurePassword().then(function () {
-    initLogin();
+  (function boot() {
     wire();
-    if (logged()) showApp(); else showLogin();
-  });
+    if (!S.configured() && !localDev()) { notConfigured(); return; }
+    if (S.configured()) {
+      initLogin();
+      S.load().then(function () { return S.authSession(); }).then(function (sess) {
+        if (sess) { sessionStorage.setItem('homen.sb.on', '1'); showApp(); } else showLogin();
+      }).catch(function () { showLogin(); });
+      S.onAuth(function (sess) {
+        if (!sess) { sessionStorage.removeItem('homen.sb.on'); showLogin(); }
+      });
+      return;
+    }
+    S.ensurePassword().then(function () {
+      initLogin();
+      if (logged()) showApp(); else showLogin();
+    });
+  })();
 })();
