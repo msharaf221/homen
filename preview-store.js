@@ -440,7 +440,7 @@
       return {
         id: l.id, size: l.size, qty: l.qty,
         name: p.name, color: p.color, price: p.price,
-        image: p.images[0], lineTotal: p.price * l.qty
+        image: imagesOf(p).flat, lineTotal: p.price * l.qty
       };
     }).filter(Boolean);
   }

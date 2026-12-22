@@ -310,7 +310,7 @@
       return (p.name + ' ' + p.color + ' ' + (p.nameAr || '') + ' ' + p.category + ' ' + (p.drop || '')).toLowerCase().indexOf(term) > -1;
     });
     box.innerHTML = hits.length ? hits.map(function (p) {
-      return '<a class="search__row" href="product.html?id=' + encodeURIComponent(p.id) + '"><span>' + esc(p.name) + ' — ' + esc(p.color) + '</span><span>' + S.money(p.price) + '</span></a>';
+      return '<a class="search__row" href="preview-product.html?id=' + encodeURIComponent(p.id) + '"><span>' + esc(p.name) + ' — ' + esc(p.color) + '</span><span>' + S.money(p.price) + '</span></a>';
     }).join('') : '<div class="search__row"><span>مفيش نتائج</span><span></span></div>';
   }
 
@@ -555,7 +555,8 @@
     var stock = S.stockOf(p);
     var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
     var saved = JSON.parse(localStorage.getItem('homen.saved') || '[]');
-    var shots = (p.images || []).slice(0, 4);
+    var shots = (S.imagesOf(p).all || []).slice(0, 4).map(function (im) { return im.src; });
+    if (!shots.length) shots = [''];
 
     function caption(src) {
       if (/arabic/.test(src)) return 'Arabic calligraphy';
@@ -615,7 +616,7 @@
       '    <button class="pd__wish' + (saved.indexOf(p.id) > -1 ? ' is-on' : '') + '" id="pdWish">' + ic.book + '<span>' + (saved.indexOf(p.id) > -1 ? 'Saved' : 'Add to wishlist') + '</span></button>',
       '  </div>',
       '  <div class="pd__colors">' + siblings.slice(0, 6).map(function (x) {
-        return '<a class="pd__swatch' + (x.id === p.id ? ' is-on' : '') + '" href="product.html?id=' + encodeURIComponent(x.id) + '" title="' + esc(x.color) + '"><img src="' + esc(S.imagesOf(x).flat) + '" alt="' + esc(x.color) + '" loading="lazy"></a>';
+        return '<a class="pd__swatch' + (x.id === p.id ? ' is-on' : '') + '" href="preview-product.html?id=' + encodeURIComponent(x.id) + '" title="' + esc(x.color) + '"><img src="' + esc(S.imagesOf(x).flat) + '" alt="' + esc(x.color) + '" loading="lazy"></a>';
       }).join('') + (siblings.length > 6 ? '<a class="pd__more" href="shop.html">+' + (siblings.length - 6) + ' colours</a>' : '') + '</div>',
 
       '  <div class="pd__row">',
