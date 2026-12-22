@@ -283,11 +283,41 @@
     return out;
   }
 
+  /* The model switch: which photo a card leads with. Remembered like the
+     density control, and honest about a product that has no on-model shot. */
+  function modelOn() {
+    try { return localStorage.getItem('homen.model') === '1'; } catch (e) { return false; }
+  }
+
+  function anyModel() {
+    return S.products({ includeHidden: true }).some(function (p) { return !!S.imagesOf(p).model; });
+  }
+
+  var CARD_RENDERERS = [];
+  function repaintCards() { CARD_RENDERERS.forEach(function (f) { try { f(); } catch (e) {} }); }
+
+  function paintModelSwitches() {
+    qa('[data-model-switch]').forEach(function (b) {
+      b.setAttribute('aria-pressed', modelOn() ? 'true' : 'false');
+      b.setAttribute('aria-label', modelOn() ? 'على موديل' : 'بدون موديل');
+    });
+    var none = !anyModel();
+    qa('.model-note').forEach(function (n) {
+      n.classList.toggle('is-on', modelOn() && none);
+    });
+  }
+
   function cardHTML(p) {
     var im = S.imagesOf(p);
     var flat = im.flat;
     /* the on-model shot, where one exists, is the second photo the card flips to */
     var flip = im.model || (im.flip && im.flip !== flat ? im.flip : '');
+    /* in model view the on-model shot leads and the flat shot becomes the flip.
+       A product with no on-model shot keeps its flat shot and says so, quietly,
+       rather than showing the same photograph twice. */
+    var leadsWithModel = modelOn() && !!im.model;
+    var lead = leadsWithModel ? im.model : flat;
+    if (leadsWithModel) flip = flat;
     var soldOut = !Object.keys(p.sizes || {}).some(function (k) { return p.sizes[k] > 0; });
     var labels = soldOut ? '<span class="card__label">SOLD OUT</span>' : '';
     var sibs = styleSiblings(p);
@@ -303,7 +333,7 @@
       '<article class="card' + (flip ? ' card--flip' : '') + '" data-product="' + esc(p.id) + '">',
       '  <a class="card__media" href="' + href + '" aria-label="' + esc(p.name + ' ' + p.color) + '">',
       '    <span class="card__labels">' + labels + '</span>',
-      '    <img class="card__shot card__shot--flat" src="' + esc(flat) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
+      '    <img class="card__shot card__shot--flat" src="' + esc(lead) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
       flip ? '    <img class="card__shot card__shot--flip" src="' + esc(flip) + '" alt="" loading="lazy">' : '',
       flip ? '    <span class="card__dots" aria-hidden="true"><i></i><i></i></span>' : '',
       '  </a>',
@@ -316,6 +346,7 @@
       '  <div class="card__body">',
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
       variantLabel(p) ? '    <span class="card__variant">' + esc(variantLabel(p)) + '</span>' : '',
+      (modelOn() && !im.model) ? '    <span class="card__nomodel">مفيش صورة على موديل</span>' : '',
       '    <div class="card__swatches">' + swatches + (colors > 4 ? '<span class="card__more">+' + (colors - 4) + ' Colours</span>' : (colors > 1 ? '<span class="card__more">' + colors + ' Colours</span>' : '')) + '</div>',
       '    <p class="card__desc">' + esc(p.desc || '') + '</p>',
       '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s>' : '') + '<span>' + S.money(p.price) + '</span></div>',
@@ -482,9 +513,13 @@
 
   function initHome() {
     var grid = q('#featuredGrid');
-    if (grid) grid.innerHTML = styleReps(S.products({ featured: true })).slice(0, 4).map(cardHTML).join('');
     var more = q('#allGrid');
-    if (more) more.innerHTML = styleReps(S.products()).slice(0, 8).map(cardHTML).join('');
+    function paintHome() {
+      if (grid) grid.innerHTML = styleReps(S.products({ featured: true })).slice(0, 4).map(cardHTML).join('');
+      if (more) more.innerHTML = styleReps(S.products()).slice(0, 8).map(cardHTML).join('');
+    }
+    paintHome();
+    CARD_RENDERERS.push(paintHome);
     observeReveal();
   }
 
@@ -597,11 +632,10 @@
       });
     });
 
-    // no model switch: it only appears once most visible products have an
-    // on-model photo. Until then the on-model shot is the card's second photo.
+    // the flat view keeps the card's label and bookmark visible; the model
+    // switch decides which photograph leads, and it is always there.
     document.body.classList.add('view-flat');
-    var sw = q('#modelSwitch');
-    if (sw) sw.remove();
+    CARD_RENDERERS.push(paint);
 
     // capsule row: mark the tile sitting at the snap point and drive the rail (phone only)
     var caps = q('.caps');
@@ -929,9 +963,11 @@
 
     /* related */
     var rel = q('#relatedGrid');
-    if (rel) {
-      rel.innerHTML = all.filter(function (x) { return x.id !== p.id; }).slice(0, 4).map(cardHTML).join('');
+    function paintRelated() {
+      if (rel) rel.innerHTML = all.filter(function (x) { return x.id !== p.id; }).slice(0, 4).map(cardHTML).join('');
     }
+    paintRelated();
+    CARD_RENDERERS.push(paintRelated);
     observeReveal();
   }
 
@@ -1037,6 +1073,17 @@
 
     if (page === 'shop') initShop();
     if (page === 'product') initProduct();
+
+    /* the model switch: two states, remembered, always present */
+    paintModelSwitches();
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-model-switch]');
+      if (!b) return;
+      e.preventDefault();
+      try { localStorage.setItem('homen.model', modelOn() ? '0' : '1'); } catch (err) {}
+      paintModelSwitches();
+      repaintCards();
+    });
     observeReveal();
   });
 })();
