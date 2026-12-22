@@ -42,21 +42,37 @@
 </header>
 
 <main class="wrap">
-  <div class="page-head">
-    <div class="mono" style="color:var(--mute-dark);margin-bottom:12px">// Winter 27 — all pieces</div>
-    <h1>Shop</h1>
-    <div class="ar">المتجر</div>
+  <div class="launch-head">
+    <h1>Launches</h1><span class="launch-head__count" id="shopCount">0</span>
+    <span class="launch-head__ar">الإصدارات</span>
   </div>
 
-  <div class="filters">
-    <div class="chips">
-      <button class="chip is-on" data-cat="all">All</button>
-      <button class="chip" data-cat="hoodies">Hoodies</button>
-      <button class="chip" data-cat="sets">Sets</button>
+  <nav class="catline" id="catLine" aria-label="Categories"></nav>
+
+  <section class="caps" aria-label="Collections">
+    <a class="caps__tile" href="shop.html?cat=hoodies">
+      <img src="hero-desert.webp" alt="" loading="lazy">
+      <span class="caps__cap"><b>Hoodies</b><i>Cut once, never restocked</i></span>
+    </a>
+    <a class="caps__tile" href="shop.html?cat=sets">
+      <img src="look-window.webp" alt="" loading="lazy">
+      <span class="caps__cap"><b>Sets</b><i>Wide leg, heavy fleece</i></span>
+    </a>
+    <a class="caps__tile" href="shop.html">
+      <img src="hero-keffiyeh-900.webp" alt="" loading="lazy" style="object-position:center 58%;transform:scale(1.02)">
+      <span class="caps__cap"><b>All pieces</b><i>Winter // 27</i></span>
+    </a>
+  </section>
+
+  <div class="toolbar">
+    <div class="toolbar__left">
+      <button class="density" data-density="2" aria-label="Two columns"><i></i><i></i><i></i><i></i></button>
+      <button class="density is-on" data-density="4" aria-label="Four columns"><i></i><i></i><i></i><i></i></button>
+      <button class="model-switch" id="modelSwitch" type="button" aria-pressed="false">Model <span class="ms"><i></i><i></i></span></button>
     </div>
-    <div style="display:flex;gap:12px;align-items:center">
-      <span class="count" id="shopCount">0 PIECES</span>
-      <select class="select" id="sortSelect">
+    <div class="toolbar__right">
+      <span class="toolbar__label">Sort</span>
+      <select class="select" id="sortSelect" aria-label="Sort">
         <option value="new">Newest</option>
         <option value="price-asc">Price ↑</option>
         <option value="price-desc">Price ↓</option>
@@ -65,7 +81,7 @@
     </div>
   </div>
 
-  <div class="grid-products" id="shopGrid" style="margin:clamp(24px,4vw,44px) 0 clamp(60px,8vw,110px)"></div>
+  <div class="grid-products" id="shopGrid" data-cols="4"></div>
 </main>
 
 <footer class="foot">

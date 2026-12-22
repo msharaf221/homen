@@ -246,27 +246,30 @@
   /* ---------------- product cards ---------------- */
 
   function cardHTML(p) {
-    var img1 = p.images[0] || '';
-    var img2 = p.images[1] || '';
-    var badge = p.badge ? '<div class="card__badge' + (p.compareAt > p.price ? ' card__badge--sale' : '') + '">' + esc(p.badge) + '</div>' : '';
-    var sizeBtns = S.SIZES.map(function (s) {
-      var n = p.sizes && p.sizes[s] || 0;
-      return '<button data-quick-add data-id="' + esc(p.id) + '" data-size="' + s + '"' + (n ? '' : ' disabled') + '>' + s + '</button>';
-    }).join('');
+    var flat = p.images[0] || '';
+    var alt = p.images[1] || '';
+    var two = !!alt && alt !== flat;
+    var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
+    var colors = S.products().filter(function (x) { return x.name === p.name; }).length;
+    var labels = '';
+    if (p.badge) labels += '<span class="card__label">' + esc(p.badge) + '</span>';
+    if (off) labels += '<span class="card__label card__label--off">' + off + '% off</span>';
+    var href = 'product.html?id=' + encodeURIComponent(p.id);
 
     return [
-      '<article class="card reveal" data-product="' + esc(p.id) + '">',
-      '  <a class="card__media" href="product.html?id=' + encodeURIComponent(p.id) + '" aria-label="' + esc(p.name) + '">',
-      '    ' + badge,
-      '    <img src="' + esc(img1) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
-      img2 ? '    <img src="' + esc(img2) + '" alt="" loading="lazy">' : '',
+      '<article class="card' + (two ? ' card--two' : '') + '" data-product="' + esc(p.id) + '">',
+      '  <a class="card__media" href="' + href + '" aria-label="' + esc(p.name + ' ' + p.color) + '">',
+      '    <span class="card__labels">' + labels + '</span>',
+      '    <img class="card__shot card__shot--flat" src="' + esc(flat) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
+      two ? '    <img class="card__shot card__shot--model" src="' + esc(alt) + '" alt="" loading="lazy">' : '',
       '  </a>',
-      '  <div class="card__sizes">' + sizeBtns + '</div>',
-      '  <a class="card__quick" href="product.html?id=' + encodeURIComponent(p.id) + '">Quick add / <span class="ar">اختار مقاسك</span></a>',
+      '  <button class="card__wish" type="button" aria-label="Save ' + esc(p.name) + '" data-wish="' + esc(p.id) + '">',
+      '    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M14 1H2V15L8 9.5L14 15V1Z" stroke="currentColor" stroke-linejoin="round"/></svg>',
+      '  </button>',
       '  <div class="card__body">',
-      '    <div class="card__name">' + esc(p.name) + '</div>',
-      '    <div class="card__color">' + esc(p.color) + ' · ' + esc(p.nameAr || '') + '</div>',
-      '    <div class="card__price">' + S.money(p.price) + (p.compareAt > p.price ? ' <s>' + S.money(p.compareAt) + '</s>' : '') + '</div>',
+      '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
+      '    <div class="card__meta"><span class="card__color">' + esc(p.color) + '</span>' + (colors > 1 ? '<span class="card__more">+' + colors + ' colours</span>' : '') + '</div>',
+      '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s> ' : '') + S.money(p.price) + '</div>',
       '  </div>',
       '</article>'
     ].join('\n');
@@ -374,12 +377,21 @@
 
     var grid = q('#shopGrid');
     var count = q('#shopCount');
+    var all = S.products();
+
+    // category line with counts
+    var line = q('#catLine');
+    if (line) {
+      var cats = [{ id: 'all', label: 'View all' }, { id: 'hoodies', label: 'Hoodies' }, { id: 'sets', label: 'Sets' }];
+      line.innerHTML = cats.map(function (c) {
+        var n = c.id === 'all' ? all.length : all.filter(function (p) { return p.category === c.id; }).length;
+        return '<button class="catline__link" data-cat="' + c.id + '">' + c.label + '<sup>' + n + '</sup></button>';
+      }).join('');
+    }
 
     function paint() {
-      var list = S.products();
-      if (state.cat !== 'all') {
-        list = list.filter(function (p) { return p.category === state.cat; });
-      }
+      var list = all.slice();
+      if (state.cat !== 'all') list = list.filter(function (p) { return p.category === state.cat; });
       if (state.term) {
         list = list.filter(function (p) {
           return (p.name + ' ' + p.color + ' ' + (p.nameAr || '')).toLowerCase().indexOf(state.term.toLowerCase()) > -1;
@@ -391,18 +403,59 @@
 
       grid.innerHTML = list.length ? list.map(cardHTML).join('') :
         '<div class="empty" style="grid-column:1/-1">مفيش منتجات في القسم ده.</div>';
-      if (count) count.textContent = list.length + ' PIECES';
-      qa('.chip').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-cat') === state.cat); });
+      if (count) count.textContent = list.length;
+      qa('[data-cat]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-cat') === state.cat); });
       observeReveal();
     }
 
-    qa('.chip').forEach(function (c) {
+    qa('[data-cat]').forEach(function (c) {
       c.addEventListener('click', function () { state.cat = c.getAttribute('data-cat'); paint(); });
     });
     var sort = q('#sortSelect');
     if (sort) sort.addEventListener('change', function () { state.sort = sort.value; paint(); });
 
+    // grid density
+    qa('[data-density]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        grid.setAttribute('data-cols', b.getAttribute('data-density'));
+        qa('[data-density]').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+      });
+    });
+
+    // model / flat switch, remembered like the reference
+    var sw = q('#modelSwitch');
+    var stored = localStorage.getItem('homen.view') === 'flat';
+    document.body.classList.toggle('view-flat', stored);
+    if (sw) {
+      sw.setAttribute('aria-pressed', String(stored));
+      sw.addEventListener('click', function () {
+        var flat = !document.body.classList.contains('view-flat');
+        document.body.classList.toggle('view-flat', flat);
+        localStorage.setItem('homen.view', flat ? 'flat' : 'model');
+        sw.setAttribute('aria-pressed', String(flat));
+      });
+    }
+
+    // wishlist
+    var saved = JSON.parse(localStorage.getItem('homen.saved') || '[]');
+    function paintSaved() {
+      qa('[data-wish]').forEach(function (b) {
+        b.classList.toggle('is-on', saved.indexOf(b.getAttribute('data-wish')) > -1);
+      });
+    }
+    grid.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-wish]');
+      if (!b) return;
+      e.preventDefault();
+      var id = b.getAttribute('data-wish');
+      var i = saved.indexOf(id);
+      if (i > -1) saved.splice(i, 1); else saved.push(id);
+      localStorage.setItem('homen.saved', JSON.stringify(saved));
+      paintSaved();
+    });
+
     paint();
+    paintSaved();
   }
 
   function initProduct() {
