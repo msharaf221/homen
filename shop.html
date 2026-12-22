@@ -7,28 +7,26 @@
 <meta name="description" content="Shop HOMEN — heavyweight hoodies, balaclava prints and wide-leg sets. Winter // 27.">
 <link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ref-ui.css">
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="motion.css">
 <link rel="icon" href="favicon.png">
 </head>
 <body data-page="shop">
 
-<div class="ticker">
-  <div class="ticker__track" data-content="marquee"><span>MORE THAN BRAND™</span><span>WINTER // 27</span><span>CUT ONCE / NEVER RESTOCKED</span><span>MADE IN EGYPT</span><span class="ar">أكثر من براند</span><span>MORE THAN BRAND™</span><span>WINTER // 27</span><span>CUT ONCE / NEVER RESTOCKED</span><span>MADE IN EGYPT</span><span class="ar">أكثر من براند</span></div>
-</div>
 
-<header class="head">
+<header class="head" id="siteHead">
   <div class="head__in">
-    <nav class="head__nav">
-      <a href="shop.html">Shop</a>
-      <a href="shop.html?cat=sets">Sets</a>
-      <a href="about.html">Story</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-    <button class="burger icon-btn" data-open-menu aria-label="Menu">
-      <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
-    </button>
     <a class="logo" href="index.html" aria-label="HOMEN home">
       <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
     </a>
+    <span class="head__tag mono">Winter // 27</span>
+    <nav class="head__nav">
+      <a href="shop.html" data-nav="shop">Shop</a>
+      <a href="shop.html?cat=sets" data-nav="sets">Sets</a>
+      <a href="about.html" data-nav="about">Story</a>
+      <a href="contact.html" data-nav="contact">Contact</a>
+    </nav>
     <div class="head__actions">
       <button class="icon-btn" data-open-search aria-label="Search">
         <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6" stroke="currentColor"/><path d="M12 12l5 5" stroke="currentColor"/></svg>
@@ -38,43 +36,90 @@
         <span class="cart-count" data-cart-count style="display:none">0</span>
       </button>
     </div>
+    <button class="burger icon-btn" data-open-menu aria-label="Menu">
+      <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
+    </button>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="page-head">
-    <div class="mono" style="color:var(--mute-dark);margin-bottom:12px">// Winter 27 — all pieces</div>
-    <h1>Shop</h1>
-    <div class="ar">المتجر</div>
+  <div class="launch-head">
+    <h1>Launches</h1><span class="launch-head__count" id="shopCount">0</span>
+    <span class="launch-head__ar">الإصدارات</span>
   </div>
 
-  <div class="filters">
-    <div class="chips">
-      <button class="chip is-on" data-cat="all">All</button>
-      <button class="chip" data-cat="hoodies">Hoodies</button>
-      <button class="chip" data-cat="sets">Sets</button>
+  <nav class="catline" id="catLine" aria-label="Categories"></nav>
+
+  <section class="caps" aria-label="Collections">
+    <a class="caps__tile" href="shop.html?cat=hoodies">
+      <img src="hero-desert.webp" alt="" loading="lazy">
+      <span class="caps__cap"><b>Hoodies</b><i>Cut once, never restocked</i></span>
+    </a>
+    <a class="caps__tile" href="shop.html?cat=sets">
+      <img src="look-window.webp" alt="" loading="lazy">
+      <span class="caps__cap"><b>Sets</b><i>Wide leg, heavy fleece</i></span>
+    </a>
+    <a class="caps__tile" href="shop.html">
+      <img src="hero-keffiyeh-900.webp" alt="" loading="lazy" style="object-position:center 58%;transform:scale(1.02)">
+      <span class="caps__cap"><b>All pieces</b><i>Winter // 27</i></span>
+    </a>
+  </section>
+  <div class="caps-rail" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
+
+  <div class="toolbar">
+    <div class="toolbar__left">
+      <button class="density" data-density="2" aria-label="Two columns" aria-pressed="false"><i></i><i></i><i></i><i></i></button>
+      <button class="density" data-density="3" aria-label="Three columns" aria-pressed="false"><i></i><i></i><i></i><i></i></button>
+      <button class="density is-on" data-density="4" aria-label="Four columns" aria-pressed="true"><i></i><i></i><i></i><i></i></button>
+      <button class="viewswitch" id="modelSwitch" type="button" data-model-switch aria-pressed="false" aria-label="بدون موديل"><span data-view="flat">بدون موديل</span><i></i><span data-view="model">على موديل</span></button>
     </div>
-    <div style="display:flex;gap:12px;align-items:center">
-      <span class="count" id="shopCount">0 PIECES</span>
-      <select class="select" id="sortSelect">
+    <div class="toolbar__right">
+      <span class="toolbar__count" id="toolbarCount">0</span>
+      <span class="toolbar__label">Sort</span>
+      <select class="select" id="sortSelect" aria-label="Sort">
         <option value="new">Newest</option>
         <option value="price-asc">Price ↑</option>
         <option value="price-desc">Price ↓</option>
         <option value="name">A–Z</option>
       </select>
+      <button class="sortbtn" id="sortBtn" type="button" aria-haspopup="dialog">Sort <b id="sortLabel">Newest</b></button>
     </div>
   </div>
 
-  <div class="grid-products" id="shopGrid" style="margin:clamp(24px,4vw,44px) 0 clamp(60px,8vw,110px)"></div>
+  <p class="model-note">مفيش قطعة عندها صورة على موديل لحد دلوقتي — الكروت بتفضل على الصورة المسطحة.</p>
+
+  <div class="grid-products" id="shopGrid" data-cols="4"></div>
+
+  <div class="sheet" id="sortSheet" aria-hidden="true">
+    <div class="sheet__veil" data-close-sort></div>
+    <div class="sheet__panel" role="dialog" aria-modal="true" aria-label="Sort">
+      <div class="sheet__head">
+        <b>Sort</b>
+        <button class="sheet__x" type="button" data-close-sort aria-label="Close">✕</button>
+      </div>
+      <button class="sheet__opt is-on" type="button" data-sort-opt="new">Newest<i></i></button>
+      <button class="sheet__opt" type="button" data-sort-opt="price-asc">Price ↑<i></i></button>
+      <button class="sheet__opt" type="button" data-sort-opt="price-desc">Price ↓<i></i></button>
+      <button class="sheet__opt" type="button" data-sort-opt="name">A–Z<i></i></button>
+    </div>
+  </div>
 </main>
 
 <footer class="foot">
   <div class="wrap">
-    <div class="foot__grid">
-      <div>
-        <div class="foot__brand"><picture><source type="image/webp" srcset="emblem-380.webp"><img class="foot__emblem" src="emblem-380.png" alt="HOMEN" width="140" height="48"></picture></div>
-        <p style="color:var(--mute);font-size:13px;max-width:28ch" data-content="footerNote">More than brand™ — Cairo, Egypt</p>
+    <section class="foot__join">
+      <div class="foot__join-txt">
+        <div class="mono foot__join-kicker">// The list</div>
+        <h3>Hear about the next drop first</h3>
+        <p>Numbered pieces, cut once, never restocked. When a drop is gone it does not come back.</p>
       </div>
+      <div class="foot__join-act">
+        <a class="btn" data-setting="whatsapp" href="https://wa.me/201064924939" target="_blank" rel="noopener"><span>Get it on WhatsApp</span></a>
+        <a class="btn btn--ghost" href="https://www.instagram.com/homen.co" target="_blank" rel="noopener"><span>@homen.co</span></a>
+      </div>
+    </section>
+
+    <div class="foot__grid">
       <div>
         <h4>Shop</h4>
         <ul>
@@ -84,28 +129,38 @@
         </ul>
       </div>
       <div>
-        <h4>Brand</h4>
-        <ul>
-          <li><a href="about.html">Story</a></li>
-          <li><a href="contact.html">Contact</a></li>
-          <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
-        </ul>
-      </div>
-      <div>
         <h4>Help</h4>
         <ul>
           <li><a href="contact.html">Shipping &amp; returns</a></li>
           <li><a href="contact.html">Size guide</a></li>
+          <li><a href="contact.html">Track an order</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Brand</h4>
+        <ul>
+          <li><a href="about.html">Story</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Direct</h4>
+        <ul class="foot__direct">
+          <li><a data-setting="whatsappDisplay" href="https://wa.me/201064924939" target="_blank" rel="noopener">01064924939</a></li>
+          <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
+          <li><span class="ar">القاهرة، مصر</span></li>
         </ul>
       </div>
     </div>
+
     <div class="foot__bottom mono">
       <span>© <span data-year>2026</span> HOMEN — More than brand™</span>
-      <span>Made in Egypt</span>
+      <span class="foot__made">Made in Egypt</span>
     </div>
   </div>
 </footer>
 
+<script src="supabase/config.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
 </body>

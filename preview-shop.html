@@ -71,7 +71,7 @@
       <button class="density" data-density="2" aria-label="Two columns" aria-pressed="false"><i></i><i></i><i></i><i></i></button>
       <button class="density" data-density="3" aria-label="Three columns" aria-pressed="false"><i></i><i></i><i></i><i></i></button>
       <button class="density is-on" data-density="4" aria-label="Four columns" aria-pressed="true"><i></i><i></i><i></i><i></i></button>
-      <button class="viewswitch" id="modelSwitch" type="button" aria-pressed="false"><span data-view="flat">Flat</span><i></i><span data-view="model">Model</span></button>
+      <button class="viewswitch" id="modelSwitch" type="button" data-model-switch aria-pressed="false" aria-label="بدون موديل"><span data-view="flat">بدون موديل</span><i></i><span data-view="model">على موديل</span></button>
     </div>
     <div class="toolbar__right">
       <span class="toolbar__count" id="toolbarCount">0</span>
@@ -85,6 +85,8 @@
       <button class="sortbtn" id="sortBtn" type="button" aria-haspopup="dialog">Sort <b id="sortLabel">Newest</b></button>
     </div>
   </div>
+
+  <p class="model-note">مفيش قطعة عندها صورة على موديل لحد دلوقتي — الكروت بتفضل على الصورة المسطحة.</p>
 
   <div class="grid-products" id="shopGrid" data-cols="4"></div>
   <div class="sheet" id="sortSheet" aria-hidden="true">

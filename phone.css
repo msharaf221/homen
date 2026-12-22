@@ -146,8 +146,16 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .toolbar__left { display: none; }
-  .toolbar__right { gap: 0; width: 100%; justify-content: space-between; }
+  /* the density buttons mean nothing on a phone; the model switch does, so it
+     stays in the toolbar next to the sort control */
+  .toolbar__left { display: flex; gap: 0; align-items: center; }
+  .toolbar__left .density { display: none; }
+  .toolbar__left .viewswitch { display: inline-flex; }
+  .toolbar { justify-content: space-between; gap: 10px; }
+  .toolbar__count { display: none; }
+  .toolbar__left .viewswitch { font-size: 11px; gap: 6px; }
+  .toolbar__right { width: auto; gap: 10px; }
+  .toolbar__right { justify-content: flex-end; gap: 0; }
   .toolbar__label { display: none; }
   .toolbar select.select { display: none; }
 

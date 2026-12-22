@@ -1109,3 +1109,26 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 .card__variant { font-size: 11px; line-height: 16px; color: #757575; letter-spacing: .1333px; }
 
 .sizesheet__panel:focus { outline: none; }
+
+/* ---------- model switch: additive, nothing above is changed ----------
+   The switch is always present. It picks which photograph a card leads with:
+   the flat garment shot, or the on-model shot where the product has one. */
+.model-note {
+  display: none;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--r-mute);
+  margin: 8px 0 0;
+}
+.model-note.is-on { display: block; }
+.card__nomodel {
+  display: block;
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: .04em;
+  color: var(--r-mute);
+  margin-top: 1px;
+}
+.viewswitch { display: inline-flex; align-items: center; gap: 8px; }
+.viewswitch span { white-space: nowrap; }
+.sec-head__side { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
