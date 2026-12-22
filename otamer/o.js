@@ -553,7 +553,7 @@
       '<p style="font-size:12.5px;color:#757575;line-height:1.9;margin:0 0 14px">النسخة اللي عندك مبنية على نسخة قديمة، فمفيش حاجة اتحفظت. دي النسختين — اختار واحدة.</p>',
       '<div class="panel" style="padding:0"><table class="table"><thead><tr><th></th><th>نسختك</th><th>النسخة المحفوظة</th></tr></thead><tbody>',
       rows.map(function (r) {
-        return '<tr><td data-label="الحقل">' + r[0] + '</td><td data-label="نسختك">' + esc(String(r[1])) + '</td><td data-label="المحفوظة">' + esc(String(r[2])) + '</td></tr>';
+        return '<tr><td class="c-title">' + r[0] + '</td><td data-label="نسختك">' + esc(String(r[1])) + '</td><td data-label="المحفوظة">' + esc(String(r[2])) + '</td></tr>';
       }).join(''),
       '</tbody></table></div>',
       '<div class="form-actions">',
