@@ -228,7 +228,7 @@
       '<table class="table"><thead><tr><th></th><th>الاسم</th><th>اللون</th><th>السعر</th><th>المخزون</th><th>القسم</th><th>ظاهر</th><th></th></tr></thead><tbody>',
       products.map(function (p) {
         return '<tr>' +
-          '<td><img src="' + esc(p.images[0] || '') + '" alt=""></td>' +
+          '<td><img src="' + '../' + esc(p.images[0] || '') + '" alt=""></td>' +
           '<td>' + esc(p.name) + (p.badge ? ' <span class="pill">' + esc(p.badge) + '</span>' : '') + '</td>' +
           '<td>' + esc(p.color) + '</td>' +
           '<td>' + S.money(p.price) + '</td>' +
