@@ -58,7 +58,7 @@
       /* mobile menu */
       '<div class="mobile-menu" id="mobileMenu">',
       '  <button class="mobile-menu__close" data-close-menu aria-label="Close">✕</button>',
-      '  <a href="preview-shop.html">Shop / المتجر</a>',
+      '  <a href="shop.html">Shop / المتجر</a>',
       '  <a href="shop.html?drop=winter">Winter 27</a>',
       '  <a href="about.html">About / عننا</a>',
       '  <a href="contact.html">Contact / تواصل</a>',
@@ -78,7 +78,7 @@
 
     if (!items.length) {
       body.innerHTML = '<div class="empty">السلة فاضية.<br><span class="mono" style="opacity:.6">Nothing in the bag yet.</span></div>';
-      foot.innerHTML = '<a class="btn btn--dark btn--block" href="preview-shop.html"><span>Shop the drop</span></a>';
+      foot.innerHTML = '<a class="btn btn--dark btn--block" href="shop.html"><span>Shop the drop</span></a>';
     } else {
       body.innerHTML = items.map(function (l) {
         return [
@@ -245,21 +245,12 @@
 
   /* ---------------- product cards ---------------- */
 
-  /* On-model mode: the brand photography is people wearing the pieces, so each
-     card borrows the editorial shot for its category. Not a per-SKU on-model
-     set — when he shoots one, drop it in p.modelImage and it wins. */
-  var MODEL_BY_CAT = {
-    hoodies: 'hero-keffiyeh-900.webp',
-    sets: 'look-window.webp',
-    all: 'hero-desert.webp'
-  };
-  function modelShot(p) {
-    return p.modelImage || MODEL_BY_CAT[p.category] || MODEL_BY_CAT.all;
-  }
 
   function cardHTML(p) {
-    var flat = p.images[0] || '';
-    var model = modelShot(p);
+    var im = S.imagesOf(p);
+    var flat = im.flat;
+    var flip = im.flip && im.flip !== flat ? im.flip : '';
+    var model = im.model;
     var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
     var sibs = S.products().filter(function (x) { return x.name === p.name; });
     var colors = sibs.length;
@@ -269,15 +260,17 @@
     if (off) labels += '<span class="card__label card__label--off">' + off + '% off</span>';
     var href = 'preview-product.html?id=' + encodeURIComponent(p.id);
     var swatches = sibs.slice(0, 4).map(function (x) {
-      return '<span class="card__sw' + (x.id === p.id ? ' is-on' : '') + '" style="background-image:url(' + esc(x.images[0]) + ')" title="' + esc(x.color) + '"></span>';
+      return '<span class="card__sw' + (x.id === p.id ? ' is-on' : '') + '" style="background-image:url(' + esc(S.imagesOf(x).flat) + ')" title="' + esc(x.color) + '"></span>';
     }).join('');
 
     return [
-      '<article class="card" data-product="' + esc(p.id) + '">',
+      '<article class="card' + (flip ? ' card--flip' : '') + (model ? ' card--model' : '') + '" data-product="' + esc(p.id) + '">',
       '  <a class="card__media" href="' + href + '" aria-label="' + esc(p.name + ' ' + p.color) + '">',
       '    <span class="card__labels">' + labels + '</span>',
       '    <img class="card__shot card__shot--flat" src="' + esc(flat) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
-      '    <img class="card__shot card__shot--model" src="' + esc(model) + '" alt="" loading="lazy">',
+      flip ? '    <img class="card__shot card__shot--flip" src="' + esc(flip) + '" alt="" loading="lazy">' : '',
+      model ? '    <img class="card__shot card__shot--model" src="' + esc(model) + '" alt="" loading="lazy">' : '',
+      flip ? '    <button class="card__turn" type="button" aria-label="Show the other photo" aria-pressed="false">1 / 2</button>' : '',
       '  </a>',
       '  <button class="card__wish" type="button" aria-label="Save ' + esc(p.name) + '" data-wish="' + esc(p.id) + '">',
       '    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M14 1H2V15L8 9.5L14 15V1Z" stroke="currentColor" stroke-linejoin="round"/></svg>',
@@ -317,7 +310,7 @@
       return (p.name + ' ' + p.color + ' ' + (p.nameAr || '') + ' ' + p.category + ' ' + (p.drop || '')).toLowerCase().indexOf(term) > -1;
     });
     box.innerHTML = hits.length ? hits.map(function (p) {
-      return '<a class="search__row" href="preview-product.html?id=' + encodeURIComponent(p.id) + '"><span>' + esc(p.name) + ' — ' + esc(p.color) + '</span><span>' + S.money(p.price) + '</span></a>';
+      return '<a class="search__row" href="product.html?id=' + encodeURIComponent(p.id) + '"><span>' + esc(p.name) + ' — ' + esc(p.color) + '</span><span>' + S.money(p.price) + '</span></a>';
     }).join('') : '<div class="search__row"><span>مفيش نتائج</span><span></span></div>';
   }
 
@@ -462,10 +455,16 @@
 
     // model / flat switch, remembered like the reference
     var sw = q('#modelSwitch');
-    var stored = localStorage.getItem('homen.view') === 'flat';
-    document.body.classList.toggle('view-flat', stored);
+    var storedView = localStorage.getItem('homen.view');
+    var isFlat = storedView ? storedView === 'flat' : true;   /* flat is the resting state */
+    document.body.classList.toggle('view-flat', isFlat);
+    if (sw && !S.hasModel()) {
+      sw.disabled = true;
+      sw.setAttribute('aria-disabled', 'true');
+      sw.setAttribute('title', 'No on-model photo yet — upload one in the panel');
+    }
     if (sw) {
-      sw.setAttribute('aria-pressed', String(stored));
+      sw.setAttribute('aria-pressed', String(!isFlat));
       sw.addEventListener('click', function () {
         var flat = !document.body.classList.contains('view-flat');
         document.body.classList.toggle('view-flat', flat);
@@ -507,6 +506,17 @@
       toast('اتضاف للسلة — مقاس ' + size);
     });
 
+    // flip: hover on a pointer device, tap the 1 / 2 control on touch
+    grid.addEventListener('click', function (e) {
+      var t = e.target.closest('.card__turn');
+      if (!t) return;
+      e.preventDefault();
+      var card = t.closest('.card');
+      var on = card.classList.toggle('is-flipped');
+      t.setAttribute('aria-pressed', String(on));
+      t.textContent = on ? '2 / 2' : '1 / 2';
+    });
+
     // wishlist
     var saved = JSON.parse(localStorage.getItem('homen.saved') || '[]');
     function paintSaved() {
@@ -534,7 +544,7 @@
     var p = S.product(id);
     var host = q('#pdp');
     if (!p) {
-      host.innerHTML = '<div class="empty">المنتج مش موجود. <a href="preview-shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
+      host.innerHTML = '<div class="empty">المنتج مش موجود. <a href="shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
       return;
     }
     document.title = p.name + ' — ' + p.color + ' | HOMEN';
@@ -605,8 +615,8 @@
       '    <button class="pd__wish' + (saved.indexOf(p.id) > -1 ? ' is-on' : '') + '" id="pdWish">' + ic.book + '<span>' + (saved.indexOf(p.id) > -1 ? 'Saved' : 'Add to wishlist') + '</span></button>',
       '  </div>',
       '  <div class="pd__colors">' + siblings.slice(0, 6).map(function (x) {
-        return '<a class="pd__swatch' + (x.id === p.id ? ' is-on' : '') + '" href="preview-product.html?id=' + encodeURIComponent(x.id) + '" title="' + esc(x.color) + '"><img src="' + esc(x.images[0]) + '" alt="' + esc(x.color) + '" loading="lazy"></a>';
-      }).join('') + (siblings.length > 6 ? '<a class="pd__more" href="preview-shop.html">+' + (siblings.length - 6) + ' colours</a>' : '') + '</div>',
+        return '<a class="pd__swatch' + (x.id === p.id ? ' is-on' : '') + '" href="product.html?id=' + encodeURIComponent(x.id) + '" title="' + esc(x.color) + '"><img src="' + esc(S.imagesOf(x).flat) + '" alt="' + esc(x.color) + '" loading="lazy"></a>';
+      }).join('') + (siblings.length > 6 ? '<a class="pd__more" href="shop.html">+' + (siblings.length - 6) + ' colours</a>' : '') + '</div>',
 
       '  <div class="pd__row">',
       '    <span class="pd__lbl">Size</span><span class="pd__val">' + (stock > 0 ? 'In stock' : 'Sold out') + '</span>',

@@ -983,3 +983,56 @@ body.view-flat .card__shot--flat { opacity: 1; }
   .grid-products[data-cols="4"] { grid-template-columns: repeat(4, 1fr); }
   .card__desc { display: none; }
 }
+
+/* ---------- flip: hover on pointer devices, tap the 1 / 2 control on touch ---------- */
+.card__shot--flip { opacity: 0; }
+.card--flip:hover .card__shot--flat { opacity: 0; }
+.card--flip:hover .card__shot--flip { opacity: 1; }
+.card--flip.is-flipped .card__shot--flat { opacity: 0; }
+.card--flip.is-flipped .card__shot--flip { opacity: 1; }
+.card__turn {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 3;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+  color: var(--r-ink);
+  background: #fff;
+  border: 1px solid var(--r-line);
+  border-radius: 0;
+  padding: 3px 6px;
+  line-height: 1;
+}
+.card__turn[aria-pressed="true"] { background: var(--r-ink); color: #fff; border-color: var(--r-ink); }
+
+/* model mode only applies to cards that actually carry an on-model photo */
+body:not(.view-flat) .card--model .card__shot--model { opacity: 1; }
+body:not(.view-flat) .card--model .card__shot--flat { opacity: 0; }
+body:not(.view-flat) .card:not(.card--model) .card__shot--flat { opacity: 1; }
+body.view-flat .card__shot--model { opacity: 0; }
+
+/* ---------- view control: HOMEN's own, not a pill ---------- */
+.viewswitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--f-body);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .1333px;
+  color: var(--r-mute);
+}
+.viewswitch span { padding-bottom: 2px; border-bottom: 1px solid transparent; }
+.viewswitch i { width: 1px; height: 10px; background: var(--r-line); display: block; }
+.viewswitch[aria-pressed="false"] span[data-view="flat"],
+.viewswitch[aria-pressed="true"] span[data-view="model"] {
+  color: var(--r-ink);
+  font-weight: 500;
+  border-bottom-color: var(--r-ink);
+}
+.viewswitch[disabled] { opacity: .45; cursor: not-allowed; }
