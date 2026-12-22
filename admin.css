@@ -10,16 +10,16 @@
 
 /* HOMEN — admin */
 :root {
-  --a-bg: #f6f5f2;              /* same paper as the storefront */
+  --a-bg: #ffffff;            /* reference neutrals, see STYLE-REFERENCE.md */
   --a-panel: #ffffff;
-  --a-ink: #0b0b0b;
-  --a-mute: #6f6d68;
-  --a-line: rgba(11, 11, 11, .14);   /* the storefront hairline */
+  --a-ink: #000000;
+  --a-mute: #757575;
+  --a-line: #e5e7eb;   /* the storefront hairline */
   --a-line-soft: rgba(11, 11, 11, .07);
   --a-dark: #0b0b0b;
   --a-ok: #17663a;
   --a-warn: #8a5a00;
-  --a-bad: #a3131c;
+  --a-bad: #ad0201;
   --f-ar: 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
   --f-mono: 'JetBrains Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace;
   --f-disp: 'Archivo', 'Archivo Black', 'IBM Plex Sans Arabic', 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
@@ -32,8 +32,9 @@ body {
   background: var(--a-bg);
   color: var(--a-ink);
   font-family: var(--f-ar);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: .1333px;
   direction: rtl;
 }
 
