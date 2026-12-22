@@ -14,6 +14,8 @@
 <!-- login -->
 <div class="login" id="loginView">
   <form class="login__box" id="loginForm" autocomplete="off">
+    <div class="login__kick mono">// Access</div>
+    <img class="login__emblem" src="../emblem-380.webp" alt="HOMEN" width="108" height="38">
     <h1>HOMEN</h1>
     <p>لوحة الإدارة — دخول بكلمة السر</p>
     <div class="login__err" id="loginErr"></div>
@@ -42,7 +44,10 @@
 
   <main class="main">
     <div class="topbar">
-      <h2 id="viewTitle">نظرة عامة</h2>
+      <div class="topbar__left">
+        <div class="topbar__kick mono" id="viewKick">// 01 — Overview</div>
+        <h2 id="viewTitle">نظرة عامة</h2>
+      </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="pill" id="storePill">HOMEN</span>
         <span class="pill" id="newOrdersPill" style="display:none"></span>
