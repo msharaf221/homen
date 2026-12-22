@@ -903,3 +903,16 @@ body.view-flat .card__media img { transform: scale(1.14); }
 
 /* the desert hero carries the emblem at its very top: show only the band below it */
 .caps__tile:first-child img { object-position: center 88%; transform: scale(1.55); }
+
+/* ---------- specificity guards against the older launches block ---------- */
+/* the old block sets object-fit: contain on the grid images and paints the
+   active filter tab in --paper; both are overridden here with matching weight */
+.grid-products .card__media img,
+.grid-products .card__media .card__shot {
+  object-fit: cover;
+  object-position: 50% 42%;
+  transform: scale(1.14);
+}
+.grid-products .card:hover .card__media img:first-child { transform: scale(1.16); }
+.catline__link.is-on { color: var(--r-ink); }
+.catline__link:hover { color: var(--r-ink); }
