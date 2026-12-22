@@ -475,3 +475,63 @@ input, select, textarea { font: inherit; }
   .topbar { align-items: flex-start; }
   .topbar__left { width: 100%; }
 }
+
+/* ============================================================
+   Login panel on the storefront tokens (STYLE-REFERENCE.md):
+   white surface, hairline, black 52px primary, no shadow, no radius.
+   ============================================================ */
+.login { background: #ffffff; color: #000000; padding: 24px; }
+.login__box {
+  width: min(400px, 100%);
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  padding: 32px 28px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.login__emblem { display: block; width: 108px; height: auto; margin: 0 auto 18px; }
+.login__box h1 {
+  font-family: var(--f-ar);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: .1333px;
+  margin: 0 0 4px;
+  text-align: center;
+}
+.login__box p { color: #757575; font-size: 12px; line-height: 18px; margin: 0 0 20px; text-align: center; }
+.login__kick {
+  color: #757575;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  text-align: center;
+  direction: ltr;
+}
+.login input {
+  width: 100%;
+  height: 44px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0;
+  color: #000000;
+  font-size: 12px;
+  padding: 0 12px;
+}
+.login input:focus { border-color: #000000; outline: none; }
+.login button {
+  width: 100%;
+  height: 52px;
+  background: #000000;
+  color: #ffffff;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--f-ar);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .1333px;
+  text-transform: uppercase;
+}
+.login__err { color: #ad0201; font-size: 12px; min-height: 0; margin: 0 0 14px; text-align: center; }

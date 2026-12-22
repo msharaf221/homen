@@ -245,31 +245,52 @@
 
   /* ---------------- product cards ---------------- */
 
+  /* On-model mode: the brand photography is people wearing the pieces, so each
+     card borrows the editorial shot for its category. Not a per-SKU on-model
+     set — when he shoots one, drop it in p.modelImage and it wins. */
+  var MODEL_BY_CAT = {
+    hoodies: 'hero-keffiyeh-900.webp',
+    sets: 'look-window.webp',
+    all: 'hero-desert.webp'
+  };
+  function modelShot(p) {
+    return p.modelImage || MODEL_BY_CAT[p.category] || MODEL_BY_CAT.all;
+  }
+
   function cardHTML(p) {
     var flat = p.images[0] || '';
-    var alt = p.images[1] || '';
-    var two = !!alt && alt !== flat;
+    var model = modelShot(p);
     var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
-    var colors = S.products().filter(function (x) { return x.name === p.name; }).length;
+    var sibs = S.products().filter(function (x) { return x.name === p.name; });
+    var colors = sibs.length;
+    var soldOut = !Object.keys(p.sizes || {}).some(function (k) { return p.sizes[k] > 0; });
     var labels = '';
     if (p.badge) labels += '<span class="card__label">' + esc(p.badge) + '</span>';
     if (off) labels += '<span class="card__label card__label--off">' + off + '% off</span>';
     var href = 'product.html?id=' + encodeURIComponent(p.id);
+    var swatches = sibs.slice(0, 4).map(function (x) {
+      return '<span class="card__sw' + (x.id === p.id ? ' is-on' : '') + '" style="background-image:url(' + esc(x.images[0]) + ')" title="' + esc(x.color) + '"></span>';
+    }).join('');
 
     return [
-      '<article class="card' + (two ? ' card--two' : '') + '" data-product="' + esc(p.id) + '">',
+      '<article class="card" data-product="' + esc(p.id) + '">',
       '  <a class="card__media" href="' + href + '" aria-label="' + esc(p.name + ' ' + p.color) + '">',
       '    <span class="card__labels">' + labels + '</span>',
       '    <img class="card__shot card__shot--flat" src="' + esc(flat) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
-      two ? '    <img class="card__shot card__shot--model" src="' + esc(alt) + '" alt="" loading="lazy">' : '',
+      '    <img class="card__shot card__shot--model" src="' + esc(model) + '" alt="" loading="lazy">',
       '  </a>',
       '  <button class="card__wish" type="button" aria-label="Save ' + esc(p.name) + '" data-wish="' + esc(p.id) + '">',
       '    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M14 1H2V15L8 9.5L14 15V1Z" stroke="currentColor" stroke-linejoin="round"/></svg>',
       '  </button>',
+      '  <button class="card__quick" type="button" data-quick="' + esc(p.id) + '" aria-label="Add ' + esc(p.name + ' ' + p.color) + ' to cart"' + (soldOut ? ' aria-disabled="true"' : '') + '>',
+      '    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
+      '  </button>',
       '  <div class="card__body">',
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
-      '    <div class="card__meta"><span class="card__color">' + esc(p.color) + '</span>' + (colors > 1 ? '<span class="card__more">+' + colors + ' colours</span>' : '') + '</div>',
-      '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s> ' : '') + S.money(p.price) + '</div>',
+      '    <span class="card__brand">HOMEN</span>',
+      '    <div class="card__swatches">' + swatches + (colors > 4 ? '<span class="card__more">+' + (colors - 4) + ' Colours</span>' : (colors > 1 ? '<span class="card__more">' + colors + ' Colours</span>' : '')) + '</div>',
+      '    <p class="card__desc">' + esc(p.desc || '') + '</p>',
+      '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s>' : '') + '<span>' + S.money(p.price) + '</span></div>',
       '  </div>',
       '</article>'
     ].join('\n');
@@ -414,11 +435,28 @@
     var sort = q('#sortSelect');
     if (sort) sort.addEventListener('change', function () { state.sort = sort.value; paint(); });
 
+    // grid density: 2-up on phones by default, 4-up on desktop
+    var gridDefault = window.innerWidth < 861 ? '2' : '4';
+    var storedCols = localStorage.getItem('homen.cols');
+    var startCols = storedCols || gridDefault;
+    grid.setAttribute('data-cols', startCols);
+    qa('[data-density]').forEach(function (x) {
+      var on = x.getAttribute('data-density') === startCols;
+      x.classList.toggle('is-on', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+
     // grid density
     qa('[data-density]').forEach(function (b) {
       b.addEventListener('click', function () {
-        grid.setAttribute('data-cols', b.getAttribute('data-density'));
-        qa('[data-density]').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        var cols = b.getAttribute('data-density');
+        grid.setAttribute('data-cols', cols);
+        localStorage.setItem('homen.cols', cols);
+        qa('[data-density]').forEach(function (x) {
+          var on = x === b;
+          x.classList.toggle('is-on', on);
+          x.setAttribute('aria-pressed', String(on));
+        });
       });
     });
 
@@ -454,6 +492,20 @@
       window.addEventListener('resize', markCaps);
       markCaps();
     }
+
+    // quick add from the card: first size in stock, honest when sold out
+    grid.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-quick]');
+      if (!b) return;
+      e.preventDefault();
+      var p = S.product(b.getAttribute('data-quick'));
+      if (!p) return;
+      var size = Object.keys(p.sizes || {}).filter(function (k) { return p.sizes[k] > 0; })[0];
+      if (!size) { toast('نفدت الكميات'); return; }
+      S.addToCart(p.id, size, 1);
+      renderCart();
+      toast('اتضاف للسلة — مقاس ' + size);
+    });
 
     // wishlist
     var saved = JSON.parse(localStorage.getItem('homen.saved') || '[]');
