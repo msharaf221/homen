@@ -876,3 +876,30 @@ main.wrap { padding-top: 0; }
   .caps__tile { flex: 0 0 78%; height: 300px; scroll-snap-align: start; }
 }
 .hero__cta .btn { white-space: nowrap; }
+
+/* ---------- card legibility: ink icons, garment filling the frame ---------- */
+
+.card__wish { opacity: 1; color: var(--r-ink); top: 6px; right: 8px; padding: 4px; }
+.card__wish.is-on { opacity: 1; }
+.card__wish svg { stroke: var(--r-ink); }
+.card__quick { color: var(--r-ink); font-weight: 400; }
+
+.card__media img { object-position: center 42%; transform: scale(1.14); }
+.card:hover .card__media img:first-child { transform: scale(1.16); }
+body.view-flat .card__media img { transform: scale(1.14); }
+
+/* density control: states you can actually see */
+.density i { background: #b5b5b5; }
+.density.is-on i { background: var(--r-ink); }
+.density { opacity: 1; }
+
+/* collection tiles: crop the burned-in emblem out of the photography */
+.caps__tile img { object-position: center 30%; transform: scale(1.45); }
+.caps__tile:hover img { transform: scale(1.47); }
+
+/* related row on the product page */
+.sec-head { position: relative; }
+.sec-head__link { position: static; }
+
+/* the desert hero carries the emblem at its very top: show only the band below it */
+.caps__tile:first-child img { object-position: center 88%; transform: scale(1.55); }
