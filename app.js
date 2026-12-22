@@ -555,7 +555,8 @@
     var stock = S.stockOf(p);
     var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
     var saved = JSON.parse(localStorage.getItem('homen.saved') || '[]');
-    var shots = (p.images || []).slice(0, 4);
+    var shots = (S.imagesOf(p).all || []).slice(0, 4).map(function (im) { return im.src; });
+    if (!shots.length) shots = [''];
 
     function caption(src) {
       if (/arabic/.test(src)) return 'Arabic calligraphy';
