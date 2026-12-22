@@ -420,6 +420,7 @@
       desc: r.description || '',
       descAr: r.description_ar || '',
       sort: Number(r.sort) || 0,
+      version: Number(r.version) || 1,
       images: imgs.map(function (i) { return { src: i.src, role: i.role }; })
     };
   }
@@ -477,6 +478,65 @@
       console.error('HOMEN: تعذر قراءة البيانات من Supabase', e);
       return data();
     });
+  }
+
+  /* Re-read the rows that matter. Called on window focus, on tab visible, and
+     when the live channel says something changed. A deleted row disappears on
+     the next refresh instead of lingering as if it were live. */
+  function refresh() {
+    if (!configured()) return Promise.resolve(data());
+    return load();
+  }
+
+  /* Live updates, with a defined behaviour when the channel drops: the admin
+     falls back to refetching on focus and says so, rather than pretending it is
+     still live. */
+  var liveChannel = null;
+  var liveDropped = false;
+  var liveHandlers = [];
+
+  function watch(cb) {
+    if (typeof cb === 'function') liveHandlers.push(cb);
+    var c = client();
+    if (!c || !remote() || liveChannel) return;
+    try {
+      liveChannel = c.channel('homen-admin')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, function () {
+          refresh().then(function () { liveHandlers.forEach(function (f) { f({ source: 'live' }); }); });
+        })
+        .subscribe(function (status) {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            liveDropped = true;
+            liveHandlers.forEach(function (f) { f({ source: 'dropped' }); });
+          }
+        });
+    } catch (e) { liveDropped = true; }
+  }
+
+  function liveState() { return { dropped: liveDropped, active: !!liveChannel && !liveDropped }; }
+
+  /* Uploads land on a path that is unique per upload, so two phones adding a
+     photo to the same product never overwrite each other. The product's folder
+     is what delete_product() cleans up. */
+  function uploadImage(file, productId) {
+    var ext = (String(file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+    var path = 'products/' + (productId || 'unassigned') + '/' + Date.now().toString(36) + '-' +
+      Math.random().toString(36).slice(2, 8) + '.' + ext;
+    var c = client();
+    if (!c) {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader();
+        fr.onload = function () { res({ src: fr.result, path: null }); };
+        fr.onerror = function () { rej(new Error('read failed')); };
+        fr.readAsDataURL(file);
+      });
+    }
+    return c.storage.from('product-images').upload(path, file, { contentType: file.type, upsert: false })
+      .then(function (r) {
+        if (r.error) throw r.error;
+        var pub = c.storage.from('product-images').getPublicUrl(path);
+        return { src: pub.data.publicUrl, path: path };
+      });
   }
 
   function saveState(d) {
@@ -560,45 +620,65 @@
     return total;
   }
 
-  function upsertProduct(p) {
+  /* One save, one round trip, one transaction.
+     - the row carries a version; the save sends the version it was edited from
+     - the write carries an id; the same id arriving twice changes nothing
+     - a version that has moved on comes back as a conflict, with both rows,
+       and nothing is written */
+  function upsertProduct(p, opts) {
+    opts = opts || {};
+    var writeId = opts.writeId || uid('w');
+    var baseVersion = opts.baseVersion != null ? opts.baseVersion : (p.version || 0);
+
     if (remote()) {
       p.id = p.id || uid('p');
-      var row = productToRow(p);
-      return api('/products?on_conflict=id', {
-        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates'
-      , body: [row] }).then(function () {
-        return api('/product_images?product_id=eq.' + encodeURIComponent(p.id), { method: 'DELETE', auth: true });
-      }).then(function () {
-        var imgs = (p.images || []).map(function (im, i) {
-          return { product_id: p.id, src: im.src, role: im.role || 'flat', position: i };
-        });
-        if (!imgs.length) return null;
-        return api('/product_images', { method: 'POST', auth: true, body: imgs });
-      }).then(function () {
-        var i = remoteProducts.findIndex(function (x) { return x.id === p.id; });
-        if (i === -1) remoteProducts.unshift(p); else remoteProducts[i] = p;
-        return p;
+      var payload = productToRow(p);
+      payload.images = (p.images || []).map(function (im, i) {
+        return { src: im.src, role: im.role || 'flat', position: i };
+      });
+      return api('/rpc/save_product', {
+        method: 'POST', auth: true,
+        body: { p: payload, base_version: baseVersion, write_id: writeId }
+      }).then(function (res) {
+        if (res && res.status === 'conflict') {
+          var err = new Error('conflict');
+          err.conflict = { mine: p, theirs: rowToProduct(res.row) };
+          throw err;
+        }
+        var saved = rowToProduct(res.row);
+        var i = remoteProducts.findIndex(function (x) { return x.id === saved.id; });
+        if (i === -1) remoteProducts.unshift(saved); else remoteProducts[i] = saved;
+        remoteError = null;
+        return saved;
       }).catch(function (e) {
         remoteError = e;
-        console.error('HOMEN: تعذر الحفظ في Supabase', e);
+        if (!e.conflict) console.error('HOMEN: تعذر الحفظ في Supabase', e);
         throw e;
       });
     }
+
+    /* this browser only: the same rules, in memory and in localStorage */
     var d = data();
     var i = d.products.findIndex(function (x) { return x.id === p.id; });
-    if (i === -1) {
-      p.id = p.id || uid('p');
-      d.products.unshift(p);
-    } else {
-      d.products[i] = p;
+    var cur = i === -1 ? null : d.products[i];
+    if (cur && cur.lastWriteId === writeId) return p;
+    if (cur && baseVersion && cur.version && cur.version !== baseVersion) {
+      var err2 = new Error('conflict');
+      err2.conflict = { mine: p, theirs: cur };
+      return Promise.reject(err2);
     }
+    p.id = p.id || uid('p');
+    p.version = (cur && cur.version ? cur.version : 0) + 1;
+    p.lastWriteId = writeId;
+    if (i === -1) d.products.unshift(p); else d.products[i] = p;
     save(d);
-    return p;
+    return Promise.resolve(p);
   }
 
   function deleteProduct(id) {
     if (remote()) {
-      return api('/products?id=eq.' + encodeURIComponent(id), { method: 'DELETE', auth: true }).then(function () {
+      /* the row, its photos and its uploaded files go together */
+      return api('/rpc/delete_product', { method: 'POST', auth: true, body: { p_id: id } }).then(function () {
         remoteProducts = remoteProducts.filter(function (x) { return x.id !== id; });
         return true;
       }).catch(function (e) { remoteError = e; console.error('HOMEN: تعذر الحذف', e); throw e; });
@@ -671,7 +751,7 @@
     if (!items.length) return { ok: false, error: 'السلة فاضية' };
     var t = totals(items);
     var order = {
-      id: uid('o'),
+      id: payload.id || uid('o'),
       no: orderNo(),
       createdAt: new Date().toISOString(),
       status: 'new',
@@ -835,6 +915,10 @@
     cartDetailed: cartDetailed,
     totals: totals,
     createOrder: createOrder,
+    refresh: refresh,
+    watch: watch,
+    liveState: liveState,
+    uploadImage: uploadImage,
     updateOrder: updateOrder,
     deleteOrder: deleteOrder,
     stats: stats,

@@ -141,6 +141,49 @@
     document.body.classList.add('is-app');
     paintBanner();
     render();
+    startWatching();
+  }
+
+  /* The panel re-reads on focus, on tab visible, and when the live channel
+     says a row changed, so a product deleted on the other device disappears
+     instead of sitting there as if it were live. If the channel drops, the
+     focus refetch is what keeps it honest, and the header says so. */
+  var watching = false;
+  function startWatching() {
+    if (watching || !S.watch) return;
+    watching = true;
+    S.watch(function (ev) {
+      if (ev && ev.source === 'live') { render(); return; }
+      if (ev && ev.source === 'dropped') { paintLiveNote(); }
+    });
+    window.addEventListener('focus', softRefresh);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') softRefresh();
+    });
+    paintLiveNote();
+  }
+
+  var refreshing = false;
+  function softRefresh() {
+    if (refreshing || !logged()) return;
+    refreshing = true;
+    Promise.resolve(S.refresh && S.refresh()).then(function () {
+      refreshing = false;
+      render();
+      paintLiveNote();
+    }).catch(function () { refreshing = false; });
+  }
+
+  function paintLiveNote() {
+    var st = (S.liveState && S.liveState()) || { dropped: false, active: false };
+    var host = $('#liveNote');
+    if (!host) return;
+    if (st.dropped) {
+      host.textContent = 'التحديث المباشر اتقطع — اللوحة بتحدث نفسها لما ترجع للتاب.';
+      host.style.display = 'block';
+    } else {
+      host.style.display = 'none';
+    }
   }
 
   function showLogin() {
@@ -435,13 +478,27 @@
       var f = e.target.files[0];
       if (!f) return;
       if (f.size > 900 * 1024) { toast('الصورة كبيرة — خليها أقل من ٩٠٠ كيلو'); return; }
-      var fr = new FileReader();
-      fr.onload = function () { images.push({ src: fr.result, role: 'flat' }); paintThumbs(); toast('اتضافت الصورة'); };
-      fr.readAsDataURL(f);
+      /* one unique path per upload, under this product's folder */
+      S.uploadImage(f, p.id || 'new').then(function (up) {
+        images.push({ src: up.src, role: 'flat', path: up.path || null });
+        paintThumbs();
+        toast('اتضافت الصورة');
+      }).catch(function (err) {
+        toast('الرفع فشل — ' + ((err && err.message) || 'جرب تاني'));
+      });
     });
+
+    var saveBtn = $('#productForm').querySelector('button[type="submit"]');
+    var saveLabel = saveBtn ? saveBtn.textContent : '';
+    function saving(on) {
+      if (!saveBtn) return;
+      saveBtn.disabled = !!on;
+      saveBtn.textContent = on ? 'بيتحفظ…' : saveLabel;
+    }
 
     $('#productForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      if (saveBtn && saveBtn.disabled) return;   /* one flight per save */
       var fd = new FormData(e.target);
       var obj = {
         id: p.id || ('p-' + Date.now().toString(36)),
@@ -463,11 +520,69 @@
       };
       S.SIZES.forEach(function (s) { obj.sizes[s] = Number(fd.get('size-' + s)) || 0; });
       if (!obj.name) { toast('اكتب اسم المنتج'); return; }
-      var saved = S.upsertProduct(obj);
-      var done = function () { toast('اتحفظ'); closeDrawer(); viewProducts(); };
+
+      /* the write id is minted once per press: a retry of this same press
+         replays instead of applying twice */
+      var writeId = 'w-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      obj.version = p.version || 0;
+      saving(true);
+      var saved = S.upsertProduct(obj, { baseVersion: p.version || 0, writeId: writeId });
+      var done = function () { saving(false); toast('اتحفظ'); closeDrawer(); viewProducts(); };
       if (saved && typeof saved.then === 'function') {
-        saved.then(done).catch(function (e) { toast('الحفظ فشل — ' + ((e && e.message) || '')); });
+        saved.then(done).catch(function (err) {
+          saving(false);
+          if (err && err.conflict) { conflictSheet(err.conflict, writeId, obj); return; }
+          /* a failed save never reports success, and the editor keeps its work */
+          toast('الحفظ فشل — ' + ((err && err.message) || 'اتأكد من الاتصال') + '. الشغل اللي في الشاشة زي ما هو.');
+        });
       } else { done(); }
+    });
+  }
+
+  /* Someone else wrote this row first. Nothing has been written. Show both
+     versions and let the person decide, rather than overwriting quietly. */
+  function conflictSheet(conflict, writeId, mine) {
+    var theirs = conflict.theirs || {};
+    var rows = [
+      ['الاسم', mine.name, theirs.name],
+      ['السعر', S.money(mine.price), S.money(theirs.price)],
+      ['المخزون', S.stockOf(mine), S.stockOf(theirs)],
+      ['ظاهر', mine.visible === false ? 'لأ' : 'أيوه', theirs.visible === false ? 'لأ' : 'أيوه']
+    ];
+    openDrawer('حد عدّل المنتج ده قبلك', [
+      '<p style="font-size:12.5px;color:#757575;line-height:1.9;margin:0 0 14px">النسخة اللي عندك مبنية على نسخة قديمة، فمفيش حاجة اتحفظت. دي النسختين — اختار واحدة.</p>',
+      '<div class="panel" style="padding:0"><table class="table"><thead><tr><th></th><th>نسختك</th><th>النسخة المحفوظة</th></tr></thead><tbody>',
+      rows.map(function (r) {
+        return '<tr><td data-label="الحقل">' + r[0] + '</td><td data-label="نسختك">' + esc(String(r[1])) + '</td><td data-label="المحفوظة">' + esc(String(r[2])) + '</td></tr>';
+      }).join(''),
+      '</tbody></table></div>',
+      '<div class="form-actions">',
+      '  <button class="btn" id="keepMine" type="button">احفظ نسختي</button>',
+      '  <button class="btn btn--ghost" id="takeTheirs" type="button">خد نسختهم</button>',
+      '</div>'
+    ].join(''));
+
+    $('#takeTheirs').addEventListener('click', function () {
+      closeDrawer();
+      toast('اتلغى الحفظ — النسخة المحفوظة هي اللي فاضلة');
+      viewProducts();
+    });
+    $('#keepMine').addEventListener('click', function () {
+      var btn = $('#keepMine');
+      btn.disabled = true;
+      btn.textContent = 'بيتحفظ…';
+      /* rebase on the version that is actually stored, then write once */
+      var next = Object.assign({}, mine, { version: theirs.version });
+      var p2 = S.upsertProduct(next, { baseVersion: theirs.version, writeId: writeId + '-r' });
+      Promise.resolve(p2).then(function () {
+        closeDrawer();
+        toast('اتحفظ فوق النسخة الجديدة');
+        viewProducts();
+      }).catch(function (e) {
+        btn.disabled = false;
+        btn.textContent = 'احفظ نسختي';
+        toast('الحفظ فشل — ' + ((e && e.message) || ''));
+      });
     });
   }
 
