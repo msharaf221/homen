@@ -15,20 +15,18 @@
   <div class="ticker__track" data-content="marquee"><span>MORE THAN BRAND™</span><span>WINTER // 27</span><span>CUT ONCE / NEVER RESTOCKED</span><span>MADE IN EGYPT</span><span class="ar">أكثر من براند</span><span>MORE THAN BRAND™</span><span>WINTER // 27</span><span>CUT ONCE / NEVER RESTOCKED</span><span>MADE IN EGYPT</span><span class="ar">أكثر من براند</span></div>
 </div>
 
-<header class="head">
+<header class="head" id="siteHead">
   <div class="head__in">
-    <nav class="head__nav">
-      <a href="preview-shop.html">Shop</a>
-      <a href="preview-shop.html?cat=sets">Sets</a>
-      <a href="about.html">Story</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-    <button class="burger icon-btn" data-open-menu aria-label="Menu">
-      <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
-    </button>
-    <a class="logo" href="index.html" aria-label="HOMEN home">
+    <a class="logo" href="/homen/index.html" aria-label="HOMEN home">
       <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
     </a>
+    <span class="head__tag mono">Winter // 27</span>
+    <nav class="head__nav">
+      <a href="preview-shop.html data-nav="shop">Shop</a>
+      <a href="preview-shop.html?cat=sets" data-nav="sets">Sets</a>
+      <a href="/homen/about.html" data-nav="about">Story</a>
+      <a href="/homen/contact.html" data-nav="contact">Contact</a>
+    </nav>
     <div class="head__actions">
       <button class="icon-btn" data-open-search aria-label="Search">
         <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6" stroke="currentColor"/><path d="M12 12l5 5" stroke="currentColor"/></svg>
@@ -38,6 +36,9 @@
         <span class="cart-count" data-cart-count style="display:none">0</span>
       </button>
     </div>
+    <button class="burger icon-btn" data-open-menu aria-label="Menu">
+      <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
+    </button>
   </div>
 </header>
 
@@ -50,7 +51,7 @@
         <div class="sec-head__label mono">More pieces</div>
         <h2 style="font-size:clamp(23px,3.3vw,38px)">Complete the fit</h2>
       </div>
-      <a class="sec-head__link" href="preview-shop.html">Shop all</a>
+      <a class="sec-head__link" href="preview-shop.html>Shop all</a>
     </div>
     <div class="grid-products" id="relatedGrid"></div>
   </section>
@@ -58,39 +59,56 @@
 
 <footer class="foot">
   <div class="wrap">
-    <div class="foot__grid">
-      <div>
-        <div class="foot__brand"><picture><source type="image/webp" srcset="emblem-380.webp"><img class="foot__emblem" src="emblem-380.png" alt="HOMEN" width="140" height="48"></picture></div>
-        <p style="color:var(--mute);font-size:13px;max-width:28ch" data-content="footerNote">More than brand™ — Cairo, Egypt</p>
+    <section class="foot__join">
+      <div class="foot__join-txt">
+        <div class="mono foot__join-kicker">// The list</div>
+        <h3>Hear about the next drop first</h3>
+        <p>Numbered pieces, cut once, never restocked. When a drop is gone it does not come back.</p>
       </div>
+      <div class="foot__join-act">
+        <a class="btn" data-setting="whatsapp" href="https://wa.me/201064924939" target="_blank" rel="noopener"><span>Get it on WhatsApp</span></a>
+        <a class="btn btn--ghost" href="https://www.instagram.com/homen.co" target="_blank" rel="noopener"><span>@homen.co</span></a>
+      </div>
+    </section>
+
+    <div class="foot__grid">
       <div>
         <h4>Shop</h4>
         <ul>
-          <li><a href="preview-shop.html">All pieces</a></li>
+          <li><a href="preview-shop.html>All pieces</a></li>
           <li><a href="preview-shop.html?cat=hoodies">Hoodies</a></li>
           <li><a href="preview-shop.html?cat=sets">Sets</a></li>
         </ul>
       </div>
       <div>
-        <h4>Brand</h4>
+        <h4>Help</h4>
         <ul>
-          <li><a href="about.html">Story</a></li>
-          <li><a href="contact.html">Contact</a></li>
-          <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href="/homen/contact.html">Shipping &amp; returns</a></li>
+          <li><a href="/homen/contact.html">Size guide</a></li>
+          <li><a href="/homen/contact.html">Track an order</a></li>
         </ul>
       </div>
       <div>
-        <h4>Help</h4>
+        <h4>Brand</h4>
         <ul>
-          <li><a href="contact.html">Shipping &amp; returns</a></li>
-          <li><a href="contact.html">Size guide</a></li>
-          <li><a href="admin.html">Admin</a></li>
+          <li><a href="/homen/about.html">Story</a></li>
+          <li><a href="/homen/contact.html">Contact</a></li>
+          <li><a href="/homen/admin.html">Admin</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Direct</h4>
+        <ul class="foot__direct">
+          <li><a data-setting="whatsappDisplay" href="https://wa.me/201064924939" target="_blank" rel="noopener">01064924939</a></li>
+          <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
+          <li><span class="ar">القاهرة، مصر</span></li>
         </ul>
       </div>
     </div>
+
     <div class="foot__bottom mono">
       <span>© <span data-year>2026</span> HOMEN — More than brand™</span>
-      <span>Made in Egypt</span>
+      <span class="foot__made">Made in Egypt</span>
     </div>
   </div>
 </footer>

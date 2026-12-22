@@ -1494,8 +1494,8 @@ body.view-flat .card__wish { opacity: 0; pointer-events: none; }
 .pd { display: grid; grid-template-columns: 1fr 1fr; align-items: start; border-bottom: 1px solid var(--line-dark); }
 
 .pd__media {
-  position: sticky; top: 84px;
-  height: calc(100vh - 84px); height: calc(100svh - 84px);
+  position: sticky; top: 72px;
+  height: calc(100vh - 72px); height: calc(100svh - 72px);
   background: #fff; color: var(--ink);
   display: flex; flex-direction: column;
   border-right: 1px solid var(--line-dark);
@@ -1609,4 +1609,58 @@ body.view-flat .card__wish { opacity: 0; pointer-events: none; }
   .pd-bar.is-on { transform: none; }
   .pd-bar__price { font-size: 13px; font-weight: 500; }
   .pd-bar__btn { flex: 1; height: 44px; background: var(--paper); color: var(--ink); border: 0; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; }
+}
+
+/* ============ header + footer: structure from the reference ============ */
+
+.head__in {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+.logo__emblem { height: 42px; width: auto; transition: height .4s var(--ease); }
+.head.is-tight .logo__emblem { height: 34px; }
+
+.head__tag { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--mute); padding-left: 18px; border-left: 1px solid var(--line-dark); white-space: nowrap; }
+
+.head__nav { margin-left: auto; display: flex; gap: 2px; }
+.head__nav a { position: relative; padding: 6px 11px; font-family: var(--f-mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .78; transition: opacity .2s var(--ease); }
+.head__nav a:hover, .head__nav a.is-on { opacity: 1; }
+.head__nav a::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 0; height: 1px; background: currentColor; transition: width .3s var(--ease); }
+.head__nav a:hover::after, .head__nav a.is-on::after { width: 22px; }
+
+.head__actions { display: flex; align-items: center; gap: 2px; margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line-dark); }
+.head .burger { display: none; }
+
+.foot__join { display: flex; align-items: flex-end; justify-content: space-between; gap: clamp(20px, 4vw, 60px); padding: clamp(34px, 5vw, 64px) 0; border-bottom: 1px solid var(--line-dark); }
+.foot__join-kicker { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); margin-bottom: 14px; }
+.foot__join h3 { font-family: var(--f-display); font-weight: 900; font-stretch: 125%; font-size: clamp(22px, 3vw, 34px); line-height: 1.02; text-transform: uppercase; margin: 0 0 10px; }
+.foot__join p { color: var(--mute); font-size: 12.5px; line-height: 1.6; max-width: 42ch; margin: 0; }
+.foot__join-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.foot__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: clamp(30px, 4vw, 54px) 0 clamp(26px, 3vw, 40px); }
+.foot__grid h4 { font-family: var(--f-mono); font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--mute); margin: 0 0 14px; font-weight: 400; }
+.foot__grid ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; }
+.foot__grid a, .foot__grid span { font-size: 12px; color: var(--paper); opacity: .8; transition: opacity .2s var(--ease); }
+.foot__grid a:hover { opacity: 1; }
+.foot__direct .ar { font-family: var(--f-ar); letter-spacing: 0; }
+.foot__bottom { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0 26px; border-top: 1px solid var(--line-dark); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+
+@media (max-width: 1100px) {
+  .head__tag { display: none; }
+  .head__nav a { padding: 6px 8px; font-size: 9.5px; letter-spacing: .14em; }
+}
+
+@media (max-width: 860px) {
+  .head__in { height: 58px; gap: 12px; }
+  .logo__emblem { height: 34px; }
+  .head__nav { display: none; }
+  .head .burger { display: inline-flex; margin-left: 4px; }
+  .head__actions { margin-left: auto; padding-left: 0; border-left: 0; }
+  .foot__join { flex-direction: column; align-items: flex-start; }
+  .foot__grid { grid-template-columns: 1fr 1fr; gap: 22px; }
+  .foot__bottom { flex-direction: column; gap: 6px; }
 }

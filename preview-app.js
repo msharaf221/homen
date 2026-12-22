@@ -754,6 +754,16 @@
     renderCart();
     wire();
     if (page === 'home') initHome();
+    // header: emblem tightens on scroll, current section marked
+    var head = q('#siteHead');
+    if (head) {
+      var tight = function () { head.classList.toggle('is-tight', window.scrollY > 24); };
+      window.addEventListener('scroll', tight, { passive: true });
+      tight();
+      var navKey = { shop: 'shop', product: 'shop', about: 'about', contact: 'contact' }[page];
+      if (navKey) qa('[data-nav="' + navKey + '"]').forEach(function (a) { a.classList.add('is-on'); });
+    }
+
     if (page === 'shop') initShop();
     if (page === 'product') initProduct();
     observeReveal();
