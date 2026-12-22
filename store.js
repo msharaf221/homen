@@ -118,6 +118,7 @@
         colorAr: 'أسود',
         price: 1950,
         compareAt: 0,
+        variant: 'arabic',
         category: 'hoodies',
         drop: 'WINTER // 27',
         badge: 'LIMITED',
@@ -136,6 +137,7 @@
         colorAr: 'كحلي',
         price: 1950,
         compareAt: 0,
+        variant: 'arabic',
         category: 'hoodies',
         drop: 'WINTER // 27',
         badge: '',
@@ -154,6 +156,7 @@
         colorAr: 'أسود',
         price: 1850,
         compareAt: 0,
+        variant: 'plain',
         category: 'hoodies',
         drop: 'CORE',
         badge: '',
@@ -172,6 +175,7 @@
         colorAr: 'رمادي',
         price: 1850,
         compareAt: 0,
+        variant: 'plain',
         category: 'hoodies',
         drop: 'CORE',
         badge: '',
@@ -190,6 +194,7 @@
         colorAr: 'أسود',
         price: 1950,
         compareAt: 0,
+        variant: 'mask',
         category: 'hoodies',
         drop: 'WINTER // 27',
         badge: 'NEW',
@@ -208,6 +213,7 @@
         colorAr: 'كحلي',
         price: 1950,
         compareAt: 0,
+        variant: 'mask',
         category: 'hoodies',
         drop: 'WINTER // 27',
         badge: 'NEW',
@@ -226,6 +232,7 @@
         colorAr: 'رمادي',
         price: 1850,
         compareAt: 0,
+        variant: 'mask',
         category: 'hoodies',
         drop: 'WINTER // 27',
         badge: '',
@@ -333,7 +340,11 @@
   function save(d) {
     d = migrate(d);
     memoryFallback = d;
-    return write(d);
+    var ok = write(d);
+    if (remote()) {
+      saveState(d).catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حفظ الإعدادات', e); });
+    }
+    return ok;
   }
 
   function reset() {
@@ -354,11 +365,182 @@
     return Promise.resolve(d.settings.adminPassHash);
   }
 
+  /* ---------- backend: Supabase, or this browser for local development ----------
+     Every page reads through products(), product() and imagesOf(); the admin
+     writes through upsertProduct() and save(). Which of the two backends sits
+     underneath is decided here and nowhere else. */
+
+  var CFG = (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+  var remoteProducts = null;      /* filled by load() when a backend is configured */
+  var remoteState = null;         /* settings, copy, orders, customers */
+  var remoteError = null;
+  var accessToken = null;         /* set by the admin's sign-in */
+  var sbClient = null;
+  var authWired = false;
+
+  function configured() { return !!(CFG && CFG.url && CFG.anonKey); }
+  function remote() { return configured() && !!remoteProducts; }
+
+  function apiBase() { return String(CFG.url).replace(/\/+$/, '') + '/rest/v1'; }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { apikey: CFG.anonKey, 'Content-Type': 'application/json' };
+    headers.Authorization = 'Bearer ' + ((opts.auth && accessToken) ? accessToken : CFG.anonKey);
+    if (opts.prefer) headers.Prefer = opts.prefer;
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+    return fetch(apiBase() + path, init).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) { throw new Error('Supabase ' + r.status + ': ' + t); });
+      }
+      return r.status === 204 ? null : r.json();
+    });
+  }
+
+  var PRODUCT_COLS = 'id,name,name_ar,color,color_ar,price,compare_at,category,drop_name,badge,variant,featured,visible,sizes,description,description_ar,sort,product_images(src,role,position)';
+
+  function rowToProduct(r) {
+    var imgs = (r.product_images || []).slice().sort(function (a, b) { return (a.position || 0) - (b.position || 0); });
+    return {
+      id: r.id,
+      name: r.name,
+      nameAr: r.name_ar || '',
+      color: r.color || '',
+      colorAr: r.color_ar || '',
+      price: Number(r.price) || 0,
+      compareAt: Number(r.compare_at) || 0,
+      category: r.category || 'hoodies',
+      drop: r.drop_name || '',
+      badge: r.badge || '',
+      variant: r.variant || '',
+      featured: !!r.featured,
+      visible: r.visible !== false,
+      sizes: r.sizes || {},
+      desc: r.description || '',
+      descAr: r.description_ar || '',
+      sort: Number(r.sort) || 0,
+      images: imgs.map(function (i) { return { src: i.src, role: i.role }; })
+    };
+  }
+
+  function productToRow(p) {
+    return {
+      id: p.id,
+      name: p.name,
+      name_ar: p.nameAr || null,
+      color: p.color || null,
+      color_ar: p.colorAr || null,
+      price: Number(p.price) || 0,
+      compare_at: Number(p.compareAt) || 0,
+      category: p.category || null,
+      drop_name: p.drop || null,
+      badge: p.badge || null,
+      variant: p.variant || null,
+      featured: !!p.featured,
+      visible: p.visible !== false,
+      sizes: p.sizes || {},
+      description: p.desc || null,
+      description_ar: p.descAr || null,
+      sort: Number(p.sort) || 0
+    };
+  }
+
+  /* Resolves once the shop has data: from Supabase when configured, from this
+     browser otherwise. Every page waits on this before it paints. */
+  function load() {
+    if (!configured()) {
+      remoteProducts = null;
+      return Promise.resolve(data());
+    }
+    return Promise.all([
+      api('/products?select=' + PRODUCT_COLS + '&order=sort.asc'),
+      api('/shop_state?id=eq.default&select=data')
+    ]).then(function (res) {
+      remoteProducts = (res[0] || []).map(rowToProduct);
+      var state = (res[1] && res[1][0] && res[1][0].data) || null;
+      if (state && state.settings) {
+        var d = data();
+        if (state.settings) d.settings = state.settings;
+        if (state.content) d.content = state.content;
+        if (state.orders) d.orders = state.orders;
+        if (state.customers) d.customers = state.customers;
+        memoryFallback = d;
+        write(d);
+        remoteState = state;
+      }
+      remoteError = null;
+      return data();
+    }).catch(function (e) {
+      remoteError = e;
+      remoteProducts = null;
+      console.error('HOMEN: تعذر قراءة البيانات من Supabase', e);
+      return data();
+    });
+  }
+
+  function saveState(d) {
+    if (!remote()) return Promise.resolve(false);
+    return api('/shop_state?on_conflict=id', {
+      method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
+      body: [{ id: 'default', data: { settings: d.settings, content: d.content, orders: d.orders, customers: d.customers } }]
+    }).then(function () { return true; });
+  }
+
+  /* ---------- auth (Supabase, in the admin only) ---------- */
+
+  function client() {
+    if (sbClient) return sbClient;
+    if (!configured() || !window.supabase || !window.supabase.createClient) return null;
+    sbClient = window.supabase.createClient(CFG.url, CFG.anonKey);
+    if (!authWired) {
+      authWired = true;
+      sbClient.auth.onAuthStateChange(function (ev, sess) {
+        accessToken = sess ? sess.access_token : null;
+      });
+    }
+    return sbClient;
+  }
+
+  function authSession() {
+    var c = client();
+    if (!c) return Promise.resolve(null);
+    return c.auth.getSession().then(function (r) {
+      var sess = r && r.data ? r.data.session : null;
+      accessToken = sess ? sess.access_token : null;
+      return sess;
+    });
+  }
+
+  function signIn(email, password) {
+    var c = client();
+    if (!c) return Promise.reject(new Error('not configured'));
+    return c.auth.signInWithPassword({ email: email, password: password }).then(function (r) {
+      if (r.error) throw r.error;
+      accessToken = r.data.session ? r.data.session.access_token : null;
+      return r.data.session;
+    });
+  }
+
+  function signOut() {
+    var c = client();
+    accessToken = null;
+    if (!c) return Promise.resolve();
+    return c.auth.signOut();
+  }
+
+  function onAuth(cb) {
+    var c = client();
+    if (!c) return;
+    c.auth.onAuthStateChange(function (ev, sess) { cb(sess); });
+  }
+
   /* ---------- products ---------- */
 
   function products(opts) {
     opts = opts || {};
-    var list = data().products.filter(function (p) {
+    var source = remoteProducts || data().products;
+    var list = source.filter(function (p) {
       return opts.includeHidden ? true : p.visible !== false;
     });
     if (opts.category && opts.category !== 'all') {
@@ -369,7 +551,7 @@
   }
 
   function product(id) {
-    return data().products.filter(function (p) { return p.id === id; })[0] || null;
+    return products({ includeHidden: true }).filter(function (p) { return p.id === id; })[0] || null;
   }
 
   function stockOf(p) {
@@ -379,6 +561,29 @@
   }
 
   function upsertProduct(p) {
+    if (remote()) {
+      p.id = p.id || uid('p');
+      var row = productToRow(p);
+      return api('/products?on_conflict=id', {
+        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates'
+      , body: [row] }).then(function () {
+        return api('/product_images?product_id=eq.' + encodeURIComponent(p.id), { method: 'DELETE', auth: true });
+      }).then(function () {
+        var imgs = (p.images || []).map(function (im, i) {
+          return { product_id: p.id, src: im.src, role: im.role || 'flat', position: i };
+        });
+        if (!imgs.length) return null;
+        return api('/product_images', { method: 'POST', auth: true, body: imgs });
+      }).then(function () {
+        var i = remoteProducts.findIndex(function (x) { return x.id === p.id; });
+        if (i === -1) remoteProducts.unshift(p); else remoteProducts[i] = p;
+        return p;
+      }).catch(function (e) {
+        remoteError = e;
+        console.error('HOMEN: تعذر الحفظ في Supabase', e);
+        throw e;
+      });
+    }
     var d = data();
     var i = d.products.findIndex(function (x) { return x.id === p.id; });
     if (i === -1) {
@@ -392,6 +597,12 @@
   }
 
   function deleteProduct(id) {
+    if (remote()) {
+      return api('/products?id=eq.' + encodeURIComponent(id), { method: 'DELETE', auth: true }).then(function () {
+        remoteProducts = remoteProducts.filter(function (x) { return x.id !== id; });
+        return true;
+      }).catch(function (e) { remoteError = e; console.error('HOMEN: تعذر الحذف', e); throw e; });
+    }
     var d = data();
     d.products = d.products.filter(function (p) { return p.id !== id; });
     save(d);
@@ -595,6 +806,14 @@
   window.HOMEN = {
     KEY: KEY,
     SIZES: SIZES,
+    configured: configured,
+    remote: remote,
+    load: load,
+    remoteError: function () { return remoteError; },
+    signIn: signIn,
+    signOut: signOut,
+    authSession: authSession,
+    onAuth: onAuth,
     data: data,
     save: save,
     reset: reset,
