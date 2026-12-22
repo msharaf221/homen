@@ -46,61 +46,56 @@
   function closeDrawer() { $('#drawer').classList.remove('is-open'); }
 
   /* ---------- auth ----------
-     Three cases, in order:
-       1. a backend is configured  -> Supabase auth, a real session, no local password
-       2. no backend, localhost    -> the old local password, for development only
-       3. no backend, real host    -> the panel refuses to open and says so */
+     The login screen is built here, never in the HTML, so a deployed page
+     can never show a form that does not belong to its mode:
+       1. backend configured  -> Supabase email + password
+       2. no backend, local   -> the development password
+       3. no backend, hosted  -> the preview panel, sample data, this browser only */
 
   function localDev() {
     var h = location.hostname;
     return h === 'localhost' || h === '127.0.0.1' || h === '' || location.protocol === 'file:';
   }
 
+  function previewMode() { return !S.configured() && !localDev(); }
+
   function logged() {
     if (S.configured()) return !!sessionStorage.getItem('homen.sb.on');
+    if (previewMode()) return sessionStorage.getItem('homen.demo') === '1';
     return sessionStorage.getItem(SESSION) === '1';
   }
 
-  function notConfigured() {
-    $('#appView').style.display = 'none';
-    var v = $('#loginView');
-    v.style.display = 'grid';
+  var KICK = '<div class="login__kick mono">// Access</div>' +
+    '<img class="login__emblem" src="../emblem-380.webp" alt="HOMEN" width="108" height="38">' +
+    '<h1>HOMEN</h1>';
+
+  function buildLogin(mode) {
     var form = $('#loginForm');
-    if (form) form.innerHTML = [
-      '<div class="login__kick mono">// Setup</div>',
-      '<img class="login__emblem" src="../emblem-380.webp" alt="HOMEN" width="108" height="38">',
-      '<h1>HOMEN</h1>',
-      '<p>اللوحة مش متظبطة. لازم تحط رابط المشروع والمفتاح في <span class="mono">supabase/config.js</span> الأول.</p>'
-    ].join('');
-  }
-
-  function showApp() {
-    $('#loginView').style.display = 'none';
-    $('#appView').style.display = 'grid';
-    render();
-  }
-
-  function showLogin() {
-    $('#appView').style.display = 'none';
-    $('#loginView').style.display = 'grid';
-  }
-
-  function initLogin() {
-    var form = $('#loginForm');
-    var email = $('#loginEmail');
-    var pass = $('#loginPass');
-
-    if (S.configured()) {
-      $('#loginSub').textContent = 'لوحة الإدارة — دخول بالبريد وكلمة السر';
-      if (email) { email.style.display = 'block'; email.required = true; }
-      if (pass) pass.setAttribute('autocomplete', 'current-password');
+    if (mode === 'preview') {
+      form.innerHTML = KICK +
+        '<p>لوحة الإدارة في نسخة تجريبية. البيانات اللي هتشوفها نموذجية، وأي تعديل بيتحفظ في المتصفح ده بس ومش بيتبعت لأي حد.</p>' +
+        '<p class="login__note">اللوحة الحقيقية بتتظبط على Supabase — الخطوات في <span class="mono">supabase/README.md</span>.</p>' +
+        '<button type="button" id="demoEnter">افتح اللوحة التجريبية</button>';
+      $('#demoEnter').addEventListener('click', function () {
+        sessionStorage.setItem('homen.demo', '1');
+        showApp();
+      });
+      return;
+    }
+    if (mode === 'remote') {
+      form.innerHTML = KICK +
+        '<p>لوحة الإدارة — دخول بالبريد وكلمة السر</p>' +
+        '<div class="login__err" id="loginErr"></div>' +
+        '<input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="username" required>' +
+        '<input type="password" id="loginPass" placeholder="كلمة السر" autocomplete="current-password" required>' +
+        '<button type="submit">دخول</button>';
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         $('#loginErr').textContent = '';
-        S.signIn((email && email.value || '').trim(), pass.value).then(function (sess) {
+        S.signIn(($('#loginEmail').value || '').trim(), $('#loginPass').value).then(function (sess) {
           if (!sess) throw new Error('no session');
           sessionStorage.setItem('homen.sb.on', '1');
-          pass.value = '';
+          $('#loginPass').value = '';
           S.load().then(showApp);
         }).catch(function (err) {
           $('#loginErr').textContent = 'الدخول فشل — ' + ((err && err.message) || 'اتأكد من البريد وكلمة السر');
@@ -108,25 +103,48 @@
       });
       return;
     }
-
-    if (!localDev()) return;
-
+    form.innerHTML = KICK +
+      '<p>لوحة الإدارة — دخول بكلمة السر</p>' +
+      '<div class="login__err" id="loginErr"></div>' +
+      '<input type="password" id="loginPass" placeholder="كلمة السر" autocomplete="current-password" required>' +
+      '<button type="submit">دخول</button>';
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var v = pass.value;
-      S.ensurePassword().then(function () {
-        return S.hash(v);
-      }).then(function (h) {
+      var v = $('#loginPass').value;
+      S.ensurePassword().then(function () { return S.hash(v); }).then(function (h) {
         if (h === S.data().settings.adminPassHash) {
           sessionStorage.setItem(SESSION, '1');
           $('#loginErr').textContent = '';
-          pass.value = '';
+          $('#loginPass').value = '';
           showApp();
         } else {
           $('#loginErr').textContent = 'كلمة السر غلط';
         }
       });
     });
+  }
+
+  function initLogin() {
+    if (S.configured()) return buildLogin('remote');
+    if (previewMode()) return buildLogin('preview');
+    return buildLogin('local');
+  }
+
+  function paintBanner() {
+    var b = $('#demoBanner');
+    if (b) b.style.display = previewMode() ? 'block' : 'none';
+  }
+
+  function showApp() {
+    $('#loginView').style.display = 'none';
+    $('#appView').style.display = 'grid';
+    paintBanner();
+    render();
+  }
+
+  function showLogin() {
+    $('#appView').style.display = 'none';
+    $('#loginView').style.display = 'grid';
   }
 
   /* ---------- views ---------- */
@@ -634,7 +652,6 @@
 
   (function boot() {
     wire();
-    if (!S.configured() && !localDev()) { notConfigured(); return; }
     if (S.configured()) {
       initLogin();
       S.load().then(function () { return S.authSession(); }).then(function (sess) {
@@ -643,6 +660,11 @@
       S.onAuth(function (sess) {
         if (!sess) { sessionStorage.removeItem('homen.sb.on'); showLogin(); }
       });
+      return;
+    }
+    if (previewMode()) {
+      initLogin();
+      if (logged()) showApp(); else showLogin();
       return;
     }
     S.ensurePassword().then(function () {
