@@ -246,47 +246,143 @@
   /* ---------------- product cards ---------------- */
 
 
+  /* one card per style: a style is the name plus its print, so a printed
+     hoodie and a plain hoodie in the same colour stay separate products */
+  function variantOf(p) {
+    if (!p) return '';
+    if (p.variant) return String(p.variant);
+    var id = String(p.id || '');
+    if (/arabic/.test(id)) return 'arabic';
+    if (/mask/.test(id)) return 'mask';
+    if (/plain/.test(id)) return 'plain';
+    /* no print marker and not a set: it is the plain piece */
+    return p.category === 'sets' ? '' : 'plain';
+  }
+  function variantLabel(p) {
+    var v = variantOf(p);
+    if (v === 'arabic') return 'Arabic calligraphy';
+    if (v === 'mask') return 'Balaclava print';
+    if (v === 'plain') return 'Plain';
+    return '';
+  }
+  function styleKey(p) { return String(p.name) + '|' + variantOf(p); }
+  function styleSiblings(p) {
+    return S.products().filter(function (x) { return styleKey(x) === styleKey(p); });
+  }
+  function styleReps(list) {
+    var seen = {}, out = [];
+    (list || []).forEach(function (p) {
+      var k = styleKey(p);
+      if (!seen[k]) { seen[k] = 1; out.push(p); }
+    });
+    return out;
+  }
+
   function cardHTML(p) {
     var im = S.imagesOf(p);
     var flat = im.flat;
-    var flip = im.flip && im.flip !== flat ? im.flip : '';
-    var model = im.model;
-    var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
-    var sibs = S.products().filter(function (x) { return x.name === p.name; });
-    var colors = sibs.length;
+    /* the on-model shot, where one exists, is the second photo the card flips to */
+    var flip = im.model || (im.flip && im.flip !== flat ? im.flip : '');
     var soldOut = !Object.keys(p.sizes || {}).some(function (k) { return p.sizes[k] > 0; });
-    var labels = '';
-    if (p.badge) labels += '<span class="card__label">' + esc(p.badge) + '</span>';
-    if (off) labels += '<span class="card__label card__label--off">' + off + '% off</span>';
+    var labels = soldOut ? '<span class="card__label">SOLD OUT</span>' : '';
+    var sibs = styleSiblings(p);
+    var colors = sibs.length;
     var href = 'preview-product.html?id=' + encodeURIComponent(p.id);
     var swatches = sibs.slice(0, 4).map(function (x) {
-      return '<span class="card__sw' + (x.id === p.id ? ' is-on' : '') + '" style="background-image:url(' + esc(S.imagesOf(x).flat) + ')" title="' + esc(x.color) + '"></span>';
+      return '<button class="card__sw' + (x.id === p.id ? ' is-on' : '') + '" type="button" data-swap="' + esc(x.id) +
+        '" style="background-image:url(' + esc(S.imagesOf(x).flat) + ')" title="' + esc(x.color) +
+        '" aria-label="' + esc(x.color) + '"' + (x.id === p.id ? ' aria-pressed="true"' : ' aria-pressed="false"') + '></button>';
     }).join('');
 
     return [
-      '<article class="card' + (flip ? ' card--flip' : '') + (model ? ' card--model' : '') + '" data-product="' + esc(p.id) + '">',
+      '<article class="card' + (flip ? ' card--flip' : '') + '" data-product="' + esc(p.id) + '">',
       '  <a class="card__media" href="' + href + '" aria-label="' + esc(p.name + ' ' + p.color) + '">',
       '    <span class="card__labels">' + labels + '</span>',
       '    <img class="card__shot card__shot--flat" src="' + esc(flat) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
       flip ? '    <img class="card__shot card__shot--flip" src="' + esc(flip) + '" alt="" loading="lazy">' : '',
-      model ? '    <img class="card__shot card__shot--model" src="' + esc(model) + '" alt="" loading="lazy">' : '',
-      flip ? '    <button class="card__turn" type="button" aria-label="Show the other photo" aria-pressed="false">1 / 2</button>' : '',
+      flip ? '    <span class="card__dots" aria-hidden="true"><i></i><i></i></span>' : '',
       '  </a>',
       '  <button class="card__wish" type="button" aria-label="Save ' + esc(p.name) + '" data-wish="' + esc(p.id) + '">',
       '    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M14 1H2V15L8 9.5L14 15V1Z" stroke="currentColor" stroke-linejoin="round"/></svg>',
       '  </button>',
-      '  <button class="card__quick" type="button" data-quick="' + esc(p.id) + '" aria-label="Add ' + esc(p.name + ' ' + p.color) + ' to cart"' + (soldOut ? ' aria-disabled="true"' : '') + '>',
+      '  <button class="card__quick" type="button" data-quick="' + esc(p.id) + '" aria-label="Choose a size for ' + esc(p.name + ' ' + p.color) + '"' + (soldOut ? ' aria-disabled="true"' : '') + '>',
       '    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
       '  </button>',
       '  <div class="card__body">',
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
-      '    <span class="card__brand">HOMEN</span>',
+      variantLabel(p) ? '    <span class="card__variant">' + esc(variantLabel(p)) + '</span>' : '',
       '    <div class="card__swatches">' + swatches + (colors > 4 ? '<span class="card__more">+' + (colors - 4) + ' Colours</span>' : (colors > 1 ? '<span class="card__more">' + colors + ' Colours</span>' : '')) + '</div>',
       '    <p class="card__desc">' + esc(p.desc || '') + '</p>',
       '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s>' : '') + '<span>' + S.money(p.price) + '</span></div>',
       '  </div>',
       '</article>'
     ].join('\n');
+  }
+
+
+  /* ---------------- size sheet ---------------- */
+  var SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+
+  function openSizeSheet(p) {
+    var host = q('#sizeSheet');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'sizeSheet';
+      host.className = 'sizesheet';
+      host.innerHTML = [
+        '<div class="sizesheet__panel" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="sizeSheetName">',
+        '  <div class="sizesheet__head">',
+        '    <span class="sizesheet__name" id="sizeSheetName"></span>',
+        '    <button class="sizesheet__x" type="button" data-sheet-close aria-label="Close">',
+        '      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.2"/></svg>',
+        '    </button>',
+        '  </div>',
+        '  <p class="sizesheet__hint">اختار المقاس</p>',
+        '  <div class="sizesheet__grid" id="sizeSheetGrid"></div>',
+        '</div>'
+      ].join('\n');
+      document.body.appendChild(host);
+      host.addEventListener('click', function (e) {
+        if (e.target === host || e.target.closest('[data-sheet-close]')) closeSizeSheet();
+      });
+      host.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-size-pick]');
+        if (!b || b.getAttribute('aria-disabled') === 'true') return;
+        var prod = S.product(b.getAttribute('data-size-pick'));
+        var size = b.getAttribute('data-size');
+        if (!prod || !size) return;
+        S.addToCart(prod.id, size, 1);
+        renderCart();
+        toast('اتضاف للسلة — مقاس ' + size);
+        closeSizeSheet();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeSizeSheet();
+      });
+    }
+    var sizes = p.sizes || {};
+    var keys = Object.keys(sizes).sort(function (a, b) {
+      var ia = SIZE_ORDER.indexOf(a), ib = SIZE_ORDER.indexOf(b);
+      if (ia < 0) ia = 99;
+      if (ib < 0) ib = 99;
+      return ia - ib;
+    });
+    q('#sizeSheetName').textContent = p.name + ' — ' + p.color;
+    q('#sizeSheetGrid').innerHTML = keys.map(function (k) {
+      var out = !(sizes[k] > 0);
+      return '<button class="sizesheet__size" type="button" data-size-pick="' + esc(p.id) + '" data-size="' + esc(k) + '"' +
+        (out ? ' aria-disabled="true" disabled' : '') + '>' + esc(k) + '</button>';
+    }).join('');
+    host.classList.add('is-open');
+    document.body.classList.add('is-locked');
+    var panel = host.querySelector('.sizesheet__panel');
+    if (panel) setTimeout(function () { panel.focus(); }, 60);
+  }
+
+  function closeSizeSheet() {
+    var host = q('#sizeSheet');
+    if (host) host.classList.remove('is-open');
+    document.body.classList.remove('is-locked');
   }
 
   /* ---------------- search ---------------- */
@@ -379,9 +475,9 @@
 
   function initHome() {
     var grid = q('#featuredGrid');
-    if (grid) grid.innerHTML = S.products({ featured: true }).slice(0, 4).map(cardHTML).join('');
+    if (grid) grid.innerHTML = styleReps(S.products({ featured: true })).slice(0, 4).map(cardHTML).join('');
     var more = q('#allGrid');
-    if (more) more.innerHTML = S.products().slice(0, 8).map(cardHTML).join('');
+    if (more) more.innerHTML = styleReps(S.products()).slice(0, 8).map(cardHTML).join('');
     observeReveal();
   }
 
@@ -398,7 +494,8 @@
     if (line) {
       var cats = [{ id: 'all', label: 'View all' }, { id: 'hoodies', label: 'Hoodies' }, { id: 'sets', label: 'Sets' }];
       line.innerHTML = cats.map(function (c) {
-        var n = c.id === 'all' ? all.length : all.filter(function (p) { return p.category === c.id; }).length;
+        var pool = styleReps(all);
+        var n = c.id === 'all' ? pool.length : pool.filter(function (p) { return p.category === c.id; }).length;
         return '<button class="catline__link" data-cat="' + c.id + '">' + c.label + '<sup>' + n + '</sup></button>';
       }).join('');
     }
@@ -415,9 +512,10 @@
       else if (state.sort === 'price-desc') list.sort(function (a, b) { return b.price - a.price; });
       else if (state.sort === 'name') list.sort(function (a, b) { return a.name.localeCompare(b.name); });
 
-      grid.innerHTML = list.length ? list.map(cardHTML).join('') :
+      var cards = styleReps(list);
+      grid.innerHTML = cards.length ? cards.map(cardHTML).join('') :
         '<div class="empty" style="grid-column:1/-1">مفيش منتجات في القسم ده.</div>';
-      if (count) count.textContent = list.length;
+      if (count) count.textContent = cards.length;
       qa('[data-cat]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-cat') === state.cat); });
       observeReveal();
     }
@@ -453,25 +551,11 @@
       });
     });
 
-    // model / flat switch, remembered like the reference
+    // no model switch: it only appears once most visible products have an
+    // on-model photo. Until then the on-model shot is the card's second photo.
+    document.body.classList.add('view-flat');
     var sw = q('#modelSwitch');
-    var storedView = localStorage.getItem('homen.view');
-    var isFlat = storedView ? storedView === 'flat' : true;   /* flat is the resting state */
-    document.body.classList.toggle('view-flat', isFlat);
-    if (sw && !S.hasModel()) {
-      sw.disabled = true;
-      sw.setAttribute('aria-disabled', 'true');
-      sw.setAttribute('title', 'No on-model photo yet — upload one in the panel');
-    }
-    if (sw) {
-      sw.setAttribute('aria-pressed', String(!isFlat));
-      sw.addEventListener('click', function () {
-        var flat = !document.body.classList.contains('view-flat');
-        document.body.classList.toggle('view-flat', flat);
-        localStorage.setItem('homen.view', flat ? 'flat' : 'model');
-        sw.setAttribute('aria-pressed', String(flat));
-      });
-    }
+    if (sw) sw.remove();
 
     // capsule row: mark the tile sitting at the snap point and drive the rail (phone only)
     var caps = q('.caps');
@@ -492,29 +576,52 @@
       markCaps();
     }
 
-    // quick add from the card: first size in stock, honest when sold out
+    // quick add opens the size sheet: nothing is ever added on a guess
     grid.addEventListener('click', function (e) {
       var b = e.target.closest('[data-quick]');
       if (!b) return;
       e.preventDefault();
       var p = S.product(b.getAttribute('data-quick'));
       if (!p) return;
-      var size = Object.keys(p.sizes || {}).filter(function (k) { return p.sizes[k] > 0; })[0];
-      if (!size) { toast('نفدت الكميات'); return; }
-      S.addToCart(p.id, size, 1);
-      renderCart();
-      toast('اتضاف للسلة — مقاس ' + size);
+      if (b.getAttribute('aria-disabled') === 'true') { toast('نفدت الكميات'); return; }
+      openSizeSheet(p);
     });
 
-    // flip: hover on a pointer device, tap the 1 / 2 control on touch
+    // flip: hover on a pointer device, a horizontal swipe on touch.
+    // the dots are the only affordance; nothing sits on top of the card link.
+    var touch = null, swiped = false;
+    grid.addEventListener('pointerdown', function (e) {
+      var m = e.target.closest('.card__media');
+      touch = m && m.querySelector('.card__shot--flip') ? { x: e.clientX, y: e.clientY, m: m } : null;
+    });
+    grid.addEventListener('pointerup', function (e) {
+      if (!touch) return;
+      var dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+      if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
+        touch.m.closest('.card').classList.toggle('is-flipped');
+        swiped = true;
+        setTimeout(function () { swiped = false; }, 400);
+      }
+      touch = null;
+    });
     grid.addEventListener('click', function (e) {
-      var t = e.target.closest('.card__turn');
-      if (!t) return;
+      if (!swiped) return;
       e.preventDefault();
-      var card = t.closest('.card');
-      var on = card.classList.toggle('is-flipped');
-      t.setAttribute('aria-pressed', String(on));
-      t.textContent = on ? '2 / 2' : '1 / 2';
+      e.stopPropagation();
+    }, true);
+
+    // colour swatches swap the card in place: photo, price, link, quick add
+    grid.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-swap]');
+      if (!b) return;
+      e.preventDefault();
+      var card = b.closest('.card');
+      var next = S.product(b.getAttribute('data-swap'));
+      if (!card || !next) return;
+      var tmp = document.createElement('div');
+      tmp.innerHTML = cardHTML(next);
+      card.replaceWith(tmp.firstElementChild);
+      paintSaved();
     });
 
     // wishlist
