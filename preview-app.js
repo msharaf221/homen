@@ -58,7 +58,7 @@
       /* mobile menu */
       '<div class="mobile-menu" id="mobileMenu">',
       '  <button class="mobile-menu__close" data-close-menu aria-label="Close">✕</button>',
-      '  <a href="preview-shop.html">Shop / المتجر</a>',
+      '  <a href="shop.html">Shop / المتجر</a>',
       '  <a href="shop.html?drop=winter">Winter 27</a>',
       '  <a href="about.html">About / عننا</a>',
       '  <a href="contact.html">Contact / تواصل</a>',
@@ -78,7 +78,7 @@
 
     if (!items.length) {
       body.innerHTML = '<div class="empty">السلة فاضية.<br><span class="mono" style="opacity:.6">Nothing in the bag yet.</span></div>';
-      foot.innerHTML = '<a class="btn btn--dark btn--block" href="preview-shop.html"><span>Shop the drop</span></a>';
+      foot.innerHTML = '<a class="btn btn--dark btn--block" href="shop.html"><span>Shop the drop</span></a>';
     } else {
       body.innerHTML = items.map(function (l) {
         return [
@@ -254,7 +254,7 @@
     var labels = '';
     if (p.badge) labels += '<span class="card__label">' + esc(p.badge) + '</span>';
     if (off) labels += '<span class="card__label card__label--off">' + off + '% off</span>';
-    var href = 'preview-product.html?id=' + encodeURIComponent(p.id);
+    var href = 'product.html?id=' + encodeURIComponent(p.id);
 
     return [
       '<article class="card' + (two ? ' card--two' : '') + '" data-product="' + esc(p.id) + '">',
@@ -482,7 +482,7 @@
     var p = S.product(id);
     var host = q('#pdp');
     if (!p) {
-      host.innerHTML = '<div class="empty">المنتج مش موجود. <a href="preview-shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
+      host.innerHTML = '<div class="empty">المنتج مش موجود. <a href="shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
       return;
     }
     document.title = p.name + ' — ' + p.color + ' | HOMEN';
@@ -554,7 +554,7 @@
       '  </div>',
       '  <div class="pd__colors">' + siblings.slice(0, 6).map(function (x) {
         return '<a class="pd__swatch' + (x.id === p.id ? ' is-on' : '') + '" href="product.html?id=' + encodeURIComponent(x.id) + '" title="' + esc(x.color) + '"><img src="' + esc(x.images[0]) + '" alt="' + esc(x.color) + '" loading="lazy"></a>';
-      }).join('') + (siblings.length > 6 ? '<a class="pd__more" href="preview-shop.html">+' + (siblings.length - 6) + ' colours</a>' : '') + '</div>',
+      }).join('') + (siblings.length > 6 ? '<a class="pd__more" href="shop.html">+' + (siblings.length - 6) + ' colours</a>' : '') + '</div>',
 
       '  <div class="pd__row">',
       '    <span class="pd__lbl">Size</span><span class="pd__val">' + (stock > 0 ? 'In stock' : 'Sold out') + '</span>',
@@ -760,6 +760,13 @@
       var tight = function () { head.classList.toggle('is-tight', window.scrollY > 24); };
       window.addEventListener('scroll', tight, { passive: true });
       tight();
+      var hero = q('.hero');
+      var solid = function () {
+        var limit = hero ? hero.getBoundingClientRect().height - 90 : 40;
+        head.classList.toggle('is-solid', window.scrollY > limit);
+      };
+      if (hero) window.addEventListener('scroll', solid, { passive: true });
+      if (hero) solid();
       var navKey = { shop: 'shop', product: 'shop', about: 'about', contact: 'contact' }[page];
       if (navKey) qa('[data-nav="' + navKey + '"]').forEach(function (a) { a.classList.add('is-on'); });
     }
