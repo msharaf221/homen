@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة إدارة HOMEN</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="preview-admin.css">
+<link rel="icon" href="favicon.png">
+</head>
+<body>
+
+<!-- login -->
+<div class="login" id="loginView">
+  <form class="login__box" id="loginForm" autocomplete="off">
+    <div class="login__kick mono">// Admin access</div>
+    <h1>HOMEN</h1>
+    <p>لوحة الإدارة — دخول بكلمة السر</p>
+    <div class="login__err" id="loginErr"></div>
+    <input type="password" id="loginPass" placeholder="كلمة السر" autocomplete="current-password" required>
+    <button type="submit">دخول</button>
+    <p style="margin-top:18px;font-size:11px;color:#6f6d68;line-height:1.7">
+      كلمة السر الافتراضية <span class="mono">homen2026</span> — غيّرها من الإعدادات بعد أول دخول.
+    </p>
+  </form>
+</div>
+
+<!-- app -->
+<div class="shell" id="appView" style="display:none">
+  <aside class="side">
+    <div class="side__brand">HOMEN</div>
+    <div class="side__sub">ADMIN / لوحة الإدارة</div>
+    <a href="#overview" data-nav="overview">نظرة عامة</a>
+    <a href="#orders" data-nav="orders">الأوردرات</a>
+    <a href="#products" data-nav="products">المنتجات</a>
+    <a href="#customers" data-nav="customers">العملاء</a>
+    <a href="#content" data-nav="content">المحتوى</a>
+    <a href="#settings" data-nav="settings">الإعدادات</a>
+    <a href="#backup" data-nav="backup">النسخ الاحتياطي</a>
+    <div class="side__foot">
+      <a href="preview-index.html" target="_blank" rel="noopener">↗ فتح الموقع</a>
+      <button id="logoutBtn">خروج</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar__left">
+        <div class="topbar__kick mono" id="viewKick">// 01 — Overview</div>
+        <h2 id="viewTitle">نظرة عامة</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="pill" id="storePill">HOMEN</span>
+        <span class="pill" id="newOrdersPill" style="display:none"></span>
+      </div>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div class="a-drawer" id="drawer">
+  <div class="a-drawer__veil" data-close-drawer></div>
+  <div class="a-drawer__panel">
+    <div class="a-drawer__head">
+      <h3 id="drawerTitle">—</h3>
+      <button class="btn-s" data-close-drawer>✕</button>
+    </div>
+    <div id="drawerBody"></div>
+  </div>
+</div>
+
+<div class="toast-a" id="toastA"></div>
+
+<script src="preview-store.js"></script>
+<script src="preview-admin.js"></script>
+</body>
+</html>
