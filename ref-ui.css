@@ -1068,3 +1068,44 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
   font-weight: 500;
   letter-spacing: .08em;
 }
+
+/* --- card flip: a swipe on touch, hover on a pointer device, dots as the
+       only affordance. Nothing sits on top of the card link. ------------- */
+.card__media { touch-action: pan-y; }
+.card__dots {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  display: flex; gap: 4px; z-index: 2; pointer-events: none;
+}
+.card__dots i { width: 4px; height: 4px; border-radius: 50%; background: rgba(0,0,0,.24); display: block; }
+.card:not(.is-flipped) .card__dots i:first-child { background: #0b0b0b; }
+.card.is-flipped .card__dots i:last-child { background: #0b0b0b; }
+.card.is-flipped .card__shot--flat { opacity: 0; }
+.card.is-flipped .card__shot--flip { opacity: 1; }
+.card__sw { border: 0; padding: 0; cursor: pointer; }
+
+/* --- size sheet: nothing is added to a cart on a guess ------------------ */
+.sizesheet { position: fixed; inset: 0; z-index: 120; display: none; background: rgba(0,0,0,.32); }
+.sizesheet.is-open { display: flex; align-items: flex-end; justify-content: center; }
+.sizesheet__panel {
+  background: #fff; width: 100%; max-width: 460px; padding: 20px 24px 26px;
+  border-top: 1px solid #0b0b0b;
+}
+.sizesheet__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sizesheet__name { font-size: 12px; font-weight: 500; letter-spacing: .1333px; text-transform: uppercase; }
+.sizesheet__x { background: none; border: 0; padding: 6px; margin: -6px; cursor: pointer; color: #0b0b0b; display: inline-flex; }
+.sizesheet__hint { font-size: 11px; color: #757575; margin: 6px 0 14px; }
+.sizesheet__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: #e5e7eb; border: 1px solid #e5e7eb; }
+.sizesheet__size {
+  background: #fff; border: 0; height: 46px; font: inherit; font-size: 12px; color: #0b0b0b;
+  cursor: pointer; letter-spacing: .1333px;
+}
+.sizesheet__size:hover { background: #f7f7f7; }
+.sizesheet__size[disabled] { color: #757575; cursor: not-allowed; background: #f7f7f7; }
+@media (min-width: 641px) {
+  .sizesheet.is-open { align-items: center; }
+  .sizesheet__panel { border: 1px solid #e5e7eb; border-top-color: #0b0b0b; }
+}
+
+.card__variant { font-size: 11px; line-height: 16px; color: #757575; letter-spacing: .1333px; }
+
+.sizesheet__panel:focus { outline: none; }
