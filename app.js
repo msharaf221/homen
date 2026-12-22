@@ -346,10 +346,13 @@
       '  <div class="card__body">',
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
       variantLabel(p) ? '    <span class="card__variant">' + esc(variantLabel(p)) + '</span>' : '',
-      (modelOn() && !im.model) ? '    <span class="card__nomodel">مفيش صورة على موديل</span>' : '',
       '    <div class="card__swatches">' + swatches + (colors > 4 ? '<span class="card__more">+' + (colors - 4) + ' Colours</span>' : (colors > 1 ? '<span class="card__more">' + colors + ' Colours</span>' : '')) + '</div>',
       '    <p class="card__desc">' + esc(p.desc || '') + '</p>',
       '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s>' : '') + '<span>' + S.money(p.price) + '</span></div>',
+      /* the mark only means something when the catalogue is mixed: some pieces
+         switched to an on-model shot and this one could not. When nothing has
+         one, the single line under the toolbar carries the fact alone. */
+      (modelOn() && !im.model && anyModel()) ? '    <span class="card__nomodel">مفيش صورة على موديل</span>' : '',
       '  </div>',
       '</article>'
     ].join('\n');
