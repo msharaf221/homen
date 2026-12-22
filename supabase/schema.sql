@@ -111,3 +111,176 @@ create policy "state: owner writes own row"
   to authenticated
   using (owner = auth.uid())
   with check (owner = auth.uid());
+
+-- ===========================================================================
+-- Concurrency, idempotency and storage
+-- Two people can have the panel open at once, on a phone and a laptop, and a
+-- save can be retried by an impatient thumb or a flaky connection. These rules
+-- make both cases safe: nothing is overwritten silently, and nothing is
+-- written twice.
+-- ===========================================================================
+
+-- Every editable row carries a version. It goes up by one on every write.
+alter table public.products add column if not exists version integer not null default 1;
+-- The id of the last write applied to the row. A retry of that same write is a
+-- replay, not a second edit.
+alter table public.products add column if not exists last_write_id text;
+-- Settings, copy, orders and customers get the same two columns.
+alter table public.shop_state add column if not exists version integer not null default 1;
+alter table public.shop_state add column if not exists last_write_id text;
+
+-- save_product: compare-and-set on the version, replay-safe on the write id,
+-- and the row plus its photos are written together or not at all.
+create or replace function public.save_product(p jsonb, base_version integer, write_id text)
+returns jsonb
+language plpgsql
+security invoker
+as $$
+declare
+  cur public.products;
+  out_row public.products;
+  imgs jsonb := coalesce(p->'images', '[]'::jsonb);
+begin
+  -- lock the row for the length of the transaction: two saves arriving together
+  -- are serialised here, so the second one sees the first one's version
+  select * into cur from public.products where id = p->>'id' for update;
+
+  if not found then
+    insert into public.products (
+      id, owner, name, name_ar, color, color_ar, price, compare_at, category,
+      drop_name, badge, variant, featured, visible, sizes, description,
+      description_ar, sort, version, last_write_id
+    ) values (
+      p->>'id', auth.uid(), p->>'name', p->>'name_ar', p->>'color', p->>'color_ar',
+      coalesce((p->>'price')::int, 0), coalesce((p->>'compare_at')::int, 0),
+      p->>'category', p->>'drop_name', p->>'badge', p->>'variant',
+      coalesce((p->>'featured')::boolean, false), coalesce((p->>'visible')::boolean, true),
+      coalesce(p->'sizes', '{}'::jsonb), p->>'description', p->>'description_ar',
+      coalesce((p->>'sort')::int, 0), 1, write_id
+    ) returning * into out_row;
+
+    delete from public.product_images where product_id = out_row.id;
+    insert into public.product_images (product_id, src, role, position)
+    select out_row.id, i->>'src', coalesce(i->>'role', 'flat'), coalesce((i->>'position')::int, 0)
+    from jsonb_array_elements(imgs) with ordinality as t(i, ord);
+
+    return jsonb_build_object('status', 'created', 'row', to_jsonb(out_row));
+  end if;
+
+  -- the same write arriving a second time changes nothing and is not an error
+  if cur.last_write_id is not null and cur.last_write_id = write_id then
+    return jsonb_build_object('status', 'replayed', 'row', to_jsonb(cur));
+  end if;
+
+  -- someone else wrote first: hand both rows back, write nothing
+  if cur.version <> base_version then
+    return jsonb_build_object('status', 'conflict', 'row', to_jsonb(cur));
+  end if;
+
+  update public.products set
+    name = p->>'name', name_ar = p->>'name_ar', color = p->>'color',
+    color_ar = p->>'color_ar', price = coalesce((p->>'price')::int, 0),
+    compare_at = coalesce((p->>'compare_at')::int, 0), category = p->>'category',
+    drop_name = p->>'drop_name', badge = p->>'badge', variant = p->>'variant',
+    featured = coalesce((p->>'featured')::boolean, false),
+    visible = coalesce((p->>'visible')::boolean, true),
+    sizes = coalesce(p->'sizes', '{}'::jsonb), description = p->>'description',
+    description_ar = p->>'description_ar', sort = coalesce((p->>'sort')::int, 0),
+    version = cur.version + 1, last_write_id = write_id, updated_at = now()
+  where id = cur.id
+  returning * into out_row;
+
+  delete from public.product_images where product_id = out_row.id;
+  insert into public.product_images (product_id, src, role, position)
+  select out_row.id, i->>'src', coalesce(i->>'role', 'flat'), coalesce((i->>'position')::int, 0)
+  from jsonb_array_elements(imgs) with ordinality as t(i, ord);
+
+  return jsonb_build_object('status', 'ok', 'row', to_jsonb(out_row));
+end;
+$$;
+
+-- place_order: the order row and the stock it consumes are one transaction.
+-- The order carries its own id from the moment the customer submits, so a
+-- retried submit returns the first order instead of making a second one.
+create or replace function public.place_order(p_order jsonb)
+returns jsonb
+language plpgsql
+security invoker
+as $$
+declare
+  st public.shop_state;
+  existing jsonb;
+  line jsonb;
+begin
+  select * into st from public.shop_state where id = 'default' for update;
+  if not found then
+    insert into public.shop_state (id, owner, data) values ('default', auth.uid(), '{}'::jsonb)
+    returning * into st;
+  end if;
+
+  select o into existing
+  from jsonb_array_elements(coalesce(st.data->'orders', '[]'::jsonb)) o
+  where o->>'id' = p_order->>'id'
+  limit 1;
+
+  if existing is not null then
+    return jsonb_build_object('status', 'replayed', 'order', existing);
+  end if;
+
+  for line in select * from jsonb_array_elements(coalesce(p_order->'items', '[]'::jsonb)) loop
+    update public.products set
+      sizes = jsonb_set(
+        sizes,
+        array[line->>'size'],
+        to_jsonb(greatest(0, coalesce((sizes->>(line->>'size'))::int, 0) - coalesce((line->>'qty')::int, 0))),
+        true
+      ),
+      version = version + 1,
+      updated_at = now()
+    where id = line->>'id';
+  end loop;
+
+  update public.shop_state set
+    data = jsonb_set(data, '{orders}', coalesce(data->'orders', '[]'::jsonb) || p_order),
+    version = version + 1,
+    updated_at = now()
+  where id = 'default';
+
+  return jsonb_build_object('status', 'ok', 'order', p_order);
+end;
+$$;
+
+-- delete_product: the row, its photos (cascade) and the files it uploaded.
+create or replace function public.delete_product(p_id text)
+returns jsonb
+language plpgsql
+security definer
+as $$
+begin
+  delete from storage.objects
+  where bucket_id = 'product-images' and name like 'products/' || p_id || '/%';
+  delete from public.products where id = p_id;
+  return jsonb_build_object('status', 'deleted', 'id', p_id);
+end;
+$$;
+
+-- Photos live in a public bucket, one folder per product, one unique file name
+-- per upload.
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do nothing;
+
+create policy "images: owner uploads into the product folders"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'product-images' and (storage.foldername(name))[1] = 'products');
+
+create policy "images: owner replaces and removes own files"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'product-images' and owner = auth.uid());
+
+create policy "images: public read"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'product-images');

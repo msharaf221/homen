@@ -137,6 +137,8 @@
   var GOVS = ['القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الشرقية', 'الدقهلية', 'المنوفية', 'الغربية', 'كفر الشيخ', 'البحيرة', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'شمال سيناء', 'جنوب سيناء', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح'];
 
   function openCheckout() {
+    var modal = q('#checkoutModal');
+    if (modal && !modal._orderId) modal._orderId = 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     var items = S.cartDetailed();
     if (!items.length) { toast('السلة فاضية'); return; }
     var t = S.totals(items);
@@ -209,6 +211,9 @@
     if (!ok) return;
 
     var res = S.createOrder({
+      /* the id is minted once, when the form opens, and reused if the submit is
+         retried: the same id arriving twice is a no-op, not a second order */
+      id: q('#checkoutModal')._orderId,
       name: name,
       phone: phone,
       altPhone: (fd.get('altPhone') || '').trim(),
