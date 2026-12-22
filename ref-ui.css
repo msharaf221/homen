@@ -884,9 +884,9 @@ main.wrap { padding-top: 0; }
 .card__wish svg { stroke: var(--r-ink); }
 .card__quick { color: var(--r-ink); font-weight: 400; }
 
-.card__media img { object-position: center 42%; transform: scale(1.14); }
-.card:hover .card__media img:first-child { transform: scale(1.16); }
-body.view-flat .card__media img { transform: scale(1.14); }
+.card__media img { object-position: center; transform: none; }
+.card:hover .card__media img:first-child { transform: scale(1.02); }
+body.view-flat .card__media img { transform: none; }
 
 /* density control: states you can actually see */
 .density i { background: #b5b5b5; }
@@ -910,10 +910,10 @@ body.view-flat .card__media img { transform: scale(1.14); }
 .grid-products .card__media img,
 .grid-products .card__media .card__shot {
   object-fit: cover;
-  object-position: 50% 42%;
-  transform: scale(1.14);
+  object-position: 50% 50%;
+  transform: none;
 }
-.grid-products .card:hover .card__media img:first-child { transform: scale(1.16); }
+.grid-products .card:hover .card__media img:first-child { transform: scale(1.02); }
 .catline__link.is-on { color: var(--r-ink); }
 .catline__link:hover { color: var(--r-ink); }
 

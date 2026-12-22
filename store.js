@@ -259,6 +259,44 @@
     customers: []
   };
 
+
+  /* ---------- images: one adapter, roles per photo ----------
+     Every product carries photos tagged flat (garment on white), model (worn)
+     and flip (the second photo the card shows). Strings from older data are
+     migrated on read: [0] -> flat, [1] -> flip. */
+  var ROLES = ['flat', 'model', 'flip'];
+
+  function normImages(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (im, i) {
+      if (typeof im === 'string') return { src: im, role: i === 0 ? 'flat' : (i === 1 ? 'flip' : 'flat') };
+      return { src: im.src || '', role: ROLES.indexOf(im.role) > -1 ? im.role : 'flat' };
+    }).filter(function (im) { return !!im.src; });
+  }
+
+  function migrate(d) {
+    (d.products || []).forEach(function (p) { p.images = normImages(p.images); });
+    return d;
+  }
+
+  function imagesOf(p) {
+    var list = normImages(p && p.images);
+    var by = function (role) {
+      var hit = list.filter(function (im) { return im.role === role; })[0];
+      return hit ? hit.src : '';
+    };
+    return {
+      flat: by('flat') || (list[0] && list[0].src) || '',
+      model: by('model'),
+      flip: by('flip'),
+      all: list
+    };
+  }
+
+  function hasModel(d) {
+    return ((d || data()).products || []).some(function (p) { return !!imagesOf(p).model; });
+  }
+
   /* ---------- storage ---------- */
 
   function read() {
@@ -267,7 +305,7 @@
       if (!raw) return null;
       var data = JSON.parse(raw);
       if (!data || !data.settings || !data.products) return null;
-      return data;
+      return migrate(data);
     } catch (e) { return null; }
   }
 
@@ -293,6 +331,7 @@
   }
 
   function save(d) {
+    d = migrate(d);
     memoryFallback = d;
     return write(d);
   }
@@ -401,7 +440,7 @@
       return {
         id: l.id, size: l.size, qty: l.qty,
         name: p.name, color: p.color, price: p.price,
-        image: p.images[0], lineTotal: p.price * l.qty
+        image: imagesOf(p).flat, lineTotal: p.price * l.qty
       };
     }).filter(Boolean);
   }
@@ -568,6 +607,9 @@
     deleteProduct: deleteProduct,
     cart: cart,
     addToCart: addToCart,
+    imagesOf: imagesOf,
+    hasModel: hasModel,
+    ROLES: ROLES,
     updateQty: updateQty,
     removeLine: removeLine,
     clearCart: clearCart,
