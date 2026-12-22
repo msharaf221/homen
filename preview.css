@@ -1691,6 +1691,8 @@ body[data-page="home"] .hero { margin-top: -72px; }
   .split { grid-template-columns: 1fr; }
   .split__panel { min-height: 0; aspect-ratio: 4/5; }
   .split__panel img { object-position: center 42%; transform: scale(1.9); }
+  .split__panel:nth-child(2) img { object-position: center 82%; transform: scale(1.55); }
   .split__panel:hover img { transform: scale(1.94); }
+  .split__panel:nth-child(2):hover img { transform: scale(1.6); }
   .split__title { font-size: clamp(30px, 9vw, 42px); }
 }

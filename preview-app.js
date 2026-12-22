@@ -776,3 +776,20 @@
     observeReveal();
   });
 })();
+
+/* preview-only: keep internal shop/product links inside the preview build */
+(function () {
+  if (!/preview-/.test(location.pathname)) return;
+  function fix(a) {
+    var h = a.getAttribute('href'); if (!h) return;
+    if (/^shop\.html/.test(h)) a.setAttribute('href', 'preview-shop.html' + h.slice(9));
+    else if (/^product\.html/.test(h)) a.setAttribute('href', 'preview-product.html' + h.slice(11));
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (a) fix(a);
+  }, true);
+  setInterval(function () {
+    document.querySelectorAll('a[href^="shop.html"],a[href^="product.html"]').forEach(fix);
+  }, 800);
+})();
