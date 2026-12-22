@@ -1,0 +1,361 @@
+/* =========================================================================
+   PHONE LAYER — HOMEN
+   A second layout, not a narrower one. Loaded last on every page, so it
+   overrides the desktop sheet and the 860px tablet layer without rewriting
+   either of them.
+
+   It switches on at max-width: 767px, or at any width up to 1023px on a
+   coarse pointer (a phone held sideways is wide but short, and it wants the
+   phone layout, not a 232px sidebar and a five-column table).
+
+   767px is the last width where the desktop layouts still hold: the product
+   page's two-column gallery and buy box need 360px each, and the collection
+   row needs three tiles of 220px plus the 24px gutters. Below that the
+   desktop version is only shrinking, which is the thing this file exists to
+   stop.
+
+   Same tokens, same faces, same type scale as the desktop sheet. What
+   changes is the structure of each page: full-height blocks on the home
+   page, stacked collection tiles and a sticky toolbar on the shop, a
+   full-bleed swipe gallery and a pinned buy bar on the product page, and
+   reading sizes on the story and contact pages.
+   ========================================================================= */
+
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+
+  :root {
+    --r-pad: 16px;
+    --r-head: 48px;
+    --p-touch: 44px;
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+  main, .wrap, .pd, .split, .caps, .grid-products, .toolbar { min-width: 0; }
+
+  /* ---------- chrome: a 48px bar with 44px targets ---------- */
+
+  .head { height: var(--r-head); }
+  .head__in { height: var(--r-head); padding: 0 8px 0 14px; }
+  .head .logo { padding: 0 4px; }
+  .logo__emblem { height: 24px; width: auto; }
+  .head__actions { gap: 0; }
+  .head__actions .icon-btn,
+  .burger { width: var(--p-touch); height: var(--p-touch); margin: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .cart-count { min-width: 16px; height: 16px; font-size: 10px; }
+
+  /* ---------- home: one thing per screen ---------- */
+
+  html:has(body[data-page="home"]) { scroll-snap-type: y proximity; }
+  body[data-page="home"] .hero,
+  body[data-page="home"] .split { scroll-snap-align: start; }
+
+  .hero { height: 100svh; min-height: 560px; }
+  .hero__in { left: 0; right: 0; bottom: 0; padding: 0 16px 28px; gap: 10px; }
+  .hero__kicker { font-size: 11px; }
+  .hero h1 { font-size: 30px; line-height: 34px; letter-spacing: -.6px; }
+  .hero__ar { font-size: 15px; line-height: 24px; }
+  .hero__sub { font-size: 13px; line-height: 20px; max-width: 32ch; }
+  .hero__cta { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 6px; }
+  .hero__cta .btn { flex: 0 0 auto; width: 100%; height: 48px; justify-content: center; }
+
+  .split { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .split__panel { height: 100svh; min-height: 520px; width: 100%; aspect-ratio: auto; min-width: 0; overflow: hidden; }
+  .split__body { padding: 20px 16px 24px; gap: 6px; }
+  .split__title { font-size: 26px; line-height: 32px; }
+  .split__kick { font-size: 11px; }
+  .split__btns { flex-direction: column; gap: 8px; margin-top: 14px; }
+  .split__btns .btn { flex: 0 0 auto; width: 100%; height: 48px; font-size: 12px; justify-content: center; }
+
+  .section { padding: 40px 0; }
+  .statement { padding: 0; }
+  .statement--top, .statement--flip { display: block; }
+  .statement__media { margin: 0 0 20px; }
+  .statement__media img { width: 100%; height: auto; }
+  .statement h2, .statement__text h2 { font-size: 26px; line-height: 34px; letter-spacing: -.5px; }
+  .statement p, .statement__text p { font-size: 15px; line-height: 26px; }
+
+  /* ---------- shop ---------- */
+
+  main.wrap { padding: var(--r-head) 0 0; }
+  .launch-head { padding: 14px 16px 0; }
+  .launch-head h1 { font-size: 22px; line-height: 28px; }
+
+  .catline {
+    gap: 8px;
+    padding-left: 16px;
+    padding-right: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 12px 0 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .catline::-webkit-scrollbar { display: none; }
+  /* the desktop treatment, kept: plain type, the active one in ink. The tap
+     area is 44px around the word; the shape never carries the state. */
+  .catline__link {
+    flex: 0 0 auto;
+    min-height: var(--p-touch);
+    display: inline-flex;
+    align-items: center;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--r-mute);
+    font-size: 13px;
+  }
+  .catline__link.is-on { color: var(--r-ink); font-weight: 500; background: none; border: 0; }
+  .catline__link sup { color: var(--r-mute); font-weight: 400; }
+
+  /* collection tiles stack, one per row, caption over the photograph */
+  .caps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    margin: 4px 0 0;
+    padding: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .caps__tile {
+    flex: none;
+    width: 100%;
+    height: 220px;
+    scroll-snap-align: none;
+    scroll-snap-stop: normal;
+  }
+  .caps__tile img { transform: scale(1.28); }
+  .caps__cap { padding: 14px; }
+  .caps__cap b { font-size: 15px; }
+  .caps__cap i { font-size: 12px; }
+  .caps-rail { display: none; }
+
+  /* the toolbar rides under the header */
+  .toolbar {
+    position: sticky;
+    top: var(--r-head);
+    z-index: 40;
+    background: #fff;
+    margin: 0;
+    padding: 0 16px;
+    height: 56px;
+    border-bottom: 1px solid var(--r-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  /* the density buttons mean nothing on a phone; the model switch does, so it
+     stays in the toolbar next to the sort control */
+  .toolbar__left { display: flex; gap: 0; align-items: center; }
+  .toolbar__left .density { display: none; }
+  .toolbar__left .viewswitch { display: inline-flex; }
+  .toolbar { justify-content: space-between; gap: 10px; }
+  .toolbar__count { display: none; }
+  .toolbar__left .viewswitch { font-size: 11px; gap: 6px; }
+  .toolbar__right { width: auto; gap: 10px; }
+  .toolbar__right { justify-content: flex-end; gap: 0; }
+  .toolbar__label { display: none; }
+  .toolbar select.select { display: none; }
+
+  .sortbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--p-touch);
+    padding: 0 14px;
+    border: 1px solid var(--r-ink);
+    background: #fff;
+    color: var(--r-ink);
+    font-family: var(--f-body);
+    font-size: 13px;
+  }
+  .sortbtn b { font-weight: 500; }
+  .toolbar__count { font-size: 13px; color: var(--r-mute); }
+
+  .grid-products,
+  .grid-products[data-cols="2"],
+  .grid-products[data-cols="3"],
+  .grid-products[data-cols="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--r-line);
+  }
+  .card { background: #fff; }
+  .card__body { padding: 12px 10px 18px; gap: 2px; }
+  .card__name { font-size: 13px; line-height: 20px; }
+  .card__price { font-size: 13px; }
+  .card__color { font-size: 11px; }
+  .card__wish { top: 4px; right: 4px; width: var(--p-touch); height: var(--p-touch); display: inline-flex; align-items: center; justify-content: center; }
+  .card__quick {
+    width: var(--p-touch);
+    height: var(--p-touch);
+    right: 6px;
+    bottom: 6px;
+    font-size: 18px;
+  }
+  .card__sizes { gap: 6px; }
+  .card__sizes button { min-width: var(--p-touch); height: var(--p-touch); font-size: 13px; }
+  /* the colour count never wraps: the cluster keeps two swatches and the label
+     stays on one line, which holds down to 320 */
+  .card__swatches { gap: 8px; flex-wrap: nowrap; min-width: 0; }
+  .card__more { white-space: nowrap; flex: 0 0 auto; }
+  .card__sw:nth-child(n+3) { display: none; }
+  .card__swatches a,
+  .card__swatches button { width: 28px; height: 28px; }
+
+  /* ---------- product ---------- */
+
+  .pd { grid-template-columns: minmax(0, 1fr); }
+  /* the shoot crops every garment to the bottom half of the frame, so the
+     phone gallery is 3/2 and anchored to the hem: no dead white above the hood */
+  .pd__stage { aspect-ratio: 3 / 2; background: var(--r-tile); }
+  .pd__stage img { object-fit: cover; object-position: center bottom; }
+  .pd__nav { display: none; }
+  .pd__meta { padding: 10px 16px; }
+  .pd__cap { font-size: 12px; }
+  .pd__expand { width: var(--p-touch); height: var(--p-touch); display: inline-flex; align-items: center; justify-content: center; }
+
+  .pd__dots { display: flex; gap: 6px; justify-content: center; padding: 10px 0 0; }
+  .pd__dot { width: 24px; height: 2px; background: var(--r-line); border: 0; padding: 0; }
+  .pd__dot.is-on { background: var(--r-ink); }
+
+  .pd__buy { padding: 18px 16px 28px; max-width: none; }
+  /* the bar is 69px plus the home indicator; the page clears it, sheet open or closed */
+  body[data-page="product"] .pd-wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* the footer sits under the same fixed bar on this page */
+  body[data-page="product"] .foot { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .pd__title { font-size: 20px; line-height: 28px; }
+  .pd__ar { font-size: 14px; line-height: 22px; }
+  .pd__price span { font-size: 18px; }
+  .pd__price s { font-size: 13px; }
+  .pd__off { font-size: 12px; }
+  .pd__sizing { min-height: var(--p-touch); }
+  .pd__sizing span { font-size: 13px; }
+  .pd__row { min-height: 40px; }
+  .pd__lbl, .pd__val { font-size: 13px; }
+  .pd__wish, .pd__link { min-height: var(--p-touch); display: inline-flex; align-items: center; font-size: 13px; }
+  .pd__colors { gap: 8px; }
+  .pd__swatch { width: var(--p-touch); height: var(--p-touch); }
+  .pd__sizes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pd__size { height: 48px; font-size: 14px; }
+  .pd__fitpanel { font-size: 14px; line-height: 24px; }
+  .pd__ask { min-height: var(--p-touch); font-size: 13px; }
+  .pd__add { display: none; }
+  .pd__notify { min-height: var(--p-touch); font-size: 13px; }
+  .pd__svc-row { min-height: 52px; font-size: 13px; }
+  .pd__svc-body { font-size: 13px; line-height: 22px; }
+
+  /* the buy bar is always there on a phone, never dependent on scroll */
+  .pd-bar {
+    transform: none;
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-top: 1px solid var(--r-line);
+    display: flex;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    gap: 10px;
+    min-height: 64px;
+  }
+  .pd-bar__price { font-size: 14px; }
+  .pd-bar__btn { height: 48px; font-size: 13px; font-family: var(--f-body); letter-spacing: .1333px; background: var(--r-ink); color: #fff; border: 0; }
+
+  /* ---------- story and contact: reading sizes ---------- */
+
+  .hero--short { height: 64svh; min-height: 380px; }
+  .hero--short h1 { font-size: 26px; line-height: 32px; }
+
+  .ed-row { grid-template-columns: 1fr; gap: 6px; padding: 24px 0; }
+  .ed-row > div:nth-child(2) { order: 1; }
+  .ed-row > div:nth-child(3) { grid-column: 1; order: 2; }
+  .ed-row__num { font-size: 11px; color: var(--r-mute); }
+  .ed-row h3, .ed-row__name { font-size: 18px; line-height: 26px; }
+  .ed-row .ar { font-size: 14px; line-height: 22px; }
+  .ed-row p { font-size: 15px; line-height: 26px; }
+  .ed-row .btn, .ed-link { min-height: var(--p-touch); display: inline-flex; align-items: center; font-size: 13px; }
+
+  .code__cell h3 { font-size: 18px; line-height: 26px; }
+  .code__cell p, .code p { font-size: 15px; line-height: 26px; }
+  .ed-full img { width: 100%; height: auto; }
+
+  /* ---------- footer ---------- */
+
+  .foot__join { padding: 36px 0; gap: 18px; }
+  .foot__join h3 { font-size: 20px; line-height: 28px; }
+  .foot__join p { font-size: 14px; line-height: 24px; }
+  .foot__join-act { flex-direction: column; gap: 8px; }
+  .foot__join-act .btn { flex: 0 0 auto; width: 100%; height: 48px; justify-content: center; }
+  .foot__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; padding: 28px 0; }
+  .foot a, .foot li { font-size: 14px; line-height: 26px; }
+  /* the Arabic city line inherited a near-white grey and read as a fault */
+  .foot .ar, .foot__direct .ar { color: var(--r-mute); }
+  .foot__bottom { padding: 18px 0 28px; font-size: 11px; }
+
+  /* ---------- cart, search, checkout, size sheet ---------- */
+
+  .drawer__panel { width: 100%; max-width: none; border-left: 0; }
+  .drawer__head { min-height: 56px; padding: 0 16px; }
+  .drawer__head button { width: var(--p-touch); height: var(--p-touch); }
+  .drawer__body { padding: 16px; }
+  .drawer__foot { padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .drawer__foot .btn { height: 48px; }
+  .line__name { font-size: 14px; }
+  .line__meta, .line__price { font-size: 12px; }
+
+  .search { padding: 12px 16px; }
+  .search__in input { font-size: 16px; height: 48px; }
+  .search__row { min-height: var(--p-touch); display: flex; align-items: center; font-size: 14px; }
+
+  .modal__box { width: 100%; height: 100%; max-height: none; border: 0; overflow-y: auto; }
+  .field input, .field select, .field textarea { height: 48px; font-size: 16px; }
+  .field label { font-size: 12px; }
+
+  .sizesheet__panel { width: 100%; max-width: none; border-radius: 0; }
+  .sizesheet__head { min-height: 56px; padding: 0 16px; }
+  .sizesheet__x { width: var(--p-touch); height: var(--p-touch); display: inline-flex; align-items: center; justify-content: center; }
+  .sizesheet__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
+  .sizesheet__size { height: 52px; font-size: 15px; }
+
+  .mobile-menu a { min-height: 56px; font-size: 18px; display: flex; align-items: center; }
+
+  /* ---------- the sort sheet (shop) ---------- */
+
+  .sheet { position: fixed; inset: 0; z-index: 120; display: none; }
+  .sheet.is-open { display: block; }
+  .sheet__veil { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+  .sheet__panel {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: #fff;
+    border-top: 1px solid var(--r-line);
+    padding: 0 0 calc(8px + env(safe-area-inset-bottom));
+  }
+  .sheet__head {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 56px; padding: 0 16px;
+    border-bottom: 1px solid var(--r-line);
+    font-size: 13px; color: var(--r-mute);
+  }
+  .sheet__head b { font-size: 15px; font-weight: 500; color: var(--r-ink); }
+  .sheet__x { width: var(--p-touch); height: var(--p-touch); border: 0; background: none; font-size: 18px; }
+  .sheet__opt {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; min-height: 56px; padding: 0 16px;
+    border: 0; border-bottom: 1px solid var(--r-line);
+    background: #fff; color: var(--r-ink);
+    font-family: var(--f-body); font-size: 15px; text-align: right;
+  }
+  .sheet__opt i { width: 8px; height: 8px; background: transparent; border: 1px solid var(--r-line); }
+  .sheet__opt.is-on { font-weight: 500; }
+  .sheet__opt.is-on i { background: var(--r-ink); border-color: var(--r-ink); }
+}
+
+/* the sort button and its sheet exist only for the phone layout.
+   Above 1024px they are always off (a headless browser reports pointer: none,
+   and a desktop with a mouse or a trackpad reports pointer: fine); between
+   768 and 1023 only a coarse pointer keeps the sheet. */
+@media (min-width: 768px) and (pointer: fine), (min-width: 1024px) {
+  .sortbtn, .sheet, .pd__dots { display: none !important; }
+}

@@ -352,7 +352,10 @@
   .sheet__opt.is-on i { background: var(--r-ink); border-color: var(--r-ink); }
 }
 
-/* the sort button and its sheet exist only for the phone layout */
-@media (min-width: 768px) and (pointer: fine) {
+/* the sort button and its sheet exist only for the phone layout.
+   Above 1024px they are always off (a headless browser reports pointer: none,
+   and a desktop with a mouse or a trackpad reports pointer: fine); between
+   768 and 1023 only a coarse pointer keeps the sheet. */
+@media (min-width: 768px) and (pointer: fine), (min-width: 1024px) {
   .sortbtn, .sheet, .pd__dots { display: none !important; }
 }
