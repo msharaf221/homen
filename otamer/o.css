@@ -687,3 +687,19 @@ body { background: #ffffff; color: #000000; font-size: 12px; line-height: 16px; 
 
 /* the disabled view switch: clearly off, not broken */
 .viewswitch[disabled] { opacity: 1; color: #757575; }
+
+/* preview banner: a line of type with real air around it, never overlapping
+   the panel underneath, and room for Arabic ascenders at any wrap */
+.demo-banner {
+  background: #0b0b0b;
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: .1333px;
+  padding: 15px 24px 16px;
+  text-align: center;
+}
+.demo-banner + .shell { min-height: calc(100vh - 48px); }
+@media (max-width: 640px) {
+  .demo-banner { padding: 14px 18px 15px; }
+}

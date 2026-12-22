@@ -143,6 +143,8 @@
   }
 
   function showLogin() {
+    var bn = $('#demoBanner');
+    if (bn) bn.style.display = 'none';
     $('#appView').style.display = 'none';
     $('#loginView').style.display = 'grid';
   }
