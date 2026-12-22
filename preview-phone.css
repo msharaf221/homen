@@ -172,6 +172,9 @@
     font-size: 13px;
   }
   .sortbtn b { font-weight: 500; }
+  /* the note carries the same 16px gutter as the toolbar, so it never
+     runs into the screen edge */
+  .model-note { padding: 0 16px; }
   .toolbar__count { font-size: 13px; color: var(--r-mute); }
 
   .grid-products,
