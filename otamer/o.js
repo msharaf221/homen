@@ -543,23 +543,27 @@
      versions and let the person decide, rather than overwriting quietly. */
   function conflictSheet(conflict, writeId, mine) {
     var theirs = conflict.theirs || {};
-    var rows = [
+    var all = [
       ['الاسم', mine.name, theirs.name],
       ['السعر', S.money(mine.price), S.money(theirs.price)],
       ['المخزون', S.stockOf(mine), S.stockOf(theirs)],
       ['ظاهر', mine.visible === false ? 'لأ' : 'أيوه', theirs.visible === false ? 'لأ' : 'أيوه']
     ];
+    /* the sheet's job is what changed: identical blocks only hide the difference */
+    var rows = all.filter(function (r) { return String(r[1]) !== String(r[2]); });
+    var same = all.length - rows.length;
     openDrawer('حد عدّل المنتج ده قبلك', [
       '<p style="font-size:12.5px;color:#757575;line-height:1.9;margin:0 0 12px">النسخة اللي عندك مبنية على نسخة قديمة، فمفيش حاجة اتحفظت. دي النسختين — اختار واحدة.</p>',
       '<p style="font-size:12.5px;line-height:1.9;margin:0 0 14px"><b>لو اخترت «احفظ نسختي»</b>، القيم اللي تحت «نسختك» هي اللي هتتحفظ مكان القيم اللي تحت «المحفوظة».</p>',
       '<div class="panel" style="padding:0"><table class="table">',
       '<thead><tr><th></th><th>نسختك</th><th>المحفوظة</th></tr></thead><tbody>',
-      rows.map(function (r) {
+      rows.length ? rows.map(function (r) {
         return '<tr><td class="c-title">' + r[0] + '</td>' +
           '<td data-label="نسختك"><b>' + esc(String(r[1])) + '</b></td>' +
           '<td data-label="المحفوظة">' + esc(String(r[2])) + '</td></tr>';
-      }).join(''),
+      }).join('') : '<tr><td class="c-title">مفيش فرق في القيم</td><td data-label="نسختك"><b>—</b></td><td data-label="المحفوظة">—</td></tr>',
       '</tbody></table></div>',
+      same ? '<p style="font-size:12px;color:#757575;line-height:1.8;margin:10px 0 0">' + same + ' حقول زي ما هي — مفيش اختلاف فيها.</p>' : '',
       '<div class="form-actions">',
       '  <button class="btn" id="keepMine" type="button">احفظ نسختي</button>',
       '  <button class="btn btn--ghost" id="takeTheirs" type="button">خد نسختهم</button>',
