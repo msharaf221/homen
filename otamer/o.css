@@ -1,14 +1,14 @@
 /* Self-hosted faces, subset to the glyphs this site uses. Same families,
    same weights, same sizes as the approved type system; only the bytes change. */
-@font-face{font-family:'Archivo';src:url(archivo-var.woff2) format('woff2');font-weight:400 900;font-stretch:62% 125%;font-display:swap}
-@font-face{font-family:'Aref Ruqaa';src:url(aref-700.woff2) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:'IBM Plex Sans Arabic';src:url(plex-arabic-400.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:'IBM Plex Sans Arabic';src:url(plex-arabic-500.woff2) format('woff2');font-weight:500;font-display:swap}
-@font-face{font-family:'IBM Plex Sans Arabic';src:url(plex-arabic-700.woff2) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:'Inter Tight';src:url(intertight-var.woff2) format('woff2');font-weight:300 600;font-display:swap}
-@font-face{font-family:'JetBrains Mono';src:url(jbmono-var.woff2) format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Archivo';src:url(../archivo-var.woff2) format('woff2');font-weight:400 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:'Aref Ruqaa';src:url(../aref-700.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(../plex-arabic-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(../plex-arabic-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(../plex-arabic-700.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Inter Tight';src:url(../intertight-var.woff2) format('woff2');font-weight:300 600;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(../jbmono-var.woff2) format('woff2');font-weight:400 700;font-display:swap}
 
-/* HOMEN — admin */
+/* HOMEN — control panel */
 :root {
   /* reference neutrals, sampled from row.representclo.com (STYLE-REFERENCE.md) */
   --a-bg: #ffffff;
