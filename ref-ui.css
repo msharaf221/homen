@@ -1036,3 +1036,18 @@ body.view-flat .card__shot--model { opacity: 0; }
   border-bottom-color: var(--r-ink);
 }
 .viewswitch[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* quick add sits in the media row, never over the price */
+.card { display: grid; grid-template-columns: 1fr; grid-template-rows: auto auto; }
+.card > .card__media { grid-row: 1; grid-column: 1; }
+.card > .card__body { grid-row: 2; grid-column: 1; }
+.card__quick {
+  position: static;
+  grid-row: 1;
+  grid-column: 1;
+  align-self: end;
+  justify-self: end;
+  margin: 0 10px 10px 0;
+  width: 28px;
+  height: 28px;
+}
