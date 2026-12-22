@@ -47,12 +47,10 @@
   opacity: 0;
   transform: translate3d(0, 12px, 0);
   transition: opacity var(--m-slow) var(--m-ease), transform var(--m-slow) var(--m-ease);
-  will-change: opacity, transform;
 }
 .reveal.in {
   opacity: 1;
   transform: none;
-  will-change: auto;
 }
 
 /* ---------- 3. product cards: the photograph breathes, nothing else moves ---------- */
@@ -70,51 +68,47 @@
 /* these used to toggle display, which cannot animate. They stay mounted and
    are hidden with visibility instead, so the transition can run both ways and
    can be interrupted mid-flight by a second tap. */
-.sizesheet,
-.modal,
-.search,
-.mobile-menu,
-.sheet {
+/* the two the brief names - the cart drawer and the size sheet - stay mounted
+   so they can be interrupted and reversed mid-flight. The full-screen overlays
+   (search, menu, checkout, sort) keep their display toggle and animate on open
+   only: mounting four full-screen layers on every page load cost about 100ms
+   of blocking time on a throttled phone, which is not a trade worth making. */
+.sizesheet {
   visibility: hidden;
   opacity: 0;
   transition: opacity var(--m-fast) var(--m-ease), visibility 0s linear var(--m-fast);
 }
-.sizesheet.is-open,
-.modal.is-open,
-.search.is-open,
-.mobile-menu.is-open,
-.sheet.is-open {
+.sizesheet.is-open {
   visibility: visible;
   opacity: 1;
   transition: opacity var(--m-fast) var(--m-ease), visibility 0s;
 }
 
+@keyframes m-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-panel-in { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
+.modal.is-open { animation: m-overlay-in var(--m-fast) var(--m-ease) both; }
+.modal.is-open .modal__box { animation: m-panel-in var(--m-base) var(--m-ease) both; }
+.search.is-open { animation: m-overlay-in var(--m-fast) var(--m-ease) both; }
+.search.is-open .search__in { animation: m-panel-in var(--m-base) var(--m-ease) both; }
+.mobile-menu.is-open { animation: m-overlay-in var(--m-fast) var(--m-ease) both; }
+.sheet.is-open { animation: m-overlay-in var(--m-fast) var(--m-ease) both; }
+.sheet.is-open .sheet__panel { animation: m-panel-in var(--m-base) var(--m-ease) both; }
+
 /* the panels travel, the veils only fade */
 .sizesheet { display: flex; align-items: flex-end; justify-content: center; }
-.modal { display: flex; }
-.search { display: block; }
-.mobile-menu { display: flex; }
-.sheet { display: block; }
 .sizesheet__panel { transform: translate3d(0, 24px, 0); transition: transform var(--m-base) var(--m-ease); }
 .sizesheet.is-open .sizesheet__panel { transform: none; }
 
-.sheet__panel { transform: translate3d(0, 24px, 0); transition: transform var(--m-base) var(--m-ease); }
-.sheet.is-open .sheet__panel { transform: none; }
 
-.modal__box { transform: translate3d(0, 10px, 0); transition: transform var(--m-base) var(--m-ease); }
-.modal.is-open .modal__box { transform: none; }
 
 .drawer__panel { transition: transform var(--m-base) var(--m-ease); }
 .drawer__veil { transition: opacity var(--m-fast) var(--m-ease); }
 
-.search__in { transform: translate3d(0, 8px, 0); transition: transform var(--m-base) var(--m-ease); }
-.search.is-open .search__in { transform: none; }
 
 /* ---------- 5. the sticky header: compresses down, returns on the way up ---------- */
 
 .head {
-  transition: transform var(--m-base) var(--m-ease), background-color var(--m-fast) linear, height var(--m-fast) var(--m-ease);
-  will-change: transform;
+  transition: transform var(--m-base) var(--m-ease), background-color var(--m-fast) linear;
 }
 .head.is-down { transform: translate3d(0, -100%, 0); }
 /* never hide it while a menu, the search or a sheet is open */

@@ -92,16 +92,21 @@
     -webkit-overflow-scrolling: touch;
   }
   .catline::-webkit-scrollbar { display: none; }
+  /* the desktop treatment, kept: plain type, the active one in ink. The tap
+     area is 44px around the word; the shape never carries the state. */
   .catline__link {
     flex: 0 0 auto;
     min-height: var(--p-touch);
     display: inline-flex;
     align-items: center;
-    padding: 0 14px;
-    border: 1px solid var(--r-line);
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--r-mute);
     font-size: 13px;
   }
-  .catline__link.is-on { border-color: var(--r-ink); background: var(--r-ink); color: #fff; }
+  .catline__link.is-on { color: var(--r-ink); font-weight: 500; background: none; border: 0; }
+  .catline__link sup { color: var(--r-mute); font-weight: 400; }
 
   /* collection tiles stack, one per row, caption over the photograph */
   .caps {
@@ -204,7 +209,9 @@
   .pd__dot { width: 24px; height: 2px; background: var(--r-line); border: 0; padding: 0; }
   .pd__dot.is-on { background: var(--r-ink); }
 
-  .pd__buy { padding: 18px 16px 120px; max-width: none; }
+  .pd__buy { padding: 18px 16px 28px; max-width: none; }
+  /* the bar is 69px plus the home indicator; the page clears it, sheet open or closed */
+  body[data-page="product"] .pd-wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .pd__title { font-size: 20px; line-height: 28px; }
   .pd__ar { font-size: 14px; line-height: 22px; }
   .pd__price span { font-size: 18px; }
