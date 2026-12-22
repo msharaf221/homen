@@ -919,7 +919,7 @@
   /* ---------------- boot ---------------- */
 
   chrome();
-  S.ensurePassword().then(function () {
+  S.load().then(function () {
     bindContent();
     renderCart();
     wire();
