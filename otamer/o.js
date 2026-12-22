@@ -138,6 +138,7 @@
   function showApp() {
     $('#loginView').style.display = 'none';
     $('#appView').style.display = 'grid';
+    document.body.classList.add('is-app');
     paintBanner();
     render();
   }
@@ -146,6 +147,7 @@
     var bn = $('#demoBanner');
     if (bn) bn.style.display = 'none';
     $('#appView').style.display = 'none';
+    document.body.classList.remove('is-app');
     $('#loginView').style.display = 'grid';
   }
 
@@ -153,17 +155,26 @@
 
   function render() {
     var v = (location.hash || '#overview').replace('#', '');
-    if (!['overview', 'orders', 'products', 'customers', 'content', 'settings', 'backup'].includes(v)) v = 'overview';
+    if (!['overview', 'orders', 'products', 'customers', 'content', 'settings', 'backup', 'more'].includes(v)) v = 'overview';
     currentView = v;
     $$('.side a[data-nav]').forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('data-nav') === v); });
+    /* the phone bar has five destinations; content, settings and backup live
+       inside المزيد, so the bar keeps that tab lit while you are in them */
+    var tabOf = { overview: 'overview', orders: 'orders', products: 'products', customers: 'customers', more: 'more', content: 'more', settings: 'more', backup: 'more' };
+    $$('#tabbar a[data-tab]').forEach(function (a) {
+      var on = a.getAttribute('data-tab') === tabOf[v];
+      a.classList.toggle('is-on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
     var titles = {
       overview: 'نظرة عامة', orders: 'الأوردرات', products: 'المنتجات',
-      customers: 'العملاء', content: 'المحتوى', settings: 'الإعدادات', backup: 'النسخ الاحتياطي'
+      customers: 'العملاء', content: 'المحتوى', settings: 'الإعدادات', backup: 'النسخ الاحتياطي',
+      more: 'المزيد'
     };
     var kicks = {
       overview: '// 01 — Overview', orders: '// 02 — Orders', products: '// 03 — Products',
       customers: '// 04 — Customers', content: '// 05 — Content', settings: '// 06 — Settings',
-      backup: '// 07 — Backup'
+      backup: '// 07 — Backup', more: '// 08 — More'
     };
     $('#viewTitle').textContent = titles[v];
     $('#viewKick').textContent = kicks[v];
@@ -181,6 +192,7 @@
     if (v === 'content') viewContent();
     if (v === 'settings') viewSettings();
     if (v === 'backup') viewBackup();
+    if (v === 'more') viewMore();
   }
 
   function viewOverview() {
@@ -209,11 +221,11 @@
       orders.length ? '<table class="table"><thead><tr><th>رقم</th><th>العميل</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>' +
         orders.map(function (o) {
           var s = STATUS[o.status] || STATUS.new;
-          return '<tr><td class="mono">' + esc(o.no) + '</td><td>' + esc(o.customer.name) + '</td><td>' + S.money(o.total) + '</td><td><span class="pill ' + s.cls + '">' + s.label + '</span></td><td>' + dateAr(o.createdAt) + '</td></tr>';
+          return '<tr><td class="c-title mono">' + esc(o.no) + '</td><td data-label="العميل">' + esc(o.customer.name) + '</td><td data-label="الإجمالي">' + S.money(o.total) + '</td><td data-label="الحالة"><span class="pill ' + s.cls + '">' + s.label + '</span></td><td data-label="التاريخ" class="c-extra">' + dateAr(o.createdAt) + '</td></tr>';
         }).join('') + '</tbody></table>' : '<div class="empty">مفيش أوردرات لسه.</div>',
       '</div>',
       low.length ? '<div class="panel"><div class="panel__head"><h3>مخزون قرب يخلص</h3></div><table class="table"><thead><tr><th>المنتج</th><th>اللون</th><th>المتاح</th></tr></thead><tbody>' +
-        low.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.color) + '</td><td>' + S.stockOf(p) + '</td></tr>'; }).join('') +
+        low.map(function (p) { return '<tr><td class="c-title">' + esc(p.name) + '</td><td data-label="اللون">' + esc(p.color) + '</td><td data-label="المتاح">' + S.stockOf(p) + '</td></tr>'; }).join('') +
         '</tbody></table></div>' : ''
     ].join('');
   }
@@ -232,15 +244,15 @@
         orders.filter(function (o) { return filter === 'all' || o.status === filter; }).map(function (o) {
           var s = STATUS[o.status] || STATUS.new;
           return '<tr>' +
-            '<td class="mono">' + esc(o.no) + '</td>' +
-            '<td>' + dateAr(o.createdAt) + '</td>' +
-            '<td>' + esc(o.customer.name) + '</td>' +
-            '<td class="mono">' + esc(o.customer.phone) + '</td>' +
-            '<td>' + o.items.reduce(function (a, l) { return a + l.qty; }, 0) + '</td>' +
-            '<td>' + S.money(o.total) + '</td>' +
-            '<td>' + (PAY[o.payment] || o.payment) + '</td>' +
-            '<td><span class="pill ' + s.cls + '">' + s.label + '</span></td>' +
-            '<td><button class="btn-s" data-order="' + esc(o.id) + '">تفاصيل</button></td>' +
+            '<td class="c-title mono">' + esc(o.no) + '</td>' +
+            '<td data-label="التاريخ" class="c-extra">' + dateAr(o.createdAt) + '</td>' +
+            '<td data-label="العميل">' + esc(o.customer.name) + '</td>' +
+            '<td data-label="الموبايل" class="mono">' + esc(o.customer.phone) + '</td>' +
+            '<td data-label="القطع" class="c-extra">' + o.items.reduce(function (a, l) { return a + l.qty; }, 0) + '</td>' +
+            '<td data-label="الإجمالي">' + S.money(o.total) + '</td>' +
+            '<td data-label="الدفع" class="c-extra">' + (PAY[o.payment] || o.payment) + '</td>' +
+            '<td data-label="الحالة"><span class="pill ' + s.cls + '">' + s.label + '</span></td>' +
+            '<td class="table__actions c-actions"><button class="btn-s" data-order="' + esc(o.id) + '">تفاصيل</button></td>' +
             '</tr>';
         }).join('') + '</tbody></table>' : '<div class="empty">مفيش أوردرات. أي أوردر من الموقع هيظهر هنا على نفس المتصفح.</div>',
       '</div>'
@@ -282,7 +294,7 @@
         return '<button class="btn-s' + (o.status === k ? '' : ' btn-s--ghost') + '" data-set-status="' + k + '" data-id="' + esc(o.id) + '"' + (o.status === k ? ' style="border-color:#0b0b0b"' : '') + '>' + STATUS[k].label + '</button>';
       }).join(''),
       '</div></div>',
-      '<div style="display:flex;gap:8px;flex-wrap:wrap">',
+      '<div class="sheet-actions">',
       '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">واتساب العميل</a>',
       '<a class="btn btn--ghost" href="tel:' + esc(o.customer.phone) + '">اتصال</a>',
       '<button class="btn-s btn-s--bad" data-del-order="' + esc(o.id) + '" style="margin-right:auto">حذف الأوردر</button>',
@@ -298,14 +310,14 @@
       '<table class="table"><thead><tr><th></th><th>الاسم</th><th>اللون</th><th>السعر</th><th>المخزون</th><th>القسم</th><th>ظاهر</th><th></th></tr></thead><tbody>',
       products.map(function (p) {
         return '<tr>' +
-          '<td><img src="' + esc((S.imagesOf(p).flat || '').charAt(0) === 'd' ? S.imagesOf(p).flat : '../' + S.imagesOf(p).flat) + '" alt=""></td>' +
-          '<td>' + esc(p.name) + (p.badge ? ' <span class="pill">' + esc(p.badge) + '</span>' : '') + '</td>' +
-          '<td>' + esc(p.color) + '</td>' +
-          '<td>' + S.money(p.price) + '</td>' +
-          '<td>' + S.stockOf(p) + '</td>' +
-          '<td>' + esc(p.category) + '</td>' +
-          '<td>' + (p.visible === false ? 'لأ' : 'أيوه') + '</td>' +
-          '<td class="table__actions"><button class="btn-s" data-edit="' + esc(p.id) + '">تعديل</button>' +
+          '<td class="c-img"><img src="' + esc((S.imagesOf(p).flat || '').charAt(0) === 'd' ? S.imagesOf(p).flat : '../' + S.imagesOf(p).flat) + '" alt=""></td>' +
+          '<td class="c-title">' + esc(p.name) + (p.badge ? ' <span class="pill">' + esc(p.badge) + '</span>' : '') + '</td>' +
+          '<td data-label="اللون">' + esc(p.color) + '</td>' +
+          '<td data-label="السعر">' + S.money(p.price) + '</td>' +
+          '<td data-label="المخزون">' + S.stockOf(p) + '</td>' +
+          '<td data-label="القسم" class="c-extra">' + esc(p.category) + '</td>' +
+          '<td data-label="ظاهر">' + (p.visible === false ? 'لأ' : 'أيوه') + '</td>' +
+          '<td class="table__actions c-actions"><button class="btn-s" data-edit="' + esc(p.id) + '">تعديل</button>' +
           '<button class="btn-s btn-s--bad" data-del="' + esc(p.id) + '">حذف</button></td>' +
           '</tr>';
       }).join(''),
@@ -352,7 +364,7 @@
       '  <div class="f"><label>رابط صورة (أو ارفع من تحت)</label><input id="imgUrl" placeholder="p-hoodie-black-arabic.jpg"></div>',
       '  <div class="f"><label>أو ارفع صورة من الجهاز</label><input id="imgFile" type="file" accept="image/*"></div>',
       '</div>',
-      '<div style="display:flex;gap:8px;margin-top:18px">',
+      '<div class="form-actions">',
       '  <button class="btn" type="submit">حفظ المنتج</button>',
       '  <button class="btn btn--ghost" type="button" data-close-drawer>إلغاء</button>',
       '</div>',
@@ -361,41 +373,57 @@
 
     var images = S.imagesOf(p).all.slice();
 
+    function roleLabel(r) {
+      return r === 'flat' ? 'أساسية' : (r === 'model' ? 'على موديل' : 'صورة تانية');
+    }
+
     function thumbsHTML(list) {
       return list.map(function (im, i) {
         var src = im.src;
         var show = src.indexOf('data:') === 0 ? src : (src.indexOf('../') === 0 ? src : '../' + src);
         return '<div class="thumb">' +
           '<img src="' + esc(show) + '" alt="">' +
+          /* the select is the pointer-device control; the segments below are
+             the thumb-sized one the phone layout shows instead */
           '<select class="thumb__role" data-role-img="' + i + '" aria-label="دور الصورة">' +
             S.ROLES.map(function (r) {
-              var label = r === 'flat' ? 'أساسية' : (r === 'model' ? 'على موديل' : 'صورة تانية');
-              return '<option value="' + r + '"' + (im.role === r ? ' selected' : '') + '>' + label + '</option>';
+              return '<option value="' + r + '"' + (im.role === r ? ' selected' : '') + '>' + roleLabel(r) + '</option>';
             }).join('') +
           '</select>' +
-          '<button type="button" data-rm-img="' + i + '">✕</button>' +
+          '<div class="thumb__roles" role="group" aria-label="دور الصورة">' +
+            S.ROLES.map(function (r) {
+              return '<button type="button" class="' + (im.role === r ? 'is-on' : '') + '" data-role-btn="' + i + '" data-role="' + r + '"' +
+                (im.role === r ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + roleLabel(r) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<button type="button" class="thumb__rm" data-rm-img="' + i + '" aria-label="احذف الصورة">✕</button>' +
         '</div>';
       }).join('');
     }
 
     function paintThumbs() { $('#thumbRow').innerHTML = thumbsHTML(images); }
 
+    function setRole(i, role) {
+      if (!images[i]) return;
+      images[i].role = role;
+      /* one photo per role: an earlier holder of this role steps back to flip */
+      images.forEach(function (im, j) {
+        if (j !== i && im.role === role && role !== 'flip') im.role = 'flip';
+      });
+      paintThumbs();
+    }
+
     $('#drawerBody').addEventListener('click', function (e) {
       var rm = e.target.closest('[data-rm-img]');
-      if (rm) { images.splice(Number(rm.getAttribute('data-rm-img')), 1); paintThumbs(); }
+      if (rm) { images.splice(Number(rm.getAttribute('data-rm-img')), 1); paintThumbs(); return; }
+      var rb = e.target.closest('[data-role-btn]');
+      if (rb) { setRole(Number(rb.getAttribute('data-role-btn')), rb.getAttribute('data-role')); }
     });
 
     $('#drawerBody').addEventListener('change', function (e) {
       var sel = e.target.closest('[data-role-img]');
       if (!sel) return;
-      var i = Number(sel.getAttribute('data-role-img'));
-      if (!images[i]) return;
-      images[i].role = sel.value;
-      /* one photo per role: an earlier holder of this role steps back to flip */
-      images.forEach(function (im, j) {
-        if (j !== i && im.role === sel.value && sel.value !== 'flip') im.role = 'flip';
-      });
-      paintThumbs();
+      setRole(Number(sel.getAttribute('data-role-img')), sel.value);
     });
 
     $('#imgUrl').addEventListener('change', function () {
@@ -449,8 +477,8 @@
       '<div class="panel"><div class="panel__head"><h3>العملاء (' + cs.length + ')</h3><span class="mono">من الأوردرات</span></div>',
       cs.length ? '<table class="table"><thead><tr><th>الاسم</th><th>الموبايل</th><th>أوردرات</th><th>إجمالي</th><th>آخر أوردر</th><th></th></tr></thead><tbody>' +
         cs.map(function (c) {
-          return '<tr><td>' + esc(c.name) + '</td><td class="mono">' + esc(c.phone) + '</td><td>' + c.orders + '</td><td>' + S.money(c.spent) + '</td><td>' + dateAr(c.last) + '</td>' +
-            '<td><a class="btn-s" href="https://wa.me/2' + esc(c.phone.replace(/^0/, '')) + '" target="_blank" rel="noopener">واتساب</a></td></tr>';
+          return '<tr><td class="c-title">' + esc(c.name) + '</td><td data-label="الموبايل" class="mono">' + esc(c.phone) + '</td><td data-label="أوردرات">' + c.orders + '</td><td data-label="إجمالي">' + S.money(c.spent) + '</td><td data-label="آخر أوردر" class="c-extra">' + dateAr(c.last) + '</td>' +
+            '<td class="c-actions"><a class="btn-s" href="https://wa.me/2' + esc(c.phone.replace(/^0/, '')) + '" target="_blank" rel="noopener">واتساب</a></td></tr>';
         }).join('') + '</tbody></table>' : '<div class="empty">مفيش عملاء لسه — أول أوردر هيظهر هنا.</div>',
       '</div>'
     ].join('');
@@ -596,22 +624,49 @@
     });
   }
 
+  function viewMore() {
+    var rows = [
+      ['#content', 'المحتوى', 'نصوص الموقع والشريط المتحرك'],
+      ['#settings', 'الإعدادات', 'بيانات المحل والشحن وكلمة السر'],
+      ['#backup', 'النسخ الاحتياطي', 'تصدير واسترجاع البيانات']
+    ];
+    $('#view').innerHTML = [
+      '<div class="panel panel--list">',
+      rows.map(function (r) {
+        return '<a class="m-row" href="' + r[0] + '"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span><i>‹</i></a>';
+      }).join(''),
+      '<a class="m-row" href="index.html" target="_blank" rel="noopener"><span><b>فتح الموقع</b><small>يفتح المتجر في تاب جديد</small></span><i>↗</i></a>',
+      '<button class="m-row" type="button" data-logout><span><b>خروج</b><small>يقفل اللوحة على الجهاز ده</small></span><i>‹</i></button>',
+      '</div>',
+      '<div class="note">اللوحة دي بتشتغل على الموبايل بشكل مستقل: تنقل تحت، ومهمة واحدة في كل شاشة، والجداول بقت كروت. نفس البيانات ونفس الحساب.</div>'
+    ].join('');
+  }
+
   /* ---------- events ---------- */
+
+  function doLogout() {
+    sessionStorage.removeItem(SESSION);
+    sessionStorage.removeItem('homen.sb.on');
+    sessionStorage.removeItem('homen.demo');
+    if (S.configured()) { S.signOut(); }
+    closeDrawer();
+    showLogin();
+  }
 
   function wire() {
     window.addEventListener('hashchange', render);
 
-    $('#logoutBtn').addEventListener('click', function () {
-      sessionStorage.removeItem(SESSION);
-      sessionStorage.removeItem('homen.sb.on');
-      if (S.configured()) { S.signOut(); }
-      showLogin();
-    });
+    $('#logoutBtn').addEventListener('click', doLogout);
 
     document.addEventListener('click', function (e) {
       var t = e.target;
 
       if (t.closest('[data-close-drawer]') || t.classList.contains('a-drawer__veil')) { closeDrawer(); return; }
+
+      if (t.closest('[data-logout]')) { doLogout(); return; }
+
+      var bar = t.closest('.chart__bar');
+      if (bar && bar.getAttribute('title')) { toast(bar.getAttribute('title')); return; }
 
       var ed = t.closest('[data-edit]');
       if (ed) { productForm(ed.getAttribute('data-edit')); return; }

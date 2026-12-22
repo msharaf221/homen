@@ -323,7 +323,7 @@
   /* ---------------- size sheet ---------------- */
   var SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
 
-  function openSizeSheet(p) {
+  function openSizeSheet(p, onPick) {
     var host = q('#sizeSheet');
     if (!host) {
       host = document.createElement('div');
@@ -351,6 +351,7 @@
         var prod = S.product(b.getAttribute('data-size-pick'));
         var size = b.getAttribute('data-size');
         if (!prod || !size) return;
+        if (host._pick) { host._pick(size); closeSizeSheet(); return; }
         S.addToCart(prod.id, size, 1);
         renderCart();
         toast('اتضاف للسلة — مقاس ' + size);
@@ -368,6 +369,7 @@
       return ia - ib;
     });
     q('#sizeSheetName').textContent = p.name + ' — ' + p.color;
+    host._pick = typeof onPick === 'function' ? onPick : null;
     q('#sizeSheetGrid').innerHTML = keys.map(function (k) {
       var out = !(sizes[k] > 0);
       return '<button class="sizesheet__size" type="button" data-size-pick="' + esc(p.id) + '" data-size="' + esc(k) + '"' +
@@ -516,6 +518,7 @@
       grid.innerHTML = cards.length ? cards.map(cardHTML).join('') :
         '<div class="empty" style="grid-column:1/-1">مفيش منتجات في القسم ده.</div>';
       if (count) count.textContent = cards.length;
+      if (toolbarCount) toolbarCount.textContent = cards.length;
       qa('[data-cat]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-cat') === state.cat); });
       observeReveal();
     }
@@ -525,6 +528,44 @@
     });
     var sort = q('#sortSelect');
     if (sort) sort.addEventListener('change', function () { state.sort = sort.value; paint(); });
+
+    /* phone: the sort lives in a sheet, and the toolbar shows what is on */
+    var sortBtn = q('#sortBtn');
+    var sortSheet = q('#sortSheet');
+    var sortLabel = q('#sortLabel');
+    function syncSort() {
+      var label = '';
+      if (sort) { var o = sort.options[sort.selectedIndex]; label = o ? o.textContent : ''; }
+      if (sortLabel) sortLabel.textContent = label;
+      qa('[data-sort-opt]', sortSheet).forEach(function (b) {
+        b.classList.toggle('is-on', b.getAttribute('data-sort-opt') === state.sort);
+      });
+    }
+    if (sortBtn && sortSheet) {
+      sortBtn.addEventListener('click', function () {
+        syncSort();
+        sortSheet.classList.add('is-open');
+        document.body.classList.add('is-locked');
+      });
+      sortSheet.addEventListener('click', function (e) {
+        if (e.target.closest('[data-close-sort]') || e.target.classList.contains('sheet__veil')) {
+          sortSheet.classList.remove('is-open');
+          document.body.classList.remove('is-locked');
+          return;
+        }
+        var opt = e.target.closest('[data-sort-opt]');
+        if (!opt) return;
+        state.sort = opt.getAttribute('data-sort-opt');
+        if (sort) sort.value = state.sort;
+        paint();
+        syncSort();
+        sortSheet.classList.remove('is-open');
+        document.body.classList.remove('is-locked');
+      });
+      syncSort();
+    }
+    var toolbarCount = q('#toolbarCount');
+    if (toolbarCount) toolbarCount.textContent = count ? count.textContent : '';
 
     // grid density: 2-up on phones by default, 4-up on desktop
     var gridDefault = window.innerWidth < 861 ? '2' : '4';
@@ -704,6 +745,9 @@
       '    <span class="pd__cap" id="pdCap">' + esc(caption(shots[0])) + '</span>',
       '    <button class="pd__expand" id="pdExpand" aria-label="Expand image"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 1H1v5M10 15h5v-5M1 1l5 5M15 15l-5-5" stroke="currentColor" stroke-linecap="round"/></svg></button>',
       '  </div>',
+      shots.length > 1 ? '  <div class="pd__dots" id="pdDots">' + shots.map(function (s, i) {
+        return '<button class="pd__dot' + (i ? '' : ' is-on') + '" data-dot="' + i + '" aria-label="Image ' + (i + 1) + '"></button>';
+      }).join('') + '</div>' : '',
       '</section>',
 
       '<section class="pd__buy">',
@@ -770,9 +814,29 @@
       lbImg.src = shots[idx];
       capEl.textContent = caption(shots[idx]);
       idxEl.textContent = idx + 1;
+      qa('[data-dot]').forEach(function (d) { d.classList.toggle('is-on', Number(d.getAttribute('data-dot')) === idx); });
     }
     if (q('#pdPrev')) q('#pdPrev').addEventListener('click', function () { show(idx - 1); });
     if (q('#pdNext')) q('#pdNext').addEventListener('click', function () { show(idx + 1); });
+    qa('[data-dot]').forEach(function (d) {
+      d.addEventListener('click', function () { show(Number(d.getAttribute('data-dot'))); });
+    });
+
+    /* phone: the gallery is swiped, and the dots are the position */
+    var stage = q('.pd__stage');
+    if (stage) {
+      var sx = 0, sy = 0, down = false;
+      stage.addEventListener('pointerdown', function (e) { down = true; sx = e.clientX; sy = e.clientY; });
+      stage.addEventListener('pointerup', function (e) {
+        if (!down) return;
+        down = false;
+        var dx = e.clientX - sx;
+        var dy = e.clientY - sy;
+        if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
+        show(dx < 0 ? idx + 1 : idx - 1);
+      });
+      stage.addEventListener('pointercancel', function () { down = false; });
+    }
 
     /* lightbox */
     var lb = q('#pdLb');
@@ -826,11 +890,26 @@
       openCart();
     }
     addBtn.addEventListener('click', add);
-    barBtn.addEventListener('click', add);
+    barBtn.addEventListener('click', function () {
+      /* on a phone the bar is the only add button, so it opens the size sheet
+         instead of guessing a size */
+      if (!chosen) {
+        openSizeSheet(p, function (size) {
+          chosen = size;
+          qa('.pd__size').forEach(function (x) { x.classList.toggle('is-on', x.getAttribute('data-size') === size); });
+          q('#pdNotify').href = S.waLink('عايز أعرف امتى يرجع: ' + p.name + ' — ' + p.color + ' — مقاس ' + size);
+          syncAdd();
+        });
+        return;
+      }
+      add();
+    });
+
+    /* the bar is fixed on a phone from the first paint, so it needs no observer */
 
     /* the phone bar only appears once the in-flow button has scrolled away */
     var bar = q('.pd-bar');
-    if (bar && 'IntersectionObserver' in window) {
+    if (bar && 'IntersectionObserver' in window && window.innerWidth > 767) {
       new IntersectionObserver(function (entries) {
         bar.classList.toggle('is-on', !entries[0].isIntersecting);
       }, { threshold: 0 }).observe(addBtn);
@@ -930,6 +1009,16 @@
       var tight = function () { head.classList.toggle('is-tight', window.scrollY > 24); };
       window.addEventListener('scroll', tight, { passive: true });
       tight();
+      /* down hides the bar, up brings it back, and a small threshold keeps it
+         from flickering on a trackpad or a bouncing phone */
+      var lastY = window.scrollY;
+      window.addEventListener('scroll', function () {
+        var y = window.scrollY;
+        var d = y - lastY;
+        if (Math.abs(d) < 6) return;
+        head.classList.toggle('is-down', y > 180 && d > 0);
+        lastY = y;
+      }, { passive: true });
       var hero = q('.hero');
       var solid = function () {
         var limit = hero ? hero.getBoundingClientRect().height - 90 : 40;

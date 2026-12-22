@@ -1,0 +1,175 @@
+/* =========================================================================
+   MOTION LAYER — HOMEN
+   Loaded last on every page. The brief: quiet and expensive, never animated.
+   Durations stay between 200 and 400ms, everything eases out, nothing
+   bounces, and every effect is either a transform or an opacity, so nothing
+   here can move a box or shift a layout.
+
+   What is deliberately absent, and why:
+   - no parallax: it needs scroll listeners on the main thread and it fights
+     the phone's own scrolling
+   - no scroll-jacking: the home page uses CSS scroll-snap proximity, which
+     the reader can always override with a flick
+   - no number counters, no marquees beyond the one the design already has,
+     no image wipes, no spinning or floating decoration: they read as a
+     template, not as this brand
+   - no animation library: IntersectionObserver plus CSS transitions do all
+     of it, at zero bytes of dependency
+   ========================================================================= */
+
+:root {
+  --m-ease: cubic-bezier(.22, .61, .36, 1);
+  --m-fast: 200ms;
+  --m-base: 280ms;
+  --m-slow: 360ms;
+}
+
+/* ---------- 1. page load: the chrome settles once, nothing blocks paint ---------- */
+
+/* only the two pieces that are never the largest contentful paint: the header
+   and the hero caption. The hero photograph itself is untouched, so the
+   largest paint is identical to the un-animated page. */
+@keyframes m-head-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes m-rise-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.head { animation: m-head-in var(--m-base) var(--m-ease) both; }
+.hero__in { animation: m-rise-in var(--m-slow) var(--m-ease) both; animation-delay: 60ms; }
+
+/* ---------- 2. scroll: reveal once, short travel, never again ---------- */
+
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition: opacity var(--m-slow) var(--m-ease), transform var(--m-slow) var(--m-ease);
+  will-change: opacity, transform;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+/* ---------- 3. product cards: the photograph breathes, nothing else moves ---------- */
+
+.card__media img {
+  transition: transform var(--m-base) var(--m-ease);
+  transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .card__media img:first-child { transform: scale(1.02); }
+}
+
+/* ---------- 4. the cart drawer, the size sheet, the checkout, the menu ---------- */
+
+/* these used to toggle display, which cannot animate. They stay mounted and
+   are hidden with visibility instead, so the transition can run both ways and
+   can be interrupted mid-flight by a second tap. */
+.sizesheet,
+.modal,
+.search,
+.mobile-menu,
+.sheet {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--m-fast) var(--m-ease), visibility 0s linear var(--m-fast);
+}
+.sizesheet.is-open,
+.modal.is-open,
+.search.is-open,
+.mobile-menu.is-open,
+.sheet.is-open {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity var(--m-fast) var(--m-ease), visibility 0s;
+}
+
+/* the panels travel, the veils only fade */
+.sizesheet { display: flex; align-items: flex-end; justify-content: center; }
+.modal { display: flex; }
+.search { display: block; }
+.mobile-menu { display: flex; }
+.sheet { display: block; }
+.sizesheet__panel { transform: translate3d(0, 24px, 0); transition: transform var(--m-base) var(--m-ease); }
+.sizesheet.is-open .sizesheet__panel { transform: none; }
+
+.sheet__panel { transform: translate3d(0, 24px, 0); transition: transform var(--m-base) var(--m-ease); }
+.sheet.is-open .sheet__panel { transform: none; }
+
+.modal__box { transform: translate3d(0, 10px, 0); transition: transform var(--m-base) var(--m-ease); }
+.modal.is-open .modal__box { transform: none; }
+
+.drawer__panel { transition: transform var(--m-base) var(--m-ease); }
+.drawer__veil { transition: opacity var(--m-fast) var(--m-ease); }
+
+.search__in { transform: translate3d(0, 8px, 0); transition: transform var(--m-base) var(--m-ease); }
+.search.is-open .search__in { transform: none; }
+
+/* ---------- 5. the sticky header: compresses down, returns on the way up ---------- */
+
+.head {
+  transition: transform var(--m-base) var(--m-ease), background-color var(--m-fast) linear, height var(--m-fast) var(--m-ease);
+  will-change: transform;
+}
+.head.is-down { transform: translate3d(0, -100%, 0); }
+/* never hide it while a menu, the search or a sheet is open */
+body.is-locked .head.is-down { transform: none; }
+
+/* ---------- 6. between pages: one short cross-fade, no white flash ---------- */
+
+/* the browser's own same-origin transition, so there is no JS to block and no
+   blank frame between the two documents. Browsers without it navigate
+   instantly, which is the correct fallback. */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root) {
+  animation: m-vt-out var(--m-fast) var(--m-ease) both;
+}
+::view-transition-new(root) {
+  animation: m-vt-in var(--m-base) var(--m-ease) both;
+}
+@keyframes m-vt-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes m-vt-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- reduced motion: all of it off, including the page transition ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+
+  .head,
+  .hero__in,
+  .reveal,
+  .reveal.in {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .card__media img,
+  .card:hover .card__media img:first-child {
+    transition: none !important;
+    transform: none !important;
+  }
+  .sizesheet, .sizesheet__panel,
+  .sheet, .sheet__panel,
+  .modal, .modal__box,
+  .search, .search__in,
+  .mobile-menu,
+  .drawer, .drawer__panel, .drawer__veil,
+  .head {
+    transition: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none !important; }
+}
