@@ -703,3 +703,217 @@ body { background: #ffffff; color: #000000; font-size: 12px; line-height: 16px; 
 @media (max-width: 640px) {
   .demo-banner { padding: 14px 18px 15px; }
 }
+
+/* ============================================================
+   PHONE LAYOUT — a second panel, designed for the device.
+   Switches at 767px, or at any width up to 1023px on a coarse
+   pointer (a phone held sideways). Everything above this line is
+   the desktop panel and stays exactly as it is: the sidebar, the
+   tables, the side drawer.
+   ============================================================ */
+
+/* base: the phone chrome exists but is not shown on a desktop */
+.tabbar { display: none; }
+.thumb__roles { display: none; }
+.form-actions { display: flex; gap: 8px; margin-top: 18px; }
+.sheet-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.m-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 14px 16px;
+  background: #fff; border: 0; border-bottom: 1px solid #e5e7eb;
+  color: #000; text-align: right; text-decoration: none;
+  font-family: var(--f-ar);
+}
+.m-row:last-child { border-bottom: 0; }
+.m-row b { display: block; font-size: 13px; font-weight: 500; line-height: 20px; }
+.m-row small { display: block; font-size: 11px; color: #757575; line-height: 18px; }
+.m-row i { font-style: normal; color: #757575; font-size: 16px; }
+.m-row:hover { background: #f7f7f7; }
+.panel--list { padding: 0; overflow: hidden; }
+
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+
+  :root { --tab-h: 58px; }
+
+  body { font-size: 14px; line-height: 22px; }
+
+  /* sidebar off, bottom bar on */
+  .side { display: none; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .main {
+    padding: 0 16px calc(var(--tab-h) + env(safe-area-inset-bottom) + 28px);
+    max-width: none;
+  }
+
+  .is-app .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: var(--tab-h); padding: 8px 2px 6px;
+    color: #757575; text-decoration: none;
+    font-size: 11px; line-height: 14px;
+    border-top: 2px solid transparent;
+  }
+  .tabbar a svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+  .tabbar a.is-on { color: #000; font-weight: 500; border-top-color: #000; }
+
+  /* a compact header: the title, and the one pill that matters */
+  .topbar { padding: 12px 0 10px; margin-bottom: 4px; align-items: center; }
+  .topbar__kick { display: none; }
+  .topbar h2 { font-size: 18px; line-height: 26px; }
+  #storePill { display: none; }
+  .pill { font-size: 11px; padding: 4px 8px; }
+
+  /* panels lose their frame; the rows become the cards */
+  .panel { border: 0; padding: 0; margin: 0 0 6px; }
+  .panel__head { padding: 12px 0 10px; border-bottom: 0; margin-bottom: 0; }
+  .panel__head h3 { font-size: 13px; }
+  .panel__head .btn { width: 100%; height: 44px; }
+
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #e5e7eb; border: 1px solid #e5e7eb; margin-bottom: 14px; }
+  .kpi { padding: 12px; border: 0; }
+  .kpi__label { font-size: 10px; }
+  .kpi__value { font-size: 20px; line-height: 28px; }
+  .kpi__sub { font-size: 11px; }
+
+  .chart { height: 104px; gap: 4px; }
+  .chart__bar { min-width: 0; }
+
+  .note { font-size: 12.5px; line-height: 1.8; padding: 12px 14px; }
+
+  /* tables become stacked cards: who the row is, then the values, then the actions */
+  .table { border: 0; display: block; }
+  .table thead { display: none; }
+  .table tbody { display: block; }
+  .table tr {
+    display: block;
+    border: 1px solid #e5e7eb;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .table tr:hover td { background: transparent; }
+  .table td {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    border: 0; padding: 4px 0; font-size: 14px; line-height: 22px;
+  }
+  .table td::before {
+    content: attr(data-label);
+    color: #757575; font-size: 12px; letter-spacing: .02em; flex: 0 0 auto;
+  }
+  .table td.c-title {
+    display: block;
+    font-size: 16px; line-height: 24px; font-weight: 500;
+    padding: 0 0 8px; margin-bottom: 6px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .table td.c-title::before { content: none; }
+  .table td.c-img { display: block; padding: 0 0 10px; }
+  .table td.c-img::before { content: none; }
+  .table td.c-img img { width: 84px; height: 104px; }
+  .table td.c-extra { display: none; }
+  .table td.c-actions {
+    display: flex; gap: 8px; padding: 10px 0 0; margin-top: 6px;
+    border-top: 1px solid #e5e7eb;
+  }
+  .table td.c-actions::before { content: none; }
+  .table td.c-actions .btn-s { flex: 1; height: 44px; }
+
+  /* thumb-sized controls everywhere */
+  .btn, .btn-s { height: 44px; font-size: 13px; padding: 0 16px; }
+  .empty { padding: 28px 0; }
+
+  /* forms: 16px so the phone never zooms on focus */
+  .form-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .f label { font-size: 12px; }
+  .f input, .f select, .f textarea {
+    height: 48px; font-size: 16px; max-width: none;
+  }
+  .f textarea { min-height: 96px; font-size: 16px; line-height: 24px; }
+  .sizes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .sizes-grid .f input { height: 48px; font-size: 16px; }
+  input[type="file"] { height: 48px; font-size: 13px; width: 100%; }
+
+  /* the drawer is a full-screen sheet, one task at a time */
+  .a-drawer__panel {
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100%; max-width: none;
+    padding: 0; border: 0;
+    display: flex; flex-direction: column;
+    transform: translateY(12px);
+    transition: transform .26s cubic-bezier(.22,.61,.36,1);
+  }
+  .a-drawer.is-open .a-drawer__panel { transform: none; }
+  .a-drawer__veil { transition: opacity .2s ease-out; }
+  .a-drawer__head {
+    position: sticky; top: 0; z-index: 3;
+    margin: 0; padding: 10px 16px; min-height: 56px;
+    background: #fff; border-bottom: 1px solid #e5e7eb;
+  }
+  .a-drawer__head h3 { font-size: 17px; line-height: 24px; }
+  .a-drawer__head .btn-s { width: 44px; height: 44px; padding: 0; font-size: 16px; }
+  #drawerBody { padding: 16px 16px 28px; }
+
+  /* save and cancel stay under the thumb, whatever the form's length */
+  .form-actions, .sheet-actions {
+    position: sticky; bottom: 0; z-index: 3;
+    margin: 18px -16px 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .form-actions .btn, .form-actions .btn-s,
+  .sheet-actions .btn, .sheet-actions .btn-s { flex: 1 1 40%; height: 48px; }
+  .sheet-actions .btn-s--bad { flex: 1 1 100%; margin: 0 !important; }
+
+  /* image manager: camera roll, a role you can hit, a delete you can hit */
+  .thumb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+  .thumb { margin: 0; width: auto; gap: 6px; }
+  .thumb img { width: 100%; height: 148px; }
+  .thumb__role { display: none; }
+  .thumb__roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  /* the old sheet sized every button inside .thumb at 20px and positioned it
+     absolutely, so the role segments have to spell all of it out again */
+  .thumb__roles button {
+    position: static; top: auto; left: auto; right: auto;
+    width: 100%; height: 44px; min-height: 44px; padding: 0 2px;
+    border: 1px solid #e5e7eb; border-radius: 0;
+    background: #fff; color: #000;
+    font-family: var(--f-ar); font-size: 11px; line-height: 1.2;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .thumb__roles button.is-on { background: #000; border-color: #000; color: #fff; }
+  .thumb .thumb__rm {
+    position: absolute; top: 6px; left: 6px;
+    width: 44px; height: 44px;
+    background: #fff; border: 1px solid #e5e7eb; color: #000; font-size: 14px;
+  }
+
+  /* the more list */
+  .m-row { padding: 16px; }
+  .m-row b { font-size: 15px; line-height: 22px; }
+  .m-row small { font-size: 12px; }
+  .m-row { min-height: 60px; }
+}
+
+/* touch devices: no stuck hover states after a tap */
+@media (hover: none) {
+  .btn:hover { background: #000; color: #fff; border-color: #000; }
+  .btn--ghost:hover { background: #fff; color: #000; border-color: #e5e7eb; }
+  .btn-s:hover { border-color: #e5e7eb; }
+  .btn-s--bad:hover { color: #ad0201; border-color: #e5e7eb; }
+  .table tr:hover td { background: #fff; }
+  .side a:hover { background: transparent; }
+  .m-row:hover { background: #fff; }
+  .chart__bar:hover { background: #000; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a-drawer__panel, .a-drawer__veil { transition: none !important; }
+}
