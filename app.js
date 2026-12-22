@@ -760,6 +760,13 @@
       var tight = function () { head.classList.toggle('is-tight', window.scrollY > 24); };
       window.addEventListener('scroll', tight, { passive: true });
       tight();
+      var hero = q('.hero');
+      var solid = function () {
+        var limit = hero ? hero.getBoundingClientRect().height - 90 : 40;
+        head.classList.toggle('is-solid', window.scrollY > limit);
+      };
+      if (hero) window.addEventListener('scroll', solid, { passive: true });
+      if (hero) solid();
       var navKey = { shop: 'shop', product: 'shop', about: 'about', contact: 'contact' }[page];
       if (navKey) qa('[data-nav="' + navKey + '"]').forEach(function (a) { a.classList.add('is-on'); });
     }
