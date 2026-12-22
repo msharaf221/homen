@@ -228,7 +228,7 @@
       '<table class="table"><thead><tr><th></th><th>الاسم</th><th>اللون</th><th>السعر</th><th>المخزون</th><th>القسم</th><th>ظاهر</th><th></th></tr></thead><tbody>',
       products.map(function (p) {
         return '<tr>' +
-          '<td><img src="' + '../' + esc(p.images[0] || '') + '" alt=""></td>' +
+          '<td><img src="' + esc((S.imagesOf(p).flat || '').charAt(0) === 'd' ? S.imagesOf(p).flat : '../' + S.imagesOf(p).flat) + '" alt=""></td>' +
           '<td>' + esc(p.name) + (p.badge ? ' <span class="pill">' + esc(p.badge) + '</span>' : '') + '</td>' +
           '<td>' + esc(p.color) + '</td>' +
           '<td>' + S.money(p.price) + '</td>' +
@@ -277,9 +277,7 @@
       '<div style="margin:16px 0 6px;font-size:12.5px;color:#6f6d68">المخزون لكل مقاس</div>',
       '<div class="sizes-grid">' + sizes + '</div>',
       '<div style="margin:18px 0 8px;font-size:12.5px;color:#6f6d68">الصور</div>',
-      '<div class="thumb-row" id="thumbRow">' + (p.images || []).map(function (im, i) {
-        return '<div class="thumb"><img src="' + esc(im) + '" alt=""><button type="button" data-rm-img="' + i + '">✕</button></div>';
-      }).join('') + '</div>',
+      '<div class="thumb-row" id="thumbRow">' + thumbsHTML(S.imagesOf(p).all) + '</div>',
       '<div class="form-grid" style="margin-top:10px">',
       '  <div class="f"><label>رابط صورة (أو ارفع من تحت)</label><input id="imgUrl" placeholder="p-hoodie-black-arabic.jpg"></div>',
       '  <div class="f"><label>أو ارفع صورة من الجهاز</label><input id="imgFile" type="file" accept="image/*"></div>',
@@ -291,22 +289,48 @@
       '</form>'
     ].join(''));
 
-    var images = (p.images || []).slice();
+    var images = S.imagesOf(p).all.slice();
 
-    function paintThumbs() {
-      $('#thumbRow').innerHTML = images.map(function (im, i) {
-        return '<div class="thumb"><img src="' + esc(im) + '" alt=""><button type="button" data-rm-img="' + i + '">✕</button></div>';
+    function thumbsHTML(list) {
+      return list.map(function (im, i) {
+        var src = im.src;
+        var show = src.indexOf('data:') === 0 ? src : (src.indexOf('../') === 0 ? src : '../' + src);
+        return '<div class="thumb">' +
+          '<img src="' + esc(show) + '" alt="">' +
+          '<select class="thumb__role" data-role-img="' + i + '" aria-label="دور الصورة">' +
+            S.ROLES.map(function (r) {
+              var label = r === 'flat' ? 'أساسية' : (r === 'model' ? 'على موديل' : 'صورة تانية');
+              return '<option value="' + r + '"' + (im.role === r ? ' selected' : '') + '>' + label + '</option>';
+            }).join('') +
+          '</select>' +
+          '<button type="button" data-rm-img="' + i + '">✕</button>' +
+        '</div>';
       }).join('');
     }
+
+    function paintThumbs() { $('#thumbRow').innerHTML = thumbsHTML(images); }
 
     $('#drawerBody').addEventListener('click', function (e) {
       var rm = e.target.closest('[data-rm-img]');
       if (rm) { images.splice(Number(rm.getAttribute('data-rm-img')), 1); paintThumbs(); }
     });
 
+    $('#drawerBody').addEventListener('change', function (e) {
+      var sel = e.target.closest('[data-role-img]');
+      if (!sel) return;
+      var i = Number(sel.getAttribute('data-role-img'));
+      if (!images[i]) return;
+      images[i].role = sel.value;
+      /* one photo per role: an earlier holder of this role steps back to flip */
+      images.forEach(function (im, j) {
+        if (j !== i && im.role === sel.value && sel.value !== 'flip') im.role = 'flip';
+      });
+      paintThumbs();
+    });
+
     $('#imgUrl').addEventListener('change', function () {
       var v = $('#imgUrl').value.trim();
-      if (v) { images.push(v); $('#imgUrl').value = ''; paintThumbs(); }
+      if (v) { images.push({ src: v, role: 'flat' }); $('#imgUrl').value = ''; paintThumbs(); }
     });
 
     $('#imgFile').addEventListener('change', function (e) {
@@ -314,7 +338,7 @@
       if (!f) return;
       if (f.size > 900 * 1024) { toast('الصورة كبيرة — خليها أقل من ٩٠٠ كيلو'); return; }
       var fr = new FileReader();
-      fr.onload = function () { images.push(fr.result); paintThumbs(); toast('اتضافت الصورة'); };
+      fr.onload = function () { images.push({ src: fr.result, role: 'flat' }); paintThumbs(); toast('اتضافت الصورة'); };
       fr.readAsDataURL(f);
     });
 
@@ -334,7 +358,7 @@
         badge: (fd.get('badge') || '').trim().toUpperCase(),
         featured: fd.get('featured') === '1',
         visible: fd.get('visible') === '1',
-        images: images.length ? images : ['p-hoodie-black-plain.jpg'],
+        images: images.length ? images : [{ src: 'p-hoodie-black-plain.jpg', role: 'flat' }],
         sizes: {},
         desc: (fd.get('desc') || '').trim(),
         descAr: (fd.get('descAr') || '').trim()

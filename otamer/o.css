@@ -535,3 +535,15 @@ input, select, textarea { font: inherit; }
   text-transform: uppercase;
 }
 .login__err { color: #ad0201; font-size: 12px; min-height: 0; margin: 0 0 14px; text-align: center; }
+
+/* image manager: one photo per role, chosen in the panel */
+.thumb { position: relative; display: inline-flex; flex-direction: column; gap: 4px; margin: 0 8px 10px 0; }
+.thumb img { width: 84px; height: 104px; object-fit: cover; border: 1px solid #e5e7eb; }
+.thumb__role {
+  width: 84px; height: 26px; border: 1px solid #e5e7eb; border-radius: 0;
+  background: #fff; color: #000; font-size: 11px; padding: 0 4px;
+}
+.thumb button[data-rm-img] {
+  position: absolute; top: 4px; left: 4px; width: 20px; height: 20px;
+  background: #fff; border: 1px solid #e5e7eb; color: #000; font-size: 11px; line-height: 1;
+}
