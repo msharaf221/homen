@@ -1689,8 +1689,13 @@ body[data-page="about"] .hero + .section, body[data-page="contact"] .hero + .sec
 
 .statement--flip { grid-template-columns: .85fr 1.15fr; }
 
+/* the first statement sits straight under the hero: start its text at the top of
+   the row instead of centring it against the tall image, which left ~200px of
+   dead cream at 1440 before "01 — WHO WE ARE". */
+.statement--top { align-items: start; }
+
 .ed-full { position: relative; background: #0b0b0b; }
-.ed-full img { display: block; width: 100%; height: min(80vh, 780px); object-fit: cover; object-position: center 32%; filter: grayscale(1) contrast(1.03); }
+.ed-full img { display: block; width: 100%; height: min(80vh, 780px); object-fit: cover; object-position: center 54%; filter: grayscale(1) contrast(1.03); }
 .ed-full__cap { position: absolute; left: clamp(20px, 3vw, 44px); bottom: 18px; color: rgba(246,245,242,.7); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
 
 .ed-rows { border-top: 1px solid var(--line); margin-top: 18px; }

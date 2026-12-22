@@ -90,7 +90,13 @@
       overview: 'نظرة عامة', orders: 'الأوردرات', products: 'المنتجات',
       customers: 'العملاء', content: 'المحتوى', settings: 'الإعدادات', backup: 'النسخ الاحتياطي'
     };
+    var kicks = {
+      overview: '// 01 — Overview', orders: '// 02 — Orders', products: '// 03 — Products',
+      customers: '// 04 — Customers', content: '// 05 — Content', settings: '// 06 — Settings',
+      backup: '// 07 — Backup'
+    };
     $('#viewTitle').textContent = titles[v];
+    $('#viewKick').textContent = kicks[v];
 
     var st = S.stats();
     $('#storePill').textContent = S.data().settings.storeName + ' — ' + S.data().settings.whatsappDisplay;
