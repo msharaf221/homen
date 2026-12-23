@@ -986,10 +986,18 @@ body.view-flat .card__shot--flat { opacity: 1; }
   .card__desc { display: none; }
 }
 
-/* ---------- flip: hover on pointer devices, tap the 1 / 2 control on touch ---------- */
+/* ---------- flip: hover on a fine pointer, swipe on touch ----------
+   Hover only exists where the device can really hover. While scrolling,
+   and until the pointer moves again after scrolling stops, JS adds
+   .is-scrolling/.hover-flip-suppressed so cards passing under a stationary
+   cursor do not flip one after another. */
 .card__shot--flip { opacity: 0; }
-.card--flip:hover .card__shot--flat { opacity: 0; }
-.card--flip:hover .card__shot--flip { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  body:not(.is-scrolling):not(.hover-flip-suppressed) .card--flip:hover .card__shot--flat { opacity: 0; }
+  body:not(.is-scrolling):not(.hover-flip-suppressed) .card--flip:hover .card__shot--flip { opacity: 1; }
+  body:not(.is-scrolling):not(.hover-flip-suppressed) .card--flip:hover .card__dots i:first-child { background: rgba(0,0,0,.24); }
+  body:not(.is-scrolling):not(.hover-flip-suppressed) .card--flip:hover .card__dots i:last-child { background: #0b0b0b; }
+}
 .card--flip.is-flipped .card__shot--flat { opacity: 0; }
 .card--flip.is-flipped .card__shot--flip { opacity: 1; }
 .card__turn {
