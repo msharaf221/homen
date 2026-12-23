@@ -1132,3 +1132,58 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 .viewswitch { display: inline-flex; align-items: center; gap: 8px; }
 .viewswitch span { white-space: nowrap; }
 .sec-head__side { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* ---------- the model switch: one pill, both labels inside, a sliding thumb ---------- */
+.viewswitch.viewswitch--pill {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--r-line);
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.viewswitch--pill[role="switch"] { gap: 0; }
+.viewswitch--pill .ms__thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: calc(50% - 4px);
+  inset-inline-start: 4px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(11, 11, 11, .18);
+  transition: inset-inline-start .22s cubic-bezier(.2, 0, 0, 1);
+  pointer-events: none;
+}
+.viewswitch--pill[aria-checked="true"] .ms__thumb { inset-inline-start: 50%; }
+.viewswitch--pill .ms__opt {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  font-family: var(--f-mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--r-mute);
+  white-space: nowrap;
+  transition: color .18s;
+}
+.viewswitch--pill[aria-checked="false"] .ms__opt[data-view="flat"],
+.viewswitch--pill[aria-checked="true"] .ms__opt[data-view="model"] { color: var(--r-ink); }
+.viewswitch--pill:hover { border-color: var(--r-ink); }
+.viewswitch--pill:focus-visible { outline: 1px solid var(--r-ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .viewswitch--pill .ms__thumb, .viewswitch--pill .ms__opt { transition: none; }
+}

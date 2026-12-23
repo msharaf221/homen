@@ -298,7 +298,7 @@
 
   function paintModelSwitches() {
     qa('[data-model-switch]').forEach(function (b) {
-      b.setAttribute('aria-pressed', modelOn() ? 'true' : 'false');
+      b.setAttribute('aria-checked', modelOn() ? 'true' : 'false');
       b.setAttribute('aria-label', modelOn() ? 'على موديل' : 'بدون موديل');
     });
     var none = !anyModel();
