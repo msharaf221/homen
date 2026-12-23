@@ -377,5 +377,5 @@
 
 /* from 720 up the two hero buttons sit side by side, even on a narrow screen */
 @media (min-width: 720px) {
-  .split__btns { flex-direction: row; gap: 2px; }
+  .split__btns { flex-direction: row; gap: var(--b-gap); }
 }

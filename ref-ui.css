@@ -1268,3 +1268,87 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 
 /* the note sits in the same gutter as the toolbar at every width */
 .model-note { padding: 0 var(--r-pad); }
+
+/* ============ the button system ============
+   One definition, four roles, four sizes. Height is the hit area, so the focus
+   ring never clips. Roles: primary, secondary, quiet, destructive.
+   Sizes: lg, md, sm, icon. On a photograph the primary flips to paper. */
+:root {
+  --b-ink: #0b0b0b;
+  --b-ink-hover: #262626;
+  --b-paper: #ffffff;
+  --b-line: #e5e7eb;
+  --b-bad: #ad0201;
+  --b-h-lg: 52px; --b-px-lg: 32px; --b-fs-lg: 13px;
+  --b-h-md: 44px; --b-px-md: 24px; --b-fs-md: 12px;
+  --b-h-sm: 36px; --b-px-sm: 16px; --b-fs-sm: 11px;
+  --b-icon: 40px;
+  --b-gap: 8px;
+}
+@media (min-width: 720px) { :root { --b-gap: 12px; } }
+
+.b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--f-body);
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  line-height: 1;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--b-ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .18s ease-out, color .18s ease-out, border-color .18s ease-out, opacity .18s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.b--lg { height: var(--b-h-lg); padding: 0 var(--b-px-lg); font-size: var(--b-fs-lg); }
+.b--md { height: var(--b-h-md); padding: 0 var(--b-px-md); font-size: var(--b-fs-md); }
+.b--sm { height: var(--b-h-sm); padding: 0 var(--b-px-sm); font-size: var(--b-fs-sm); }
+.b--icon { width: var(--b-icon); height: var(--b-icon); padding: 0; }
+@media (max-width: 767px), (pointer: coarse) { .b--icon { width: 44px; height: 44px; } }
+.b--block { width: 100%; }
+
+.b--primary { background: var(--b-ink); color: var(--b-paper); border-color: var(--b-ink); }
+.b--primary:hover { background: var(--b-ink-hover); border-color: var(--b-ink-hover); }
+.b--secondary { background: transparent; color: currentColor; border-color: currentColor; }
+.b--secondary:hover { background: rgba(11, 11, 11, .06); }
+.b--quiet { background: none; border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 0; height: auto; line-height: 1.6; }
+.b--quiet:hover { border-bottom-color: currentColor; }
+.b--destructive { background: transparent; color: var(--b-bad); border-color: currentColor; }
+.b--destructive:hover { background: rgba(173, 2, 1, .07); }
+
+.b:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.b[disabled], .b[aria-disabled="true"], .b:disabled { opacity: .4; pointer-events: none; }
+.b.is-busy { opacity: .7; pointer-events: none; }
+
+/* on a photograph: paper fill and paper outline, never ink on ink */
+.on-photo .b--primary { background: var(--b-paper); color: var(--b-ink); border-color: var(--b-paper); }
+.on-photo .b--primary:hover { background: #f2f1ee; border-color: #f2f1ee; }
+.on-photo .b--secondary { background: transparent; color: #fff; border-color: #fff; }
+.on-photo .b--secondary:hover { background: rgba(255, 255, 255, .14); }
+.on-photo .b:focus-visible { outline-color: currentColor; }
+
+/* two buttons in a group: primary then secondary, 8px on phone, 12px above */
+.bgroup { display: flex; align-items: center; gap: var(--b-gap); flex-wrap: wrap; }
+@media (max-width: 719px) { .bgroup--stack { flex-direction: column; align-items: flex-start; gap: 8px; } }
+
+/* existing controls mapped onto the system */
+.icon-btn { width: var(--b-icon); height: var(--b-icon); }
+@media (max-width: 767px), (pointer: coarse) { .icon-btn { width: 44px; height: 44px; } }
+.card__quick { width: var(--b-icon); height: var(--b-icon); }
+@media (max-width: 767px), (pointer: coarse) { .card__quick { width: 44px; height: 44px; } }
+.sizesheet__x { width: var(--b-icon); height: var(--b-icon); }
+@media (max-width: 767px), (pointer: coarse) { .sizesheet__x { width: 44px; height: 44px; } }
+
+/* ---------- modifiers must carry their base class ----------
+   preview.css and style.css load BEFORE this sheet, and a modifier that only
+   restates one class ties with the base rule here, so the base wins and the
+   modifier is silently ignored. That is what left the home band two columns
+   with a white half at 1440. These two are the ones in use; the rest of the
+   ties in the audit belong to classes nothing references any more. */
+.split.split--single { grid-template-columns: 1fr; }
+.hero.hero--short { min-height: 440px; }

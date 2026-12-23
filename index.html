@@ -14,38 +14,38 @@
 <link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="hero-keffiyeh-900.webp" imagesrcset="hero-keffiyeh-480.webp 480w, hero-keffiyeh-900.webp 900w" imagesizes="100vw" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ref-ui.css">
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="motion.css">
 <link rel="icon" href="favicon.png">
 </head>
 <body data-page="home">
 
-<div class="ticker">
-  <div class="ticker__track" data-content="marquee"><span>MORE THAN BRAND™</span><span>WINTER // 27</span><span>CUT ONCE / NEVER RESTOCKED</span><span>MADE IN EGYPT</span><span class="ar">أكثر من براند</span><span>MORE THAN BRAND™</span><span>WINTER // 27</span><span>CUT ONCE / NEVER RESTOCKED</span><span>MADE IN EGYPT</span><span class="ar">أكثر من براند</span></div>
-</div>
 
-<header class="head">
+<header class="head" id="siteHead">
   <div class="head__in">
-    <nav class="head__nav">
-      <a href="shop.html">Shop</a>
-      <a href="shop.html?cat=sets">Sets</a>
-      <a href="about.html">Story</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-    <button class="burger icon-btn" data-open-menu aria-label="Menu">
-      <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
-    </button>
     <a class="logo" href="index.html" aria-label="HOMEN home">
       <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
     </a>
+    <span class="head__tag mono">Winter // 27</span>
+    <nav class="head__nav">
+      <a href="shop.html" data-nav="shop">Shop</a>
+      <a href="shop.html?cat=sets" data-nav="sets">Sets</a>
+      <a href="about.html" data-nav="about">Story</a>
+      <a href="contact.html" data-nav="contact">Contact</a>
+    </nav>
     <div class="head__actions">
-      <button class="icon-btn" data-open-search aria-label="Search">
+      <button class="icon-btn b b--icon" data-open-search aria-label="Search">
         <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6" stroke="currentColor"/><path d="M12 12l5 5" stroke="currentColor"/></svg>
-        <span class="hide-sm">Search</span>
       </button>
-      <button class="icon-btn" data-open-cart aria-label="Cart">
+      <button class="icon-btn b b--icon" data-open-cart aria-label="Cart">
         <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 5h14l-1.2 10H3.2L2 5z" stroke="currentColor"/><path d="M6 5V3.5a3 3 0 016 0V5" stroke="currentColor"/></svg>
         <span class="cart-count" data-cart-count style="display:none">0</span>
       </button>
     </div>
+    <button class="burger icon-btn" data-open-menu aria-label="Menu">
+      <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
+    </button>
   </div>
 </header>
 
@@ -61,132 +61,53 @@
   <div class="hero__veil"></div>
   <div class="hero__in">
     <div class="hero__kicker mono" data-content="heroKicker">WINTER // 27 — LIVE NOW</div>
-    <h1><span>MORE</span><br><em>THAN</em><br>BRAND</h1>
+    <h1>MORE THAN BRAND</h1>
     <div class="hero__ar" data-content="heroArabic">خرج عن المألوف ولم يعد</div>
     <p class="hero__sub" data-content="heroSub">Streetwear cut in black and white. Made in Egypt, made for you.</p>
-    <div class="hero__cta">
-      <a class="btn" href="shop.html"><span>Shop the drop</span></a>
-      <a class="btn btn--ghost" href="about.html"><span>Our story</span></a>
+    <div class="hero__cta bgroup bgroup--stack on-photo">
+      <a class="b b--lg b--primary" href="shop.html"><span>Shop the drop</span></a>
+      <a class="b b--lg b--secondary" href="about.html"><span>Our story</span></a>
     </div>
   </div>
   <div class="hero__scroll">Scroll ↓</div>
 </section>
 
-<div class="strip">
-  <div class="strip__track">
-    <b>Double zipper</b><b>Wide leg</b><b>Arabic calligraphy</b><b>Made in Egypt</b>
-    <b>Double zipper</b><b>Wide leg</b><b>Arabic calligraphy</b><b>Made in Egypt</b>
-  </div>
-</div>
-
-<section class="section" id="drop">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <div class="sec-head__label mono">The drop</div>
-        <h2 data-content="dropTitle">The winter drop</h2>
-        <div class="sec-head__ar" data-content="dropArabic">مجموعة الشتاء</div>
-      </div>
-      <a class="sec-head__link" href="shop.html">View all pieces</a>
-    </div>
-    <div class="grid-products" id="featuredGrid"></div>
-  </div>
-</section>
-
-<section class="section--tight">
-  <div class="wrap">
-    <div class="code reveal">
-      <div class="code__cell">
-        <div class="code__num">01 / FABRIC</div>
-        <h3>Fabric</h3>
-        <div class="ar">القماش</div>
-        <p>Heavyweight fleece, double zippers, wide legs. Cut oversized, made to outlive the season.</p>
-      </div>
-      <div class="code__cell">
-        <div class="code__num">02 / STREET</div>
-        <h3>Street</h3>
-        <div class="ar">الشارع</div>
-        <p>Made in Egypt, for the streets that raised us. Every drop numbered, every piece cut once.</p>
-      </div>
-      <div class="code__cell">
-        <div class="code__num">03 / WORDS</div>
-        <h3>Words</h3>
-        <div class="ar">الكلام</div>
-        <p>Arabic calligraphy carried without noise. The words do the talking, the cloth keeps quiet.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" style="padding-top:0">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <div class="sec-head__label mono">Lookbook</div>
-        <h2 data-content="lookbookTitle">Off the radar</h2>
-        <div class="sec-head__ar" data-content="lookbookArabic">بعيد عن الأنظار</div>
-      </div>
-      <a class="sec-head__link" href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">@homen.co</a>
-    </div>
-  </div>
-  <div class="look">
-    <div class="look__item reveal"><img src="hero-desert.webp" alt="HOMEN — off the radar"><div class="look__cap"><span class="mono">Off the radar</span><span class="ar">بعيد عن الأنظار</span></div></div>
-    <div class="look__item reveal"><img src="hero-truck.webp" alt="HOMEN on the mission"><div class="look__cap"><span class="mono">On the mission</span><span class="ar">في المهمة</span></div></div>
-    <div class="look__item reveal"><img src="look-window.webp" alt="HOMEN keffiyeh"><div class="look__cap"><span class="mono">Balance</span><span class="ar">توازن</span></div></div>
-    <div class="look__item reveal"><img src="p-hoodie-black-arabic.webp" alt="HOMEN double zipper hoodie"><div class="look__cap"><span class="mono">Double zipper</span><span class="ar">خرج عن المألوف</span></div></div>
-    <div class="look__item reveal"><img src="p-hoodie-grey-mask.webp" alt="HOMEN balaclava hoodie"><div class="look__cap"><span class="mono">Balaclava</span><span class="ar">بعيد عن الأنظار</span></div></div>
-  </div>
-</section>
-
-<section class="section light-block">
-  <div class="wrap">
-    <div class="statement">
-      <div class="statement__text reveal">
-        <div class="mono" style="color:var(--mute);margin-bottom:14px">// The brand</div>
-        <h2 data-content="aboutTitle">A brand with a mission</h2>
-        <div class="ar" data-content="aboutArabic">الحياة لمن يجرؤ</div>
-        <p data-content="aboutBody">HOMEN began as a community before it was a label — "مُجتمعنا" first, clothes second. Every drop is small, numbered and cut once. When a piece is gone, it does not come back.</p>
-        <p>Heavy cloth, one Arabic line on the chest, and nothing else competing for attention. That is the whole idea, and it does not change with the season.</p>
-        <a class="btn btn--dark" href="about.html" style="margin-top:10px"><span>Read our story</span></a>
-      </div>
-      <div class="statement__media reveal">
-        <img src="look-window.webp" alt="HOMEN">
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <div class="sec-head__label mono">The shop</div>
-        <h2>All pieces</h2>
-        <div class="sec-head__ar">كل القطع</div>
-      </div>
-      <a class="sec-head__link" href="shop.html">Shop all</a>
-    </div>
-    <div class="grid-products" id="allGrid"></div>
-  </div>
-</section>
-
-<section class="cta-wa">
-  <div class="wrap">
-    <div class="mono" style="color:var(--mute-dark);margin-bottom:18px">// Direct line</div>
-    <h2 data-content="contactTitle">Order on WhatsApp</h2>
-    <div class="ar" data-content="contactArabic">اطلب على واتساب</div>
-    <a class="btn" data-setting="whatsapp" href="https://wa.me/201064924939" target="_blank" rel="noopener"><span>Open WhatsApp</span></a>
-    <div class="cta-wa__num">+20 106 492 4939</div>
-  </div>
+<section class="split split--single">
+  <a class="split__panel" href="shop.html?cat=hoodies">
+    <img src="hero-desert.webp" alt="" loading="lazy">
+    <span class="split__veil"></span>
+    <span class="split__body">
+      <span class="split__kick mono">Cut once, never restocked</span>
+      <span class="split__title">Hoodies</span>
+      <span class="split__btns bgroup bgroup--stack on-photo"><span class="b b--lg b--primary">Shop hoodies</span><span class="b b--lg b--secondary">Double zipper</span></span>
+    </span>
+  </a>
+  <a class="split__panel" href="shop.html?cat=sets">
+    <img src="look-window.webp" alt="" loading="lazy">
+    <span class="split__veil"></span>
+    <span class="split__body">
+      <span class="split__kick mono">Winter // 27</span>
+      <span class="split__title">Sets</span>
+      <span class="split__btns bgroup bgroup--stack on-photo"><span class="b b--lg b--primary">Shop sets</span><span class="b b--lg b--secondary">Wide leg</span></span>
+    </span>
+  </a>
 </section>
 
 <footer class="foot">
   <div class="wrap">
-    <div class="foot__grid">
-      <div>
-        <div class="foot__brand"><picture><source type="image/webp" srcset="emblem-380.webp"><img class="foot__emblem" src="emblem-380.png" alt="HOMEN" width="140" height="48"></picture></div>
-        <p style="color:var(--mute);font-size:13px;max-width:28ch" data-content="footerNote">More than brand™ — Cairo, Egypt</p>
+    <section class="foot__join">
+      <div class="foot__join-txt">
+        <div class="mono foot__join-kicker">// The list</div>
+        <h3>Hear about the next drop first</h3>
+        <p>Numbered pieces, cut once, never restocked. When a drop is gone it does not come back.</p>
       </div>
+      <div class="foot__join-act">
+        <a class="b b--md b--primary" data-setting="whatsapp" href="https://wa.me/201064924939" target="_blank" rel="noopener"><span>Get it on WhatsApp</span></a>
+        <a class="b b--md b--secondary" href="https://www.instagram.com/homen.co" target="_blank" rel="noopener"><span>@homen.co</span></a>
+      </div>
+    </section>
+
+    <div class="foot__grid">
       <div>
         <h4>Shop</h4>
         <ul>
@@ -196,28 +117,38 @@
         </ul>
       </div>
       <div>
-        <h4>Brand</h4>
-        <ul>
-          <li><a href="about.html">Story</a></li>
-          <li><a href="contact.html">Contact</a></li>
-          <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
-        </ul>
-      </div>
-      <div>
         <h4>Help</h4>
         <ul>
           <li><a href="contact.html">Shipping &amp; returns</a></li>
           <li><a href="contact.html">Size guide</a></li>
+          <li><a href="contact.html">Track an order</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Brand</h4>
+        <ul>
+          <li><a href="about.html">Story</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Direct</h4>
+        <ul class="foot__direct">
+          <li><a data-setting="whatsappDisplay" href="https://wa.me/201064924939" target="_blank" rel="noopener">01064924939</a></li>
+          <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
+          <li><span class="ar">القاهرة، مصر</span></li>
         </ul>
       </div>
     </div>
+
     <div class="foot__bottom mono">
       <span>© <span data-year>2026</span> HOMEN — More than brand™</span>
-      <span>Made in Egypt</span>
+      <span class="foot__made">Made in Egypt</span>
     </div>
   </div>
 </footer>
 
+<script src="supabase/config.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
 </body>
