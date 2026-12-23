@@ -296,7 +296,7 @@
         rows.map(function (r) {
           return '<div class="drow">' +
             '<div class="drow__text">' + (r.n ? '<b>' + r.n + '</b> ' : '') + r.text + '</div>' +
-            '<a class="btn-s" href="' + r.href + '"' + (r.act ? ' data-open-hidden="1"' : '') + '>' + r.cta + '</a>' +
+            '<a class="b b--sm b--secondary" href="' + r.href + '"' + (r.act ? ' data-open-hidden="1"' : '') + '>' + r.cta + '</a>' +
             '</div>';
         }).join('') + '</div>' : '',
       '<div class="panel"><div class="panel__head"><h3>أوردرات آخر ١٤ يوم</h3><span class="mono">عدد</span></div>',
@@ -305,12 +305,12 @@
         : '<div class="chart chart--flat">' + counts.map(function (d) {
             return '<div class="chart__bar" style="height:' + Math.max(Math.round((d.n / max) * 100), 2) + '%" title="' + d.day + ' — ' + d.n + '"><span>' + d.day.slice(8) + '</span></div>';
           }).join('') + '</div><div style="height:22px"></div></div>',
-      '<div class="panel"><div class="panel__head"><h3>آخر الأوردرات</h3><a class="btn-s" href="#orders">كل الأوردرات</a></div>',
+      '<div class="panel"><div class="panel__head"><h3>آخر الأوردرات</h3><a class="b b--sm b--secondary" href="#orders">كل الأوردرات</a></div>',
       recent.length ? '<table class="table"><thead><tr><th>رقم</th><th>العميل</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>' +
         recent.map(function (o) {
           var s = STATUS[o.status] || STATUS.new;
           return '<tr><td class="c-title mono">' + esc(o.no) + '</td><td data-label="العميل">' + esc(o.customer.name) + '</td><td data-label="الإجمالي">' + S.money(o.total) + '</td><td data-label="الحالة"><span class="pill ' + s.cls + '">' + s.label + '</span></td><td data-label="التاريخ" class="c-extra">' + dateAr(o.createdAt) + '</td></tr>';
-        }).join('') + '</tbody></table>' : '<div class="empty"><b>مفيش أوردرات لسه</b><span>أي أوردر من الموقع هيظهر هنا.</span><a class="btn" href="#products">المنتجات</a></div>',
+        }).join('') + '</tbody></table>' : '<div class="empty"><b>مفيش أوردرات لسه</b><span>أي أوردر من الموقع هيظهر هنا.</span><a class="b b--md b--primary" href="#products">المنتجات</a></div>',
       '</div>'
     ].join('');
 
@@ -325,7 +325,7 @@
 
     $('#view').innerHTML = [
       '<div class="panel"><div class="panel__head"><h3>الأوردرات (' + orders.length + ')</h3>',
-      '<select class="btn-s" id="orderFilter" style="height:34px">',
+      '<select class="b b--sm b--secondary" id="orderFilter" style="height:34px">',
       '<option value="all">كل الحالات</option>',
       Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (filter === k ? ' selected' : '') + '>' + STATUS[k].label + '</option>'; }).join(''),
       '</select></div>',
@@ -341,7 +341,7 @@
             '<td data-label="الإجمالي">' + S.money(o.total) + '</td>' +
             '<td data-label="الدفع" class="c-extra">' + (PAY[o.payment] || o.payment) + '</td>' +
             '<td data-label="الحالة"><span class="pill ' + s.cls + '">' + s.label + '</span></td>' +
-            '<td class="table__actions c-actions"><button class="btn-s" data-order="' + esc(o.id) + '">تفاصيل</button></td>' +
+            '<td class="table__actions c-actions"><button class="b b--sm b--secondary" data-order="' + esc(o.id) + '">تفاصيل</button></td>' +
             '</tr>';
         }).join('') + '</tbody></table>' : '<div class="empty">مفيش أوردرات. أي أوردر من الموقع هيظهر هنا على نفس المتصفح.</div>',
       '</div>'
@@ -380,13 +380,13 @@
       '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">تغيير الحالة</h3>',
       '<div style="display:flex;gap:8px;flex-wrap:wrap">',
       Object.keys(STATUS).map(function (k) {
-        return '<button class="btn-s' + (o.status === k ? '' : ' btn-s--ghost') + '" data-set-status="' + k + '" data-id="' + esc(o.id) + '"' + (o.status === k ? ' style="border-color:#0b0b0b"' : '') + '>' + STATUS[k].label + '</button>';
+        return '<button class="b b--sm' + (o.status === k ? ' b--primary' : ' b--secondary') + '" data-set-status="' + k + '" data-id="' + esc(o.id) + '"' + (o.status === k ? ' style="border-color:#0b0b0b"' : '') + '>' + STATUS[k].label + '</button>';
       }).join(''),
       '</div></div>',
       '<div class="sheet-actions">',
-      '<a class="btn" href="' + wa + '" target="_blank" rel="noopener">واتساب العميل</a>',
-      '<a class="btn btn--ghost" href="tel:' + esc(o.customer.phone) + '">اتصال</a>',
-      '<button class="btn-s btn-s--bad" data-del-order="' + esc(o.id) + '" style="margin-right:auto">حذف الأوردر</button>',
+      '<a class="b b--md b--primary" href="' + wa + '" target="_blank" rel="noopener">واتساب العميل</a>',
+      '<a class="b b--md b--secondary" href="tel:' + esc(o.customer.phone) + '">اتصال</a>',
+      '<button class="b b--sm b--destructive" data-del-order="' + esc(o.id) + '" style="margin-right:auto">حذف الأوردر</button>',
       '</div>'
     ].join(''));
   }
@@ -512,8 +512,8 @@
 
     if (!rows.length) {
       host.innerHTML = '<div class="phead">' + headHTML() + '</div>' + (total
-        ? '<div class="empty"><b>مفيش منتجات في الفلتر ده</b><span>الفلاتر اللي فوق مش لاقية حاجة.</span><button class="btn" id="clearFilters" type="button">امسح الفلتر</button></div>'
-        : '<div class="empty"><b>مفيش منتجات لسه</b><span>أول منتج هو اللي هيظهر في الموقع.</span><button class="btn" id="newProduct2" type="button">+ ضيف أول منتج</button></div>');
+        ? '<div class="empty"><b>مفيش منتجات في الفلتر ده</b><span>الفلاتر اللي فوق مش لاقية حاجة.</span><button class="b b--md b--primary" id="clearFilters" type="button">امسح الفلتر</button></div>'
+        : '<div class="empty"><b>مفيش منتجات لسه</b><span>أول منتج هو اللي هيظهر في الموقع.</span><button class="b b--md b--primary" id="newProduct2" type="button">+ ضيف أول منتج</button></div>');
       var cf2 = $('#clearFilters');
       if (cf2) cf2.addEventListener('click', function () {
         P.q = ''; P.cat = 'all'; P.vis = 'all'; P.low = false;
@@ -556,8 +556,8 @@
       sizes.map(function (s) {
         return '<label class="pedit__f"><span>' + s + '</span><input type="number" min="0" step="1" inputmode="numeric" data-size="' + s + '" value="' + ((p.sizes && p.sizes[s]) || 0) + '"></label>';
       }).join('') +
-      '<div class="pedit__act"><button class="btn-s" type="button" data-size-save="' + esc(p.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'بيتحفظ…' : 'حفظ') + '</button>' +
-      '<button class="btn-s btn--ghost" type="button" data-size-cancel="1">إلغاء</button></div></div>' : '';
+      '<div class="pedit__act"><button class="b b--sm b--secondary" type="button" data-size-save="' + esc(p.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'بيتحفظ…' : 'حفظ') + '</button>' +
+      '<button class="b b--sm b--quiet" type="button" data-size-cancel="1">إلغاء</button></div></div>' : '';
 
     return '<div class="prow' + (open ? ' is-open' : '') + '" data-prow="' + esc(p.id) + '">' +
       '<span class="pcell pcell--check"><input type="checkbox" data-sel="' + esc(p.id) + '"' + (P.sel[p.id] ? ' checked' : '') + ' aria-label="اختار ' + esc(p.name) + '"></span>' +
@@ -567,7 +567,7 @@
       '<span class="pcell pcell--price">' + S.money(p.price) + '</span>' +
       '<span class="pcell pcell--stock"><button class="pstock" type="button" data-stock-open="' + esc(p.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (busy ? '…' : stock) + '</button></span>' +
       '<span class="pcell pcell--vis"><button class="pvis" type="button" data-vis="' + esc(p.id) + '" aria-pressed="' + (p.visible === false ? 'false' : 'true') + '">' + (p.visible === false ? 'مخفي' : 'ظاهر') + '</button></span>' +
-      '<span class="pcell pcell--act"><button class="btn-s" type="button" data-edit="' + esc(p.id) + '">تعديل</button><button class="btn-s btn-s--bad" type="button" data-del-one="' + esc(p.id) + '">حذف</button></span>' +
+      '<span class="pcell pcell--act"><button class="b b--sm b--secondary" type="button" data-edit="' + esc(p.id) + '">تعديل</button><button class="b b--sm b--destructive" type="button" data-del-one="' + esc(p.id) + '">حذف</button></span>' +
       (err ? '<span class="perr">' + esc(err) + '</span>' : '') +
       editor +
       '</div>';
@@ -615,19 +615,19 @@
     $('#view').innerHTML = [
       '<div class="panel">',
       '  <div class="panel__head"><h3>المنتجات <span class="mono" id="pcount"></span></h3>',
-      '    <button class="btn" id="newProduct">+ منتج جديد</button></div>',
+      '    <button class="b b--md b--primary" id="newProduct">+ منتج جديد</button></div>',
       '  <div class="ptools">',
       '    <input id="pq" type="search" placeholder="دوّر بالاسم أو اللون" aria-label="بحث في المنتجات">',
       '    <select id="pcat" aria-label="القسم"><option value="all">كل الأقسام</option><option value="hoodies">هوديز</option><option value="sets">سِتس</option><option value="tees">تيشيرتات</option><option value="pants">بناطيل</option></select>',
       '    <select id="pvis" aria-label="الظهور"><option value="all">الكل</option><option value="visible">ظاهر</option><option value="hidden">مخفي</option></select>',
       '    <select id="psort" class="ptools__sort" aria-label="ترتيب"><option value="name">الاسم</option><option value="price">السعر</option><option value="stock">المخزون</option><option value="colour">اللون</option></select>',
-      '    <button class="btn-s" id="plow" type="button" aria-pressed="false">مخزون ٥ أو أقل</button>',
+      '    <button class="b b--sm b--secondary" id="plow" type="button" aria-pressed="false">مخزون ٥ أو أقل</button>',
       '  </div>',
       '  <div class="pbulk" id="pbulk" hidden>',
       '    <span class="pbulk__n"><b id="pbulkn">0</b> محدد</span>',
       '    <span class="pbulk__msg" id="pbulkmsg" hidden></span>',
-      '    <span class="pbulk__acts" id="pbulkacts"><button class="btn-s" type="button" id="bulkHide">إخفاء</button><button class="btn-s btn-s--bad" type="button" id="bulkDel">حذف</button><button class="btn-s btn--ghost" type="button" id="bulkClear">إلغاء التحديد</button></span>',
-      '    <span class="pbulk__acts" id="pbulkconfirm" hidden><button class="btn-s" type="button" id="bulkYes">أيوه، كمّل</button><button class="btn-s btn--ghost" type="button" id="bulkNo">لأ</button></span>',
+      '    <span class="pbulk__acts" id="pbulkacts"><button class="b b--sm b--secondary" type="button" id="bulkHide">إخفاء</button><button class="b b--sm b--destructive" type="button" id="bulkDel">حذف</button><button class="b b--sm b--quiet" type="button" id="bulkClear">إلغاء التحديد</button></span>',
+      '    <span class="pbulk__acts" id="pbulkconfirm" hidden><button class="b b--sm b--secondary" type="button" id="bulkYes">أيوه، كمّل</button><button class="b b--sm b--quiet" type="button" id="bulkNo">لأ</button></span>',
       '    <span class="perr" id="pbulkerr" hidden></span>',
       '  </div>',
       '  <div class="ptable" id="plist"></div>',
@@ -678,7 +678,7 @@
         var p = S.product(id);
         openDrawer('حذف ' + (p ? p.name : 'منتج'), [
           '<p style="font-size:13px;line-height:1.9;margin:0 0 14px">هيتحذف المنتج وصوره. مش هينفع ترجع.</p>',
-          '<div class="form-actions"><button class="btn btn--danger" id="delYes" type="button">أيوه، احذف</button><button class="btn btn--ghost" type="button" data-close-drawer>لأ</button></div>'
+          '<div class="form-actions"><button class="b b--md b--destructive" id="delYes" type="button">أيوه، احذف</button><button class="b b--md b--secondary" type="button" data-close-drawer>لأ</button></div>'
         ].join(''));
         $('#delYes').addEventListener('click', function () {
           var b = $('#delYes'); b.disabled = true; b.textContent = 'بيتحذف…';
@@ -751,7 +751,7 @@
     $('#view').innerHTML = [
       '<div class="panel">',
       '  <div class="panel__head"><h3>المخزون <span class="mono">' + units + ' قطعة</span></h3>',
-      '    <button class="btn-s" id="stockLow" type="button" aria-pressed="false">قرب يخلص بس</button></div>',
+      '    <button class="b b--sm b--secondary" id="stockLow" type="button" aria-pressed="false">قرب يخلص بس</button></div>',
       '  <div class="ptable ptable--stock" id="slist">',
       list.length ? '<div class="phead"><span class="pcell pcell--thumb"></span><span class="pcell pcell--name">المنتج</span>' +
         S.SIZES.map(function (s) { return '<span class="pcell pcell--size">' + s + '</span>'; }).join('') +
@@ -764,10 +764,10 @@
               return '<span class="pcell pcell--size"><input type="number" min="0" step="1" inputmode="numeric" data-srow-size="' + s + '" value="' + ((p.sizes && p.sizes[s]) || 0) + '" aria-label="' + esc(p.name + ' ' + s) + '"></span>';
             }).join('') +
             '<span class="pcell pcell--total">' + S.stockOf(p) + '</span>' +
-            '<span class="pcell pcell--act"><button class="btn-s" type="button" data-srow-save="' + esc(p.id) + '" disabled>حفظ</button></span>' +
+            '<span class="pcell pcell--act"><button class="b b--sm b--secondary" type="button" data-srow-save="' + esc(p.id) + '" disabled>حفظ</button></span>' +
             '</div>';
         }).join('')
-        : '<div class="empty"><b>' + (ST.low ? 'مفيش حاجة قرب تخلص' : 'مفيش منتجات لسه') + '</b><span>' + (ST.low ? 'كل المقاسات فوق ٥.' : 'أضف منتج الأول.') + '</span><a class="btn" href="#products">المنتجات</a></div>',
+        : '<div class="empty"><b>' + (ST.low ? 'مفيش حاجة قرب تخلص' : 'مفيش منتجات لسه') + '</b><span>' + (ST.low ? 'كل المقاسات فوق ٥.' : 'أضف منتج الأول.') + '</span><a class="b b--md b--primary" href="#products">المنتجات</a></div>',
       '  </div>',
       '</div>'
     ].join('');
@@ -854,9 +854,9 @@
       '  <div class="f"><label>أو ارفع صورة من الجهاز</label><input id="imgFile" type="file" accept="image/*"></div>',
       '</div>',
       '<div class="form-actions">',
-      '  <button class="btn" type="submit">حفظ المنتج</button>',
-      '  <button class="btn btn--ghost" type="button" data-close-drawer>إلغاء</button>',
-      id ? '  <button class="btn-s btn-s--bad" type="button" id="delFromForm" style="margin-inline-start:auto">حذف المنتج</button>' : '',
+      '  <button class="b b--md b--primary" type="submit">حفظ المنتج</button>',
+      '  <button class="b b--md b--secondary" type="button" data-close-drawer>إلغاء</button>',
+      id ? '  <button class="b b--sm b--destructive" type="button" id="delFromForm" style="margin-inline-start:auto">حذف المنتج</button>' : '',
       '</div>',
       '</form>'
     ].join(''));
@@ -1023,8 +1023,8 @@
       '</tbody></table></div>',
       same ? '<p style="font-size:12px;color:#757575;line-height:1.8;margin:10px 0 0">' + same + ' حقول زي ما هي — مفيش اختلاف فيها.</p>' : '',
       '<div class="form-actions">',
-      '  <button class="btn" id="keepMine" type="button">احفظ نسختي</button>',
-      '  <button class="btn btn--ghost" id="takeTheirs" type="button">خد نسختهم</button>',
+      '  <button class="b b--md b--primary" id="keepMine" type="button">احفظ نسختي</button>',
+      '  <button class="b b--md b--secondary" id="takeTheirs" type="button">خد نسختهم</button>',
       '</div>'
     ].join(''));
 
@@ -1059,7 +1059,7 @@
       cs.length ? '<table class="table"><thead><tr><th>الاسم</th><th>الموبايل</th><th>أوردرات</th><th>إجمالي</th><th>آخر أوردر</th><th></th></tr></thead><tbody>' +
         cs.map(function (c) {
           return '<tr><td class="c-title">' + esc(c.name) + '</td><td data-label="الموبايل" class="mono">' + esc(c.phone) + '</td><td data-label="أوردرات">' + c.orders + '</td><td data-label="إجمالي">' + S.money(c.spent) + '</td><td data-label="آخر أوردر" class="c-extra">' + dateAr(c.last) + '</td>' +
-            '<td class="c-actions"><a class="btn-s" href="https://wa.me/2' + esc(c.phone.replace(/^0/, '')) + '" target="_blank" rel="noopener">واتساب</a></td></tr>';
+            '<td class="c-actions"><a class="b b--sm b--secondary" href="https://wa.me/2' + esc(c.phone.replace(/^0/, '')) + '" target="_blank" rel="noopener">واتساب</a></td></tr>';
         }).join('') + '</tbody></table>' : '<div class="empty">مفيش عملاء لسه — أول أوردر هيظهر هنا.</div>',
       '</div>'
     ].join('');
@@ -1083,7 +1083,7 @@
       ['footerNote', 'سطر الفوتر']
     ];
     $('#view').innerHTML = [
-      '<div class="panel"><div class="panel__head"><h3>نصوص الموقع</h3><button class="btn" id="saveContent">حفظ</button></div>',
+      '<div class="panel"><div class="panel__head"><h3>نصوص الموقع</h3><button class="b b--md b--primary" id="saveContent">حفظ</button></div>',
       '<form id="contentForm" class="form-grid">',
       fields.map(function (f) {
         return '<div class="f"><label>' + f[1] + '</label><input name="' + f[0] + '" value="' + esc(c[f[0]] || '') + '"></div>';
@@ -1107,7 +1107,7 @@
   function viewSettings() {
     var s = S.data().settings;
     $('#view').innerHTML = [
-      '<div class="panel"><div class="panel__head"><h3>بيانات المحل</h3><button class="btn" id="saveSettings">حفظ</button></div>',
+      '<div class="panel"><div class="panel__head"><h3>بيانات المحل</h3><button class="b b--md b--primary" id="saveSettings">حفظ</button></div>',
       '<form id="settingsForm" class="form-grid">',
       '  <div class="f"><label>اسم المتجر</label><input name="storeName" value="' + esc(s.storeName) + '"></div>',
       '  <div class="f"><label>رقم الواتساب (دولي)</label><input name="whatsapp" value="' + esc(s.whatsapp) + '" placeholder="+2010..."></div>',
@@ -1120,11 +1120,11 @@
       '<form id="passForm" class="form-grid">',
       '  <div class="f"><label>كلمة السر الحالية</label><input name="old" type="password" required></div>',
       '  <div class="f"><label>كلمة السر الجديدة</label><input name="new" type="password" required minlength="6"></div>',
-      '  <div class="f f--full"><button class="btn" type="submit">تغيير كلمة السر</button></div>',
+      '  <div class="f f--full"><button class="b b--md b--primary" type="submit">تغيير كلمة السر</button></div>',
       '</form></div>',
       '<div class="panel"><div class="panel__head"><h3>منطقة خطر</h3></div>',
       '<p style="font-size:13px;color:#6f6d68;margin-top:0">إرجاع المتجر لحالته الأولى: المنتجات والأوردرات والعملاء هيتمسحوا ويرجعوا بيانات البداية.</p>',
-      '<button class="btn-s btn-s--bad" id="resetStore">مسح كل البيانات وإرجاع البداية</button></div>'
+      '<button class="b b--sm b--destructive" id="resetStore">مسح كل البيانات وإرجاع البداية</button></div>'
     ].join('');
 
     $('#saveSettings').addEventListener('click', function () {
@@ -1166,7 +1166,7 @@
     var d = S.data();
     $('#view').innerHTML = [
       '<div class="note">بيانات المتجر محفوظة <b>على المتصفح ده بس</b> (الموقع ثابت على GitHub Pages ومفيش سيرفر). يعني: أي جهاز أو متصفح تاني هيشوف بياناته لوحده. اعمل نسخة احتياطية بانتظام، وافتح اللوحة من نفس المتصفح اللي بتدير بيه.</div>',
-      '<div class="panel"><div class="panel__head"><h3>نسخة احتياطية</h3><button class="btn" id="exportBtn">تنزيل نسخة (JSON)</button></div>',
+      '<div class="panel"><div class="panel__head"><h3>نسخة احتياطية</h3><button class="b b--md b--primary" id="exportBtn">تنزيل نسخة (JSON)</button></div>',
       '<div style="font-size:13px;color:#6f6d68">النسخة فيها: ' + d.products.length + ' منتج، ' + d.orders.length + ' أوردر، ' + d.customers.length + ' عميل، وكل الإعدادات والنصوص.</div></div>',
       '<div class="panel"><div class="panel__head"><h3>استرجاع نسخة</h3></div>',
       '<input type="file" id="importFile" accept="application/json">',

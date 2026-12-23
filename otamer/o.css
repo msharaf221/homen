@@ -1092,3 +1092,41 @@ body { background: #ffffff; color: #000000; font-size: 12px; line-height: 16px; 
   .prow--stock { grid-template-columns: 44px minmax(0, 1fr) repeat(5, 44px); }
 }
 .chart-empty { padding: 22px 0 8px; font-size: 12.5px; color: var(--a-mute); }
+
+/* ============ the same button system, in the panel's own type ============ */
+:root {
+  --b-ink: #0b0b0b;
+  --b-ink-hover: #262626;
+  --b-paper: #ffffff;
+  --b-bad: #ad0201;
+  --b-h-lg: 52px; --b-px-lg: 32px; --b-fs-lg: 13px;
+  --b-h-md: 44px; --b-px-md: 24px; --b-fs-md: 12px;
+  --b-h-sm: 36px; --b-px-sm: 16px; --b-fs-sm: 11px;
+  --b-icon: 40px;
+  --b-gap: 8px;
+}
+.b {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--f-ar); font-weight: 500; line-height: 1;
+  border: 1px solid transparent; background: none; color: var(--b-ink);
+  text-decoration: none; cursor: pointer;
+  transition: background-color .18s ease-out, color .18s ease-out, border-color .18s ease-out, opacity .18s ease-out;
+}
+.b--lg { height: var(--b-h-lg); padding: 0 var(--b-px-lg); font-size: var(--b-fs-lg); }
+.b--md { height: var(--b-h-md); padding: 0 var(--b-px-md); font-size: var(--b-fs-md); }
+.b--sm { height: var(--b-h-sm); padding: 0 var(--b-px-sm); font-size: var(--b-fs-sm); }
+.b--icon { width: var(--b-icon); height: var(--b-icon); padding: 0; }
+@media (max-width: 767px), (pointer: coarse) { .b--icon { width: 44px; height: 44px; } }
+.b--block { width: 100%; }
+.b--primary { background: var(--b-ink); color: var(--b-paper); border-color: var(--b-ink); }
+.b--primary:hover { background: var(--b-ink-hover); border-color: var(--b-ink-hover); }
+.b--secondary { background: transparent; color: currentColor; border-color: currentColor; }
+.b--secondary:hover { background: rgba(11, 11, 11, .06); }
+.b--secondary.is-on { background: var(--b-ink); color: var(--b-paper); border-color: var(--b-ink); }
+.b--quiet { background: none; border: 0; border-bottom: 1px solid transparent; padding: 0; height: auto; line-height: 1.6; }
+.b--quiet:hover { border-bottom-color: currentColor; }
+.b--destructive { background: transparent; color: var(--b-bad); border-color: currentColor; }
+.b--destructive:hover { background: rgba(173, 2, 1, .07); }
+.b:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.b[disabled], .b[aria-disabled="true"], .b:disabled { opacity: .4; pointer-events: none; }
+.b.is-busy { opacity: .7; pointer-events: none; }

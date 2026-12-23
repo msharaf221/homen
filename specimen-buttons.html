@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>HOMEN &mdash; button specimen</title>
+<link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="ref-ui.css">
+<link rel="stylesheet" href="phone.css">
+<style>
+  .sp { padding: 32px var(--r-pad) 80px; max-width: 1100px; }
+  .sp h1 { font-family: var(--f-body); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; font-weight: 500; margin: 0 0 6px; }
+  .sp p.lead { font-size: 12px; color: var(--r-mute); margin: 0 0 28px; max-width: 62ch; line-height: 1.7; }
+  .sp h2 { font-family: var(--f-body); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 500;
+           margin: 34px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--r-line); }
+  .sp__row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 10px 0; }
+  .sp__note { font-size: 11px; color: var(--r-mute); line-height: 1.6; max-width: 46ch; }
+  .sp__code { font-family: ui-monospace, monospace; font-size: 10px; color: var(--r-mute); letter-spacing: .04em; }
+  .sp__photo { background: #2d2d2d; padding: 24px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .sp__photo .sp__note { color: #cfcfcf; }
+  .sp__label { font-family: ui-monospace, monospace; font-size: 10px; letter-spacing: .06em; color: var(--r-mute); min-width: 44px; }
+</style>
+</head>
+<body data-page="specimen">
+<main class="sp">
+  <h1>Button system</h1>
+  <p class="lead">Four roles, four sizes, one definition. Height is the hit area, so the focus ring never clips. Primary is the one decision in a group; secondary sits beside it; quiet is a link that behaves like a button; destructive exists only in the panel. On a photograph the primary flips to paper fill and the secondary to a paper outline.</p>
+
+  <h2>Primary &mdash; solid ink, paper text. One per view or decision group.</h2>
+  <div class="sp__row"><span class="sp__label">lg</span>
+    <a class="b b--lg b--primary" href="#">Shop the drop</a>
+    <span class="sp__note">52 high, 32 inline, 13px. <span class="sp__code">.b .b--lg .b--primary</span><br>Used: hero pair, the split panels, a checkout's single action.</span></div>
+  <div class="sp__row"><span class="sp__label">md</span>
+    <a class="b b--md b--primary" href="#">Get it on WhatsApp</a>
+    <span class="sp__note">44 high, 24 inline, 12px. <span class="sp__code">.b .b--md .b--primary</span><br>Used: the WhatsApp pair on every page, the contact page, the cart drawer's checkout, the order confirmation.</span></div>
+  <div class="sp__row"><span class="sp__label">sm</span>
+    <a class="b b--sm b--primary" href="#">Apply</a>
+    <span class="sp__note">36 high, 16 inline, 11px. <span class="sp__code">.b .b--sm .b--primary</span><br>Used: the panel's in-row actions and its filters.</span></div>
+
+  <h2>Secondary &mdash; transparent, 1px current-colour border. Never more than one beside a primary.</h2>
+  <div class="sp__row"><span class="sp__label">lg</span>
+    <a class="b b--lg b--secondary" href="#">Our story</a>
+    <span class="sp__note">Same height and padding as the primary beside it. <span class="sp__code">.b .b--lg .b--secondary</span></span></div>
+  <div class="sp__row"><span class="sp__label">md</span>
+    <a class="b b--md b--secondary" href="#">@homen.co</a>
+    <span class="sp__note">Used: beside the WhatsApp button, the shop's sort trigger, the panel's row actions.</span></div>
+  <div class="sp__row"><span class="sp__label">sm</span>
+    <a class="b b--sm b--secondary" href="#">Update</a>
+    <span class="sp__note">Used: inline row actions &mdash; apply, remove, update quantity.</span></div>
+
+  <h2>Quiet &mdash; text only, a 1px bottom border on hover. Links that behave like buttons.</h2>
+  <div class="sp__row"><span class="sp__label">md</span>
+    <a class="b b--quiet" href="#">Shop all</a>
+    <a class="b b--quiet" href="#">Track an order</a>
+    <a class="b b--quiet" href="#">Continue shopping</a>
+    <span class="sp__note"><span class="sp__code">.b .b--quiet</span><br>Used: "Shop all" in a section head, "Track an order" in the footer, "Continue shopping" after an order.</span></div>
+
+  <h2>Destructive &mdash; the panel only, never beside a primary, always with a confirm step.</h2>
+  <div class="sp__row"><span class="sp__label">sm</span>
+    <a class="b b--sm b--destructive" href="#">حذف</a>
+    <span class="sp__note"><span class="sp__code">.b .b--sm .b--destructive</span><br>Used: a product row's delete and the bulk delete, both behind a confirmation that names the count.</span></div>
+
+  <h2>On a photograph &mdash; paper fill primary, paper outline secondary, never ink on ink.</h2>
+  <div class="sp__photo on-photo">
+    <a class="b b--lg b--primary" href="#">Shop hoodies</a>
+    <a class="b b--lg b--secondary" href="#">Double zipper</a>
+    <span class="sp__note">Used: the top hero and the Hoodies and Sets panels, inside <span class="sp__code">.on-photo</span>.</span>
+  </div>
+
+  <h2>Icon &mdash; 40 on a pointer, 44 on touch, always with a word in aria-label.</h2>
+  <div class="sp__row">
+    <button class="b b--icon b--secondary" aria-label="Search">⌕</button>
+    <button class="b b--icon b--secondary" aria-label="Cart">▢</button>
+    <button class="b b--icon b--secondary" aria-label="Menu">≡</button>
+    <button class="b b--icon b--secondary" aria-label="Close">✕</button>
+    <button class="b b--icon b--secondary" aria-label="Add">+</button>
+    <button class="b b--icon b--secondary" aria-label="Remove">−</button>
+    <span class="sp__note">Only for search, cart, menu, close, plus, minus. Nothing that needs a word to be understood.</span>
+  </div>
+
+  <h2>Groups &mdash; primary then secondary, 8px on phone and 12px above 720; a third action becomes quiet.</h2>
+  <div class="sp__row">
+    <span class="bgroup"><a class="b b--md b--primary" href="#">Checkout</a><a class="b b--md b--secondary" href="#">Continue shopping</a></span>
+    <span class="sp__note">Two buttons: primary first in reading order.</span></div>
+  <div class="sp__row">
+    <span class="bgroup"><a class="b b--md b--primary" href="#">Save product</a><a class="b b--md b--secondary" href="#">Duplicate</a><a class="b b--quiet" href="#">Cancel</a></span>
+    <span class="sp__note">Three actions: two buttons and a quiet third. Never three buttons in a row.</span></div>
+
+  <h2>States</h2>
+  <div class="sp__row">
+    <a class="b b--md b--primary" href="#">Default</a>
+    <a class="b b--md b--primary" href="#" aria-disabled="true">Disabled</a>
+    <a class="b b--md b--primary is-busy" href="#">Saving</a>
+    <a class="b b--md b--secondary" href="#" aria-disabled="true">Disabled</a>
+    <span class="sp__note">Hover: primary to 90% ink, secondary fills to 6% ink, quiet's border becomes solid. Focus-visible: a 2px ring at 2px offset in currentColor, so it reads on paper and on a photograph. Disabled: 40% opacity, no pointer events, the label stays. Busy: the label swaps to a short word and the width is locked by the caller so nothing jumps.</span>
+  </div>
+</main>
+</body>
+</html>
