@@ -1424,6 +1424,12 @@ body.is-locked .pd-bar { display: none !important; }
    same corner as the admin's drawer, and the Arabic lays out properly */
 .modal__box[dir="rtl"] .modal__close { right: auto; left: 14px; }
 
+/* the cart line hugs the thumbnail: image, then the text block, then the price
+   at the far end, with the slack between text and price, not around the text */
+.line { grid-template-columns: 74px minmax(auto, max-content) minmax(64px, 1fr); column-gap: 12px; }
+.line > div:nth-child(2) { min-width: 0; }
+.line__price { text-align: end; white-space: nowrap; }
+
 /* the drawer's remove button belongs under the stepper, not squeezed beside it */
 .line__remove { display: block; margin-top: 10px; padding: 0; border: 0; background: none;
   width: auto; min-width: 0; text-align: start; font-size: 12px; line-height: 1.4;
@@ -1461,7 +1467,7 @@ body.is-locked .pd-bar { display: none !important; }
 .toolbar .catline--chips .catline__link sup { color: var(--r-mute); }
 .toolbar .catline--chips .catline__link.is-on { background: var(--r-ink); color: #fff; border-color: var(--r-ink); }
 .toolbar .catline--chips .catline__link.is-on sup { color: rgba(255, 255, 255, .66); }
-.select--size { height: 30px; border: 1px solid var(--r-line); border-radius: 999px; padding: 0 10px; font-size: 12px; background: #fff; color: var(--r-ink); flex: 0 0 auto; }
+.select--size { height: 30px; border: 1px solid var(--r-line); border-radius: 999px; padding: 0 12px; font-size: 12px; background: #fff; color: var(--r-ink); flex: 0 0 auto; }
 @media (max-width: 860px) {
   .toolbar { gap: 10px; }
   .toolbar__right { gap: 10px; }
