@@ -1355,8 +1355,9 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 .split.split--single { grid-template-columns: 1fr; }
 .hero.hero--short { min-height: 440px; }
 
-/* ---------- the header over a photograph ---------- */
-.head { position: relative; }
+/* ---------- the header over a photograph ----------
+   .head is fixed and already positioned; it must stay that way or it drops
+   into the flow and stops covering the hero. */
 .head::before {
   content: '';
   position: absolute;
