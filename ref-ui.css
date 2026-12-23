@@ -1211,3 +1211,32 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 @media (pointer: coarse) {
   .card__sw { width: 44px; height: 44px; background-size: 24px 24px; }
 }
+
+/* ---------- colour swatches: a flat disc, not a shrunken photograph ----------
+   The button keeps the target size; the disc is drawn inside it, so a 22px
+   colour reads as a colour and the selected one gets a 2px offset ink ring. */
+.card__sw {
+  position: relative;
+  width: 32px; height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.card__sw::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background-color: var(--sw, #d9d9d6);
+  background-image: var(--sw-img, none);
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(11, 11, 11, .18);
+}
+.card__sw.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--r-ink); }
+.card__sw.is-on::before { box-shadow: inset 0 0 0 1px rgba(11, 11, 11, .18); }
+@media (max-width: 767px) {
+  .card__sw::before { inset: 9px; }
+}
