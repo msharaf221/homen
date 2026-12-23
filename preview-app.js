@@ -165,8 +165,8 @@
       '  <div class="sum"><span>الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
       '  <div class="sum"><span>الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
       '  <div class="sum sum--total"><span>المطلوب</span><span>' + S.money(t.total) + '</span></div>',
-      '  <button type="submit" class="b b--md b--primary b--block" style="margin-top:16px"><span>تأكيد الطلب</span></button>',
-      '  <p style="font-size:11.5px;color:var(--mute);margin:12px 0 0;line-height:1.6">الطلب بيتسجل عندنا وبيتبعتلك تأكيد على واتساب على ' + esc(S.data().settings.whatsappDisplay) + '.</p>',
+      '  <button type="submit" class="b b--md b--primary b--block" style="margin-top:16px"><span>جهّز الطلب للإرسال واتساب</span></button>',
+      '  <p style="font-size:11.5px;color:var(--mute);margin:12px 0 0;line-height:1.6">الطلب بيتبعت على واتساب ' + esc(S.data().settings.whatsappDisplay) + ' في الخطوة الجاية — اضغط زرار الإرسال هناك عشان الطلب يوصلنا ويتأكد. من غير الخطوة دي الطلب مش هيوصل.</p>',
       '</form>'
     ].join('');
 
@@ -230,12 +230,12 @@
     var wa = S.waLink(S.orderMessage(o));
 
     q('#checkoutStage').innerHTML = [
-      '<div class="mono" style="color:var(--mute)">Order placed</div>',
-      '<h3>تم تسجيل طلبك ✓</h3>',
+      '<div class="mono" style="color:var(--mute)">One step left / خطوة أخيرة</div>',
+      '<h3>طلبك جاهز — ابعته واتساب عشان يتأكد</h3>',
       '<p style="font-size:14px;line-height:1.7;color:#444">رقم الطلب <b>' + esc(o.no) + '</b><br>',
       'الإجمالي ' + S.money(o.total) + ' — ' + ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي', vodafone: 'فودافون كاش' }[o.payment] || o.payment) + '</p>',
-      '<p style="font-size:13px;color:#666;line-height:1.7">ابعتلنا نفس الطلب على واتساب عشان نأكده ونحدد ميعاد التوصيل.</p>',
-      '<a class="b b--md b--primary b--block" href="' + wa + '" target="_blank" rel="noopener" style="margin-top:8px"><span>أكد على واتساب</span></a>',
+      '<p style="font-size:13px;color:#666;line-height:1.7">لسه الطلب ما وصلناش. اضغط الزرار تحت، هيفتح واتساب برسالة الطلب كاملة جاهزة — اضغط إرسال هناك، وبكده الطلب يوصلنا ونأكده ونحدد ميعاد التوصيل.</p>',
+      '<a class="b b--md b--primary b--block" href="' + wa + '" target="_blank" rel="noopener" style="margin-top:8px"><span>ابعت الطلب على واتساب</span></a>',
       '<button class="b b--md b--secondary b--block" data-close-checkout style="margin-top:10px;border-color:#0b0b0b;color:#0b0b0b;background:transparent"><span>قفل</span></button>'
     ].join('');
 
