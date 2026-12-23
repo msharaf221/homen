@@ -548,7 +548,14 @@
       }).observe(document.body, { childList: true, subtree: true });
     }
 
-    /* touch/pen swipe: pointerId -> that pointer's card only */
+    /* touch/pen tap or swipe: pointerId -> that pointer's card only.
+       There is no hover on a phone, so a tap on the photo flips it and a
+       second tap flips it back; a clear horizontal swipe does the same.
+       Either gesture suppresses the card link's click, so flipping never
+       opens the product by accident (the product name still opens it).
+       A vertical drag is left to the browser: touch-action: pan-y turns
+       it into page scroll and pointercancel clears the gesture, so
+       scrolling from the photo neither flips nor navigates. */
     var activeSwipes = {};
     var suppressClickUntil = typeof WeakMap === 'function' ? new WeakMap() : null;
     document.addEventListener('pointerdown', function (e) {
@@ -556,16 +563,18 @@
       var media = e.target.closest ? e.target.closest('.card__media') : null;
       var card = media ? media.closest('.card--flip') : null;
       if (!card || !media.querySelector('.card__shot--flip')) return;
-      activeSwipes[e.pointerId] = { x: e.clientX, y: e.clientY, card: card };
+      activeSwipes[e.pointerId] = { x: e.clientX, y: e.clientY, t: Date.now(), card: card };
     }, { passive: true });
     document.addEventListener('pointerup', function (e) {
       var swipe = activeSwipes[e.pointerId];
       if (!swipe) return;
       delete activeSwipes[e.pointerId];
       var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-      if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
+      var tap = Math.abs(dx) <= 10 && Math.abs(dy) <= 10 && Date.now() - swipe.t < 600;
+      var horizontalSwipe = Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.2;
+      if (tap || horizontalSwipe) {
         swipe.card.classList.toggle('is-flipped');
-        if (suppressClickUntil) suppressClickUntil.set(swipe.card, Date.now() + 500);
+        if (suppressClickUntil) suppressClickUntil.set(swipe.card, Date.now() + 700);
       }
     }, { passive: true });
     document.addEventListener('pointercancel', function (e) {
