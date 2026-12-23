@@ -32,7 +32,7 @@
       '  <div class="drawer__veil" data-close-cart></div>',
       '  <aside class="drawer__panel" role="dialog" aria-label="Cart" dir="rtl">',
       '    <div class="drawer__head">',
-      '      <h3>Cart / <span class="ar">السلة</span></h3>',
+      '      <h3 dir="ltr">Cart / <span class="ar">السلة</span></h3>',
       '      <button data-close-cart aria-label="Close" style="font-size:20px">✕</button>',
       '    </div>',
       '    <div class="drawer__body" id="cartBody"></div>',
@@ -101,10 +101,10 @@
 
       var t = S.totals(items);
       foot.innerHTML = [
-        '<div class="sum"><span>Subtotal / الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
-        '<div class="sum"><span>Shipping / الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
+        '<div class="sum"><span dir="ltr">Subtotal / الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
+        '<div class="sum"><span dir="ltr">Shipping / الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
         '<div class="sum sum--total"><span>Total</span><span>' + S.money(t.total) + '</span></div>',
-        '<button class="b b--md b--primary b--block" id="goCheckout" style="margin-top:14px"><span>Checkout / إتمام الطلب</span></button>'
+        '<button class="b b--md b--primary b--block" id="goCheckout" style="margin-top:14px"><span dir="ltr">Checkout / إتمام الطلب</span></button>'
       ].join('');
     }
 
@@ -144,7 +144,7 @@
     var t = S.totals(items);
     var st = q('#checkoutStage');
     st.innerHTML = [
-      '<div class="mono" style="color:var(--mute);margin-bottom:8px">Checkout / إتمام الطلب</div>',
+      '<div class="mono" dir="ltr" style="color:var(--mute);margin-bottom:8px">Checkout / إتمام الطلب</div>',
       '<h3>بيانات التوصيل</h3>',
       '<form id="checkoutForm" novalidate>',
       '  <div class="field" data-f="name"><label>الاسم بالكامل *</label><input name="name" required autocomplete="name"><div class="field__err"></div></div>',
