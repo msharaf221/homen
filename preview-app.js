@@ -480,6 +480,119 @@
     els.forEach(function (el) { io.observe(el); });
   }
 
+
+  /* ---------------- product-card photo flip ----------------
+     Each card owns its photo state. Hover is deliberately suppressed while
+     the page moves under a stationary pointer, and it stays suppressed
+     after scrolling stops until the pointer itself moves again; otherwise
+     successive cards passing under the cursor appear to change together.
+     A touch swipe is tracked by pointerId and can only flip its own card.
+     When a swiped card leaves the viewport it returns to its first photo,
+     so flipped cards do not accumulate across the grid. */
+  var cardFlipReady = false;
+  function initCardFlip() {
+    if (cardFlipReady) return;
+    cardFlipReady = true;
+
+    var fineHover = window.matchMedia &&
+      window.matchMedia('(hover: hover) and (pointer: fine)');
+    var scrollTimer = null;
+    var awaitingPointerMove = false;
+    var lastPointer = null;
+    var scrollEndPointer = null;
+
+    function suppressHoverFlip() {
+      document.body.classList.add('is-scrolling', 'hover-flip-suppressed');
+      awaitingPointerMove = false;
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(function () {
+        document.body.classList.remove('is-scrolling');
+        scrollEndPointer = lastPointer;
+        awaitingPointerMove = true;
+      }, 180);
+    }
+    /* capture also catches nested scrollers, not only the window */
+    document.addEventListener('scroll', suppressHoverFlip, { passive: true, capture: true });
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      var moved = !lastPointer ||
+        Math.abs(e.clientX - lastPointer.x) > 2 ||
+        Math.abs(e.clientY - lastPointer.y) > 2;
+      lastPointer = { x: e.clientX, y: e.clientY };
+      if (!awaitingPointerMove || !moved) return;
+      if (scrollEndPointer &&
+          Math.abs(e.clientX - scrollEndPointer.x) <= 2 &&
+          Math.abs(e.clientY - scrollEndPointer.y) <= 2) return;
+      awaitingPointerMove = false;
+      document.body.classList.remove('hover-flip-suppressed');
+    }, { passive: true });
+
+    /* reset a swiped card once it is fully off screen */
+    var observedCards = typeof WeakSet === 'function' ? new WeakSet() : null;
+    var cardObserver = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) en.target.classList.remove('is-flipped');
+      });
+    }, { threshold: 0 }) : null;
+    function observeFlipCards(root) {
+      if (!cardObserver || !root || !root.querySelectorAll) return;
+      var cards = [];
+      if (root.classList && root.classList.contains('card--flip')) cards.push(root);
+      qa('.card--flip', root).forEach(function (card) { cards.push(card); });
+      cards.forEach(function (card) {
+        if (observedCards) {
+          if (observedCards.has(card)) return;
+          observedCards.add(card);
+        }
+        cardObserver.observe(card);
+      });
+    }
+    observeFlipCards(document);
+    if ('MutationObserver' in window && document.body) {
+      new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+          Array.prototype.forEach.call(mutation.addedNodes, observeFlipCards);
+        });
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    /* touch/pen swipe: pointerId -> that pointer's card only */
+    var activeSwipes = {};
+    var suppressClickUntil = typeof WeakMap === 'function' ? new WeakMap() : null;
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') return;
+      var media = e.target.closest ? e.target.closest('.card__media') : null;
+      var card = media ? media.closest('.card--flip') : null;
+      if (!card || !media.querySelector('.card__shot--flip')) return;
+      activeSwipes[e.pointerId] = { x: e.clientX, y: e.clientY, card: card };
+    }, { passive: true });
+    document.addEventListener('pointerup', function (e) {
+      var swipe = activeSwipes[e.pointerId];
+      if (!swipe) return;
+      delete activeSwipes[e.pointerId];
+      var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+      if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
+        swipe.card.classList.toggle('is-flipped');
+        if (suppressClickUntil) suppressClickUntil.set(swipe.card, Date.now() + 500);
+      }
+    }, { passive: true });
+    document.addEventListener('pointercancel', function (e) {
+      delete activeSwipes[e.pointerId];
+    }, { passive: true });
+    document.addEventListener('click', function (e) {
+      if (!suppressClickUntil || !e.target.closest) return;
+      var card = e.target.closest('.card--flip');
+      if (card && (suppressClickUntil.get(card) || 0) > Date.now()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    /* fineHover is enforced in CSS; keeping the query here documents the
+       same boundary for the scroll/pointer state above. */
+    void fineHover;
+  }
+
   /* ---------------- content binding ---------------- */
 
   function bindContent() {
@@ -671,29 +784,6 @@
       if (b.getAttribute('aria-disabled') === 'true') { toast('نفدت الكميات'); return; }
       openSizeSheet(p);
     });
-
-    // flip: hover on a pointer device, a horizontal swipe on touch.
-    // the dots are the only affordance; nothing sits on top of the card link.
-    var touch = null, swiped = false;
-    grid.addEventListener('pointerdown', function (e) {
-      var m = e.target.closest('.card__media');
-      touch = m && m.querySelector('.card__shot--flip') ? { x: e.clientX, y: e.clientY, m: m } : null;
-    });
-    grid.addEventListener('pointerup', function (e) {
-      if (!touch) return;
-      var dx = e.clientX - touch.x, dy = e.clientY - touch.y;
-      if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
-        touch.m.closest('.card').classList.toggle('is-flipped');
-        swiped = true;
-        setTimeout(function () { swiped = false; }, 400);
-      }
-      touch = null;
-    });
-    grid.addEventListener('click', function (e) {
-      if (!swiped) return;
-      e.preventDefault();
-      e.stopPropagation();
-    }, true);
 
     // colour swatches swap the card in place: photo, price, link, quick add
     grid.addEventListener('click', function (e) {
@@ -1048,6 +1138,7 @@
     bindContent();
     renderCart();
     wire();
+    initCardFlip();
     if (page === 'home') initHome();
     // header: emblem tightens on scroll, current section marked
     var head = q('#siteHead');

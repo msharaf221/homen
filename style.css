@@ -541,7 +541,9 @@ input, select, textarea { font: inherit; color: inherit; }
 .card__media img + img { opacity: 0; }
 
 .card:hover .card__media img:first-child { transform: scale(1.04); }
-.card:hover .card__media img + img { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  body:not(.is-scrolling):not(.hover-flip-suppressed) .card:hover .card__media img + img { opacity: 1; }
+}
 
 .card__badge {
   position: absolute;
