@@ -1187,3 +1187,27 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) {
   .viewswitch--pill .ms__thumb, .viewswitch--pill .ms__opt { transition: none; }
 }
+
+/* ---------- control pass: 32px on a pointer, 44px on touch, words where the
+   meaning is not universal, and a selected state you can actually see -------- */
+.icon-btn { width: 32px; height: 32px; }
+.card__quick { width: 32px; height: 32px; }
+.card__wish { width: 32px; height: 32px; }
+.sizesheet__x { width: 32px; height: 32px; padding: 0; align-items: center; justify-content: center; }
+.card__sw {
+  width: 32px; height: 32px;
+  background-size: 22px 22px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.card__sw.is-on { box-shadow: inset 0 0 0 1px var(--r-ink); background-color: #fff; }
+.card__cname {
+  font-size: 12px; letter-spacing: .1333px; color: var(--r-ink);
+  margin-inline-start: 2px; white-space: nowrap;
+}
+.card__more { color: var(--r-mute); }
+/* the inactive label leaves the contrast floor behind */
+.viewswitch--pill .ms__opt { color: #5c5c5c; }
+@media (pointer: coarse) {
+  .card__sw { width: 44px; height: 44px; background-size: 24px 24px; }
+}

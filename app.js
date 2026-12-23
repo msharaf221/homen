@@ -337,16 +337,13 @@
       flip ? '    <img class="card__shot card__shot--flip" src="' + esc(flip) + '" alt="" loading="lazy">' : '',
       flip ? '    <span class="card__dots" aria-hidden="true"><i></i><i></i></span>' : '',
       '  </a>',
-      '  <button class="card__wish" type="button" aria-label="Save ' + esc(p.name) + '" data-wish="' + esc(p.id) + '">',
-      '    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M14 1H2V15L8 9.5L14 15V1Z" stroke="currentColor" stroke-linejoin="round"/></svg>',
-      '  </button>',
       '  <button class="card__quick" type="button" data-quick="' + esc(p.id) + '" aria-label="Choose a size for ' + esc(p.name + ' ' + p.color) + '"' + (soldOut ? ' aria-disabled="true"' : '') + '>',
       '    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
       '  </button>',
       '  <div class="card__body">',
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
       variantLabel(p) ? '    <span class="card__variant">' + esc(variantLabel(p)) + '</span>' : '',
-      '    <div class="card__swatches">' + swatches + (colors > 4 ? '<span class="card__more">+' + (colors - 4) + ' Colours</span>' : (colors > 1 ? '<span class="card__more">' + colors + ' Colours</span>' : '')) + '</div>',
+      '    <div class="card__swatches">' + swatches + '<span class="card__cname">' + esc(p.color) + '</span>' + (colors > 4 ? '<span class="card__more">+' + (colors - 4) + '</span>' : (colors > 1 ? '<span class="card__more">' + colors + ' Colours</span>' : '')) + '</div>',
       '    <p class="card__desc">' + esc(p.desc || '') + '</p>',
       '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s>' : '') + '<span>' + S.money(p.price) + '</span></div>',
       /* the mark only means something when the catalogue is mixed: some pieces
@@ -610,31 +607,9 @@
     var toolbarCount = q('#toolbarCount');
     if (toolbarCount) toolbarCount.textContent = count ? count.textContent : '';
 
-    // grid density: 2-up on phones by default, 4-up on desktop
-    var gridDefault = window.innerWidth < 861 ? '2' : '4';
-    var storedCols = localStorage.getItem('homen.cols');
-    var startCols = storedCols || gridDefault;
-    grid.setAttribute('data-cols', startCols);
-    qa('[data-density]').forEach(function (x) {
-      var on = x.getAttribute('data-density') === startCols;
-      x.classList.toggle('is-on', on);
-      x.setAttribute('aria-pressed', String(on));
-    });
-
-    // grid density
-    qa('[data-density]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var cols = b.getAttribute('data-density');
-        grid.setAttribute('data-cols', cols);
-        localStorage.setItem('homen.cols', cols);
-        qa('[data-density]').forEach(function (x) {
-          var on = x === b;
-          x.classList.toggle('is-on', on);
-          x.setAttribute('aria-pressed', String(on));
-        });
-      });
-    });
-
+    /* the grid is fixed: four across on a desktop, two on a phone. The old
+       density control was three 15px squares with no word and no visible
+       selected state; on a store with this many pieces it earned nothing. */
     // the flat view keeps the card's label and bookmark visible; the model
     // switch decides which photograph leads, and it is always there.
     document.body.classList.add('view-flat');
@@ -646,9 +621,15 @@
       var tiles = qa('.caps__tile', caps);
       var rail = qa('.caps-rail i');
       var markCaps = function () {
+        /* measure the leading edge of each tile against the container's, so the
+           same code marks the right tile in a right-to-left rail */
+        var rtl = getComputedStyle(caps).direction === 'rtl';
+        var box = caps.getBoundingClientRect();
+        var edge = rtl ? box.right : box.left;
         var best = 0, dist = Infinity;
         tiles.forEach(function (t, i) {
-          var d = Math.abs(t.offsetLeft - caps.scrollLeft);
+          var r = t.getBoundingClientRect();
+          var d = Math.abs((rtl ? r.right : r.left) - edge);
           if (d < dist) { dist = d; best = i; }
         });
         tiles.forEach(function (t, i) { t.classList.toggle('is-on', i === best); });
