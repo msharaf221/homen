@@ -1354,3 +1354,22 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
    ties in the audit belong to classes nothing references any more. */
 .split.split--single { grid-template-columns: 1fr; }
 .hero.hero--short { min-height: 440px; }
+
+/* ---------- the header over a photograph ---------- */
+.head { position: relative; }
+.head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .45) 0%, rgba(0, 0, 0, 0) 60%);
+  opacity: 0;
+  transition: opacity .2s ease-out;
+}
+.head__in { position: relative; z-index: 1; }
+body.is-at-top[data-page="home"] .head::before,
+body.is-at-top[data-page="about"] .head::before,
+body.is-at-top[data-page="contact"] .head::before,
+body.is-at-top[data-page="product"] .head::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .head::before { transition: none; } }

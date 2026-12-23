@@ -1130,3 +1130,16 @@ body { background: #ffffff; color: #000000; font-size: 12px; line-height: 16px; 
 .b:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .b[disabled], .b[aria-disabled="true"], .b:disabled { opacity: .4; pointer-events: none; }
 .b.is-busy { opacity: .7; pointer-events: none; }
+
+/* ---------- the rail reads at one weight, the active item carries a marker ---------- */
+.side__nav a { color: #3a3a3a; }
+.side__nav a:hover { background: #f4f3f0; color: #0b0b0b; }
+.side__nav a.is-on { background: #f6f5f2; color: #0b0b0b; font-weight: 700; box-shadow: inset 3px 0 0 #0b0b0b; }
+.side__more a { color: #757575; }
+.side__more a:hover { color: #0b0b0b; background: #f4f3f0; }
+.side__more a.is-on { color: #0b0b0b; background: #f6f5f2; font-weight: 700; }
+
+@media (min-width: 768px) {
+  .topbar h2 { display: none; }
+  .topbar { align-items: center; }
+}
