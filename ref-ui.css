@@ -1380,3 +1380,13 @@ body.is-at-top[data-page="product"] .head::before { opacity: 1; }
 @media (max-width: 860px) {
   .head .burger { display: inline-flex; }
 }
+
+/* ---------- the header's controls take the bar's colour ----------
+   the icon buttons carry the button system's class, which pins them to ink,
+   so on a page that opens on a photo they were the only dark things in a
+   clear bar. inherit hands the choice back to .head. */
+.head .b--icon { color: inherit; }
+/* about and contact open on a photograph whose top is a blown-out window,
+   so the controls there are ink, not paper */
+body.is-at-top[data-page="about"] .head,
+body.is-at-top[data-page="contact"] .head { color: var(--r-ink); }
