@@ -839,8 +839,8 @@ input, select, textarea { font: inherit; color: inherit; }
 
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 
-.foot a { font-size: 13px; opacity: .8; }
-.foot a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.foot a:not(.b) { font-size: 13px; opacity: .8; }
+.foot a:not(.b):hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
 
 .foot__brand { font-family: var(--f-display); font-size: 21px; line-height: 1; letter-spacing: .12em; margin-bottom: 12px; }
 .foot__mark { display: block; height: 34px; width: auto; margin-bottom: 14px; opacity: .95; }
