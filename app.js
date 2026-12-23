@@ -42,7 +42,7 @@
       /* checkout modal */
       '<div class="modal" id="checkoutModal">',
       '  <div class="modal__veil" data-close-checkout></div>',
-      '  <div class="modal__box" role="dialog" aria-label="Checkout">',
+      '  <div class="modal__box" role="dialog" aria-label="Checkout" dir="rtl">',
       '    <button class="modal__close" data-close-checkout aria-label="Close">✕</button>',
       '    <div id="checkoutStage"></div>',
       '  </div>',
@@ -172,6 +172,8 @@
 
     q('#checkoutModal').classList.add('is-open');
     document.body.classList.add('is-locked');
+    var t0 = q('.toast');
+    if (t0) t0.classList.remove('is-on');
     closeCart();
 
     qa('.pay-opt input', st).forEach(function (r) {
@@ -240,6 +242,12 @@
     ].join('');
 
     renderCart();
+    /* renderCart refreshes the cart drawer and drops the lock on the way out;
+       the confirmation sheet is still open, so the page stays locked and the
+       product bar stays hidden behind it */
+    document.body.classList.add('is-locked');
+    var tt = q('.toast');
+    if (tt) tt.classList.remove('is-on');
     document.dispatchEvent(new CustomEvent('homen:order', { detail: o }));
   }
 

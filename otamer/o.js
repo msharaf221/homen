@@ -353,7 +353,7 @@
         orders.filter(function (o) { return filter === 'all' || o.status === filter; }).map(function (o) {
           var s = STATUS[o.status] || STATUS.new;
           return '<tr>' +
-            '<td class="c-title mono">' + esc(o.no) + '</td>' +
+            '<td class="c-title mono order-no">' + esc(o.no) + '</td>' +
             '<td data-label="التاريخ" class="c-extra">' + dateAr(o.createdAt) + '</td>' +
             '<td data-label="العميل">' + esc(o.customer.name) + '</td>' +
             '<td data-label="الموبايل" class="mono">' + esc(o.customer.phone) + '</td>' +
@@ -382,7 +382,7 @@
     MO = { lines: [], err: '' };
     var prods = S.products({ includeHidden: false });
     var opts = prods.map(function (p) {
-      return '<option value="' + esc(p.id) + '">' + esc(p.name + ' — ' + p.color) + ' (' + S.money(p.price) + ')</option>';
+      return '<option value="' + esc(p.id) + '">' + esc(p.name + ' — ' + p.color) + '</option>';
     }).join('');
     openDrawer('أوردر من التليفون', [
       '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">العميل</h3>',
@@ -394,7 +394,7 @@
       '</div></div>',
       '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">القطع</h3>',
       '<div class="form-grid">',
-      '<div class="f f--full"><label>الصنف</label><select id="moProd">' + opts + '</select></div>',
+      '<div class="f f--full"><label>الصنف</label><select id="moProd" class="mo-prod">' + opts + '</select></div>',
       '<div class="f"><label>المقاس</label><select id="moSize"></select></div>',
       '<div class="f"><label>الكمية</label><input id="moQty" type="number" min="1" value="1" step="1"></div>',
       '<div class="f f--full"><button class="b b--sm b--secondary" id="moAdd" type="button">أضف الصنف</button></div>',
