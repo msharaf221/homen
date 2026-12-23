@@ -28,13 +28,14 @@
 
   function todayISO() { return new Date().toISOString().slice(0, 10); }
 
-  function orderNo() {
-    var d = new Date();
-    var stamp = String(d.getFullYear()).slice(2) +
-      String(d.getMonth() + 1).padStart(2, '0') +
-      String(d.getDate()).padStart(2, '0');
-    var rnd = String(Math.floor(Math.random() * 9000) + 1000);
-    return 'HMN-' + stamp + '-' + rnd;
+  /* A short number a person can read down a phone: HM-1042, HM-1043. It is
+     kept in the shop data, so it keeps counting on this device whether the
+     database is connected or not. */
+  function orderNo(d) {
+    var last = Number((d && d.settings && d.settings.lastOrderNo) || 1041);
+    last += 1;
+    if (d && d.settings) d.settings.lastOrderNo = last;
+    return 'HM-' + last;
   }
 
   function hash(text) {
@@ -87,7 +88,11 @@
       adminPassHash: 'PLACEHOLDER',
       defaultAdminPass: 'homen2026',
       passwordChanged: false,
-      pricesArePlaceholders: true
+      pricesArePlaceholders: true,
+      /* the first real order the shop records is HM-1042 */
+      lastOrderNo: 1041,
+      /* the shop's own database, filled in from the admin's settings screen */
+      db: { url: '', anonKey: '' }
     },
     content: {
       heroKicker: 'WINTER // 27 — LIVE NOW',
@@ -283,6 +288,16 @@
 
   function migrate(d) {
     (d.products || []).forEach(function (p) { p.images = normImages(p.images); });
+    /* data saved before the human order number, the status history and the
+       database panel existed still has to open */
+    if (!d.settings) d.settings = {};
+    if (typeof d.settings.lastOrderNo !== 'number') d.settings.lastOrderNo = 1041;
+    if (!d.settings.db) d.settings.db = { url: '', anonKey: '' };
+    (d.orders || []).forEach(function (o) {
+      if (!o.history || !o.history.length) {
+        o.history = [{ status: o.status || 'new', at: o.createdAt || new Date().toISOString(), note: '' }];
+      }
+    });
     return d;
   }
 
@@ -403,7 +418,17 @@
      writes through upsertProduct() and save(). Which of the two backends sits
      underneath is decided here and nowhere else. */
 
-  var CFG = (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+  var CFG = (function () {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        var db = d && d.settings && d.settings.db;
+        if (db && db.url && db.anonKey) return { url: db.url, anonKey: db.anonKey };
+      }
+    } catch (e) {}
+    return (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+  })();
   var remoteProducts = null;      /* filled by load() when a backend is configured */
   var remoteState = null;         /* settings, copy, orders, customers */
   var remoteError = null;
@@ -778,16 +803,31 @@
 
   /* ---------- orders ---------- */
 
+  /* every status change is kept, so the order carries its own story and the
+     track page has something true to show */
+  var STATUS_FLOW = {
+    new: 'جديد', confirmed: 'مؤكد', packed: 'متجهز', shipped: 'اتشحن',
+    delivered: 'اتسلم', cancelled: 'ملغي'
+  };
+
   function createOrder(payload) {
+    payload = payload || {};
     var d = data();
-    var items = cartDetailed();
-    if (!items.length) return { ok: false, error: 'السلة فاضية' };
-    var t = totals(items);
+    var manual = payload.source === 'manual';
+    var items = manual ? (payload.items || []) : cartDetailed();
+    if (!items.length) return { ok: false, error: manual ? 'ضيف صنف واحد على الأقل' : 'السلة فاضية' };
+    var t = manual ? {
+      subtotal: items.reduce(function (a, l) { return a + (Number(l.lineTotal) || 0); }, 0),
+      shipping: Number(payload.shipping) || 0
+    } : totals(items);
+    if (manual) t.total = t.subtotal + t.shipping;
+    var createdAt = new Date().toISOString();
     var order = {
       id: payload.id || uid('o'),
-      no: orderNo(),
-      createdAt: new Date().toISOString(),
+      no: orderNo(d),
+      createdAt: createdAt,
       status: 'new',
+      history: [{ status: 'new', at: createdAt, note: manual ? 'اتسجل من الإدارة' : 'الأوردر اتحط من الموقع' }],
       items: items,
       subtotal: t.subtotal,
       shipping: t.shipping,
@@ -801,7 +841,7 @@
         notes: payload.notes || ''
       },
       payment: payload.payment || 'cod',
-      source: payload.source || 'site'
+      source: manual ? 'manual' : 'site'
     };
     d.orders.unshift(order);
 
@@ -826,7 +866,7 @@
     });
 
     save(d);
-    clearCart();
+    if (!manual) clearCart();
     return { ok: true, order: order };
   }
 
@@ -834,9 +874,29 @@
     var d = data();
     var o = d.orders.filter(function (x) { return x.id === id; })[0];
     if (!o) return null;
+    var nextStatus = patch && patch.status;
+    if (nextStatus && nextStatus !== o.status) {
+      o.history = o.history || [];
+      o.history.push({ status: nextStatus, at: new Date().toISOString(), note: '' });
+    }
     Object.assign(o, patch);
     save(d);
     return o;
+  }
+
+  /* the track page asks by number and phone; both have to match, and the
+     lookup only ever sees this device's orders */
+  function findOrder(no, phone) {
+    var want = String(no || '').replace(/[^0-9]/g, '');
+    if (!want) return null;
+    var tail = String(phone || '').replace(/[^0-9]/g, '').slice(-4);
+    if (tail.length < 4) return null;
+    var hit = data().orders.filter(function (o) {
+      var ono = String(o.no || '').replace(/[^0-9]/g, '');
+      var oph = String((o.customer && o.customer.phone) || '').replace(/[^0-9]/g, '');
+      return ono === want && oph.slice(-4) === tail;
+    })[0];
+    return hit || null;
   }
 
   function deleteOrder(id) {
@@ -949,6 +1009,8 @@
     cartDetailed: cartDetailed,
     totals: totals,
     createOrder: createOrder,
+    findOrder: findOrder,
+    STATUS_FLOW: STATUS_FLOW,
     refresh: refresh,
     watch: watch,
     liveState: liveState,

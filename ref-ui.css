@@ -1395,3 +1395,22 @@ body.is-at-top[data-page="about"] .head { color: var(--r-ink); }
    on the same frame as the about page */
 .hero.hero--plain { height: 44svh; min-height: 300px; background: var(--r-ink); }
 .hero.hero--plain .hero__in { bottom: 44px; }
+
+/* the orders view says plainly where its orders live */
+.note-device {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #6f6d68;
+  margin: 0 0 14px;
+}
+/* the track page opens on the same ink panel as contact, a little shorter */
+.hero.hero--track { height: 34svh; min-height: 240px; }
+
+/* the track form: two fields that fit the phone, one per row when narrow */
+.tk-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+@media (max-width: 460px) { .tk-form { grid-template-columns: 1fr; } }
+.tk-field { display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--r-mute, #6f6d68); }
+.tk-field input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px;
+  border: 1px solid var(--r-line, #e4e2dd); background: #fff;
+  font-family: var(--f-mono); font-size: 14px; }

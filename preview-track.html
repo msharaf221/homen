@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track an order — HOMEN</title>
+<meta name="description" content="Track a HOMEN order with your order number and phone.">
+<link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="ref-ui.css">
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="motion.css">
+<link rel="icon" href="favicon.png">
+</head>
+<body data-page="track">
+
+
+<header class="head" id="siteHead">
+  <div class="head__in">
+    <a class="logo" href="preview-index.html" aria-label="HOMEN home">
+      <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
+    </a>
+    <span class="head__tag mono">Winter // 27</span>
+    <nav class="head__nav">
+      <a href="preview-shop.html" data-nav="shop">Shop</a>
+      <a href="shop.html?cat=sets" data-nav="sets">Sets</a>
+      <a href="preview-about.html" data-nav="about">Story</a>
+      <a href="preview-contact.html" data-nav="contact">Contact</a>
+    </nav>
+    <div class="head__actions">
+      <button class="icon-btn b b--icon" data-open-search aria-label="Search">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6" stroke="currentColor"/><path d="M12 12l5 5" stroke="currentColor"/></svg>
+      </button>
+      <button class="icon-btn b b--icon" data-open-cart aria-label="Cart">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 5h14l-1.2 10H3.2L2 5z" stroke="currentColor"/><path d="M6 5V3.5a3 3 0 016 0V5" stroke="currentColor"/></svg>
+        <span class="cart-count" data-cart-count style="display:none">0</span>
+      </button>
+    </div>
+    <button class="burger icon-btn" data-open-menu aria-label="Menu">
+      <svg width="20" height="12" viewBox="0 0 20 12" fill="none" aria-hidden="true"><path d="M0 1h20M0 6h20M0 11h20" stroke="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+
+<main>
+  <section class="hero hero--short hero--about hero--plain hero--track">
+    <div class="hero__in">
+      <div class="hero__kicker mono">Order status &mdash; Egypt</div>
+      <h1>WHERE IS IT</h1>
+      <div class="hero__ar">الأوردر فين</div>
+    </div>
+  </section>
+
+  <section class="section light-block">
+    <div class="wrap" style="max-width:640px">
+      <div class="mono" style="color:var(--mute);margin-bottom:18px">// Track an order</div>
+      <p style="font-size:14.5px;line-height:1.9;color:var(--mute);margin-top:0">اكتب رقم الأوردر (زي HM-1042) وآخر ٤ أرقام من الموبايل.</p>
+      <div class="tk-form">
+        <label class="tk-field"><span>Order number</span>
+          <input id="tkNo" inputmode="text" placeholder="HM-1042"></label>
+        <label class="tk-field"><span>Phone (last 4)</span>
+          <input id="tkPhone" inputmode="tel" placeholder="4939"></label>
+      </div>
+      <button class="b b--md b--primary" id="tkGo" style="margin-top:14px">Find my order</button>
+      <div id="tkOut" style="margin-top:22px"></div>
+    </div>
+  </section>
+</main>
+
+
+<footer class="foot">
+  <div class="wrap">
+    <section class="foot__join">
+      <div class="foot__join-txt">
+        <div class="mono foot__join-kicker">// The list</div>
+        <h3>Hear about the next drop first</h3>
+        <p>Numbered pieces, cut once, never restocked. When a drop is gone it does not come back.</p>
+      </div>
+      <div class="foot__join-act">
+        <a class="b b--md b--primary" data-setting="whatsapp" href="https://wa.me/201064924939" target="_blank" rel="noopener"><span>Get it on WhatsApp</span></a>
+        <a class="b b--md b--secondary" href="https://www.instagram.com/homen.co" target="_blank" rel="noopener"><span>@homen.co</span></a>
+      </div>
+    </section>
+
+    <div class="foot__grid">
+      <div>
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="preview-shop.html">All pieces</a></li>
+          <li><a href="shop.html?cat=hoodies">Hoodies</a></li>
+          <li><a href="shop.html?cat=sets">Sets</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Help</h4>
+        <ul>
+          <li><a href="preview-contact.html">Shipping &amp; returns</a></li>
+          <li><a href="preview-contact.html">Size guide</a></li>
+          <li><a href="preview-track.html">Track an order</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Brand</h4>
+        <ul>
+          <li><a href="preview-about.html">Story</a></li>
+          <li><a href="preview-contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Direct</h4>
+        <ul class="foot__direct">
+          <li><a data-setting="whatsappDisplay" href="https://wa.me/201064924939" target="_blank" rel="noopener">01064924939</a></li>
+          <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
+          <li><span class="ar">القاهرة، مصر</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="foot__bottom mono">
+      <span>© <span data-year>2026</span> HOMEN — More than brand™</span>
+      <span class="foot__made">Made in Egypt</span>
+    </div>
+  </div>
+</footer>
+
+<script src="supabase/config.js"></script>
+<script src="preview-store.js"></script>
+<script src="preview-app.js"></script>
+
+<script>
+(function () {
+  var S = window.HOMEN;
+  var out = document.getElementById('tkOut');
+  function esc(v) { return S.esc ? S.esc(v) : String(v == null ? '' : v); }
+  function money(n) { return (Number(n) || 0).toLocaleString('en-US') + ' EGP'; }
+  function waLink(no) {
+    var base = S.data().settings.whatsapp || '';
+    var num = String(base).replace(/[^0-9]/g, '');
+    var text = 'استفسار عن أوردر ' + (no || '') + ' — ممكن تقولولي هو فين؟';
+    return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+  }
+  document.getElementById('tkGo').addEventListener('click', function () {
+    var no = (document.getElementById('tkNo').value || '').trim();
+    var phone = (document.getElementById('tkPhone').value || '').trim();
+    if (!no || phone.replace(/[^0-9]/g, '').length < 4) {
+      out.innerHTML = '<p style="font-size:14px;color:#8c2b2b;margin:0">اكتب رقم الأوردر وآخر ٤ أرقام من الموبايل.</p>';
+      return;
+    }
+    var o = S.findOrder(no, phone);
+    if (!o) {
+      out.innerHTML = [
+        '<div style="border:1px solid var(--line);padding:18px;background:#fff">',
+        '<p style="margin:0 0 10px;font-size:14.5px;line-height:1.9">الأوردر ده مش موجود على الجهاز اللي انت فاتح منه الموقع دلوقتي. الأوردرات بتتحفظ على الجهاز اللي اتعمل عليه الأوردر، فلو انت طلبت من تليفون تاني مش هتلاقيه هنا.</p>',
+        '<p style="margin:0 0 14px;font-size:13.5px;line-height:1.9;color:var(--mute)">ابعتلنا رقم الأوردر على واتساب وهنقولك هو فين.</p>',
+        '<a class="b b--md b--primary" href="' + waLink(no) + '" target="_blank" rel="noopener">اسأل على واتساب عن ' + esc(no) + '</a>',
+        '</div>'
+      ].join('');
+      return;
+    }
+    var flow = S.STATUS_FLOW || {};
+    var hist = (o.history || []).map(function (h) {
+      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px">' +
+        '<span>' + esc(flow[h.status] || h.status) + (h.note ? ' — ' + esc(h.note) : '') + '</span>' +
+        '<span class="mono" style="font-size:11.5px;color:var(--mute)">' + new Date(h.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div>';
+    }).join('');
+    var lines = (o.items || []).map(function (l) {
+      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px">' +
+        '<span style="flex:1;min-width:0">' + esc(l.name) + ' — ' + esc(l.color) + ' / ' + esc(l.size) + ' × ' + l.qty + '</span><b style="white-space:nowrap">' + money(l.lineTotal) + '</b></div>';
+    }).join('');
+    out.innerHTML = [
+      '<div style="border:1px solid var(--line);padding:18px;background:#fff">',
+      '<div class="mono" style="font-size:12px;letter-spacing:.14em;color:var(--mute)">' + esc(o.no) + '</div>',
+      '<div style="font-size:19px;margin:6px 0 14px">' + esc(flow[o.status] || o.status) + '</div>',
+      hist,
+      '<div style="margin-top:14px">', lines, '</div>',
+      '<div style="display:flex;justify-content:space-between;padding-top:12px;font-size:15px"><b>الإجمالي</b><b>' + money(o.total) + '</b></div>',
+      '<p style="font-size:12.5px;color:var(--mute);margin:12px 0 0">ده الأوردر المحفوظ على الجهاز ده. لو محتاج تغيّر حاجة، كلمنا على واتساب.</p>',
+      '</div>'
+    ].join('');
+  });
+})();
+</script>
+</body>
+</html>
