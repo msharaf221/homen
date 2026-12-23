@@ -1374,3 +1374,9 @@ body.is-at-top[data-page="about"] .head::before,
 body.is-at-top[data-page="contact"] .head::before,
 body.is-at-top[data-page="product"] .head::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .head::before { transition: none; } }
+
+/* the menu button belongs to the phone header; a higher-specificity rule in
+   the old sheet was still hiding it there */
+@media (max-width: 860px) {
+  .head .burger { display: inline-flex; }
+}
