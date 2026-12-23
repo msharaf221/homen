@@ -1081,7 +1081,13 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 
 /* --- card flip: a swipe on touch, hover on a pointer device, dots as the
        only affordance. Nothing sits on top of the card link. ------------- */
-.card__media { touch-action: pan-y; }
+.card__media { touch-action: pan-y; -webkit-touch-callout: none; }
+.card__media img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+@media (hover: none) and (pointer: coarse) {
+  /* the dots are the only hint a photo flips on touch: make them legible */
+  .card__dots { bottom: 12px; gap: 6px; }
+  .card__dots i { width: 6px; height: 6px; }
+}
 .card__dots {
   position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
   display: flex; gap: 4px; z-index: 2; pointer-events: none;
