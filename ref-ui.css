@@ -1363,7 +1363,7 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, .45) 0%, rgba(0, 0, 0, 0) 60%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, .6) 0%, rgba(0, 0, 0, 0) 60%);
   opacity: 0;
   transition: opacity .2s ease-out;
 }
