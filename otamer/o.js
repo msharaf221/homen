@@ -113,15 +113,20 @@
       });
       return;
     }
+    var firstRun = !S.data().settings.adminPassHash || S.data().settings.adminPassHash === 'PLACEHOLDER';
     form.innerHTML = KICK +
-      '<p>لوحة الإدارة — دخول بكلمة السر</p>' +
+      '<p>' + (firstRun ? 'أول تشغيل محلي — اختر كلمة سر للوحة (6 حروف على الأقل). مفيش كلمة سر افتراضية.' : 'لوحة الإدارة — دخول بكلمة السر') + '</p>' +
       '<div class="login__err" id="loginErr"></div>' +
       '<input type="password" id="loginPass" placeholder="كلمة السر" autocomplete="current-password" required>' +
       '<button type="submit">دخول</button>';
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var v = $('#loginPass').value;
-      S.ensurePassword().then(function () { return S.hash(v); }).then(function (h) {
+      if (firstRun && v.length < 6) { $('#loginErr').textContent = 'كلمة السر 6 حروف على الأقل'; return; }
+      S.hash(v).then(function (h) {
+        if (firstRun) {
+          var d = S.data(); d.settings.adminPassHash = h; d.settings.passwordChanged = true; S.save(d);
+        }
         if (h === S.data().settings.adminPassHash) {
           sessionStorage.setItem(SESSION, '1');
           $('#loginErr').textContent = '';
