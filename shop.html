@@ -48,7 +48,6 @@
     <span class="launch-head__ar">الإصدارات</span>
   </div>
 
-  <nav class="catline" id="catLine" aria-label="Categories"></nav>
 
   <section class="caps" aria-label="Collections" tabindex="0">
     <a class="caps__tile" href="shop.html?cat=hoodies">
@@ -66,11 +65,20 @@
   </section>
   <div class="caps-rail" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
 
-  <div class="toolbar">
+  <div class="toolbar toolbar--wrap">
     <div class="toolbar__left">
-      <button class="viewswitch viewswitch--pill" dir="rtl" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="على موديل"><span class="ms__thumb" aria-hidden="true"></span><span class="ms__opt" data-view="flat">بدون موديل</span><span class="ms__opt" data-view="model">على موديل</span></button>
+      <nav class="catline catline--chips" id="catLine" aria-label="Categories"></nav>
     </div>
     <div class="toolbar__right">
+      <select class="select select--size" id="sizeFilter" aria-label="Size">
+        <option value="all">Size: all</option>
+        <option value="S">S</option>
+        <option value="M">M</option>
+        <option value="L">L</option>
+        <option value="XL">XL</option>
+        <option value="XXL">XXL</option>
+      </select>
+      <button class="viewswitch viewswitch--pill" dir="rtl" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="على موديل"><span class="ms__thumb" aria-hidden="true"></span><span class="ms__opt" data-view="flat">بدون موديل</span><span class="ms__opt" data-view="model">على موديل</span></button>
       <span class="toolbar__count" id="toolbarCount">0</span>
       <span class="toolbar__label">Sort</span>
       <select class="select" id="sortSelect" aria-label="Sort">

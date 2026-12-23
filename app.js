@@ -30,7 +30,7 @@
       /* cart drawer */
       '<div class="drawer" id="cartDrawer" aria-hidden="true">',
       '  <div class="drawer__veil" data-close-cart></div>',
-      '  <aside class="drawer__panel" role="dialog" aria-label="Cart">',
+      '  <aside class="drawer__panel" role="dialog" aria-label="Cart" dir="rtl">',
       '    <div class="drawer__head">',
       '      <h3>Cart / <span class="ar">السلة</span></h3>',
       '      <button data-close-cart aria-label="Close" style="font-size:20px">✕</button>',
@@ -92,7 +92,7 @@
           '      <span>' + l.qty + '</span>',
           '      <button data-qty="1" data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">+</button>',
           '    </div>',
-          '    <button class="line__remove" data-remove data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">إزالة</button>',
+          '    <button class="line__remove" data-remove data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">شيل</button>',
           '  </div>',
           '  <div class="line__price">' + S.money(l.lineTotal) + '</div>',
           '</div>'
@@ -535,7 +535,7 @@
 
   function initShop() {
     var params = new URLSearchParams(location.search);
-    var state = { cat: params.get('cat') || 'all', sort: params.get('sort') || 'new', term: '' };
+    var state = { cat: params.get('cat') || 'all', sort: params.get('sort') || 'new', term: '', size: params.get('size') || 'all' };
 
     var grid = q('#shopGrid');
     var count = q('#shopCount');
@@ -555,6 +555,10 @@
     function paint() {
       var list = all.slice();
       if (state.cat !== 'all') list = list.filter(function (p) { return p.category === state.cat; });
+      /* a size filter only means something if that size is actually in stock */
+      if (state.size !== 'all') {
+        list = list.filter(function (p) { return Number((p.sizes || {})[state.size]) > 0; });
+      }
       if (state.term) {
         list = list.filter(function (p) {
           return (p.name + ' ' + p.color + ' ' + (p.nameAr || '')).toLowerCase().indexOf(state.term.toLowerCase()) > -1;
@@ -566,7 +570,9 @@
 
       var cards = styleReps(list);
       grid.innerHTML = cards.length ? cards.map(cardHTML).join('') :
-        '<div class="empty" style="grid-column:1/-1">مفيش منتجات في القسم ده.</div>';
+        '<div class="empty" style="grid-column:1/-1">' +
+          (state.size !== 'all' ? 'مفيش حاجة متاحة بمقاس ' + state.size + ' دلوقتي.' : 'مفيش منتجات في القسم ده.') +
+          '</div>';
       if (count) count.textContent = cards.length;
       if (toolbarCount) toolbarCount.textContent = cards.length;
       qa('[data-cat]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-cat') === state.cat); });
@@ -578,6 +584,11 @@
     });
     var sort = q('#sortSelect');
     if (sort) sort.addEventListener('change', function () { state.sort = sort.value; paint(); });
+    var sizeSel = q('#sizeFilter');
+    if (sizeSel) {
+      sizeSel.value = state.size;
+      sizeSel.addEventListener('change', function () { state.size = sizeSel.value; paint(); });
+    }
 
     /* phone: the sort lives in a sheet, and the toolbar shows what is on */
     var sortBtn = q('#sortBtn');
