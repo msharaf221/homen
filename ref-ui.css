@@ -1240,3 +1240,31 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 @media (max-width: 767px) {
   .card__sw::before { inset: 9px; }
 }
+
+/* ---------- the hoodies / sets hero: one white button, one outlined ----------
+   Both sit on a photograph, so the primary is white with ink text (the only
+   pair that always separates) and the secondary is a white outline with white
+   text, quieter but never a hole. Sized to their words, not to the panel. */
+.split__veil { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, .55) 100%); }
+.split__btns { display: flex; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+.split__btns .btn {
+  width: auto;
+  height: 48px;
+  padding: 0 28px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  background: #fff;
+  color: var(--r-ink);
+  border: 1px solid #fff;
+  white-space: nowrap;
+}
+.split__btns .btn--ghost { background: transparent; color: #fff; border: 1px solid #fff; }
+.split__btns .btn:hover { background: #f2f1ee; color: var(--r-ink); }
+.split__btns .btn--ghost:hover { background: #fff; color: var(--r-ink); }
+@media (max-width: 719px) { .split__btns { flex-direction: column; align-items: flex-start; gap: 8px; } }
+@media (min-width: 720px) { .split__btns { flex-direction: row; gap: 2px; } }
+
+/* the note sits in the same gutter as the toolbar at every width */
+.model-note { padding: 0 var(--r-pad); }
