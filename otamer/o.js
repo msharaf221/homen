@@ -268,6 +268,14 @@
     return out;
   }
 
+  /* a figure that is zero shows a dash: the display face's zero reads as a
+     letter O at this size, and a dashboard whose numbers look like letters
+     looks broken */
+  function fig(n, fmt) {
+    if (!n) return '—';
+    return fmt ? fmt(n) : String(n);
+  }
+
   function decisionRows(st) {
     var all = S.products({ includeHidden: true });
     var hidden = all.filter(function (p) { return p.visible === false; }).length;
@@ -297,10 +305,10 @@
 
     $('#view').innerHTML = [
       '<div class="kpis">',
-      '  <div class="kpi"><div class="kpi__label">أوردرات جديدة</div><div class="kpi__value">' + st.newOrders + '</div><div class="kpi__sub">محتاجة تأكيد</div></div>',
-      '  <div class="kpi"><div class="kpi__label">مبيعات النهاردة</div><div class="kpi__value">' + S.moneyShort(st.todayRevenue) + '</div><div class="kpi__sub">' + st.todayOrders + ' أوردر</div></div>',
-      '  <div class="kpi"><div class="kpi__label">إجمالي المبيعات</div><div class="kpi__value">' + S.moneyShort(st.revenue) + '</div><div class="kpi__sub">من ' + st.orders + ' أوردر</div></div>',
-      '  <div class="kpi"><div class="kpi__label">قرب يخلص</div><div class="kpi__value">' + st.lowStock + '</div><div class="kpi__sub">منتج مخزونه ٥ أو أقل</div></div>',
+      '  <div class="kpi"><div class="kpi__label">أوردرات جديدة</div><div class="kpi__value">' + fig(st.newOrders) + '</div><div class="kpi__sub">محتاجة تأكيد</div></div>',
+      '  <div class="kpi"><div class="kpi__label">مبيعات النهاردة</div><div class="kpi__value">' + fig(st.todayRevenue, S.moneyShort) + '</div><div class="kpi__sub">' + st.todayOrders + ' أوردر</div></div>',
+      '  <div class="kpi"><div class="kpi__label">إجمالي المبيعات</div><div class="kpi__value">' + fig(st.revenue, S.moneyShort) + '</div><div class="kpi__sub">من ' + st.orders + ' أوردر</div></div>',
+      '  <div class="kpi"><div class="kpi__label">قرب يخلص</div><div class="kpi__value">' + fig(st.lowStock) + '</div><div class="kpi__sub">منتج مخزونه ٥ أو أقل</div></div>',
       '</div>',
       rows.length ? '<div class="panel panel--decide"><div class="panel__head"><h3>محتاج قرار</h3><span class="mono">' + rows.length + '</span></div>' +
         rows.map(function (r) {
@@ -309,7 +317,7 @@
             '<a class="b b--sm b--secondary" href="' + r.href + '"' + (r.act ? ' data-open-hidden="1"' : '') + '>' + r.cta + '</a>' +
             '</div>';
         }).join('') + '</div>' : '',
-      '<div class="panel"><div class="panel__head"><h3>أوردرات آخر ١٤ يوم</h3><span class="mono">عدد</span></div>',
+      '<div class="panel"><div class="panel__head"><h3>أوردرات آخر ١٤ يوم</h3>' + ((max === 1 && !counts.some(function (d) { return d.n; })) ? '' : '<span class="mono">عدد</span>') + '</div>',
       (max === 1 && !counts.some(function (d) { return d.n; }))
         ? '<div class="chart-empty">مفيش أوردرات في آخر ١٤ يوم.</div></div>'
         : '<div class="chart chart--flat">' + counts.map(function (d) {

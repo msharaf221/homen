@@ -1061,6 +1061,13 @@
     if (page === 'product') initProduct();
 
     /* the model switch: two states, remembered, always present */
+    /* the header scrim exists only at the top of a page that opens on a photo */
+    var paintHeadScrim = function () {
+      document.body.classList.toggle('is-at-top', window.scrollY < 24);
+    };
+    paintHeadScrim();
+    window.addEventListener('scroll', paintHeadScrim, { passive: true });
+
     paintModelSwitches();
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-model-switch]');
