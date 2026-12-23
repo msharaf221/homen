@@ -9,10 +9,11 @@ For a real shop, the admin needs somewhere to save products and photos that ever
 1. Create a free account at supabase.com and a new project. Any region close to the shop; the database password can be anything, the site does not use it.
 2. Open **SQL Editor**, paste the whole of `supabase/schema.sql`, press **Run**. It creates the three tables and the security policies. Running it twice is safe.
 3. Open **Project settings → API**. Copy **Project URL** and the **anon public** key.
-4. Open `supabase/config.js` in the site and paste those two values into `url` and `anonKey`. Nothing else in the file needs to change.
+4. Open the site's `/otamer/` page, go to **الإعدادات → قاعدة بيانات المحل**, paste the **Project URL** and the **anon public** key, press **حفظ**, then **اختبار الاتصال**. The line under the buttons has to read متوصلة. No file has to be edited: the panel writes the two values into the shop's own settings, and the storefront reads its config from there.
+4b. Still in that panel, press **ارفع بيانات الجهاز**. It names how many products, orders and customers are about to move before it moves anything, and it leaves the copy on the device alone.
 5. Open **Authentication → Users → Add user**. Enter the owner's email and a password, and tick **Auto confirm user**. That is the login the panel asks for. Repeat for anyone else who should be able to edit.
 6. Open **Authentication → Providers → Email** and turn **Enable sign-ups** off. Without this, anyone who finds the URL can create an account. Existing users can still sign in.
-7. Open the site's `/otamer/` page, sign in with that email and password, and add the first product.
+7. Sign in with that email and password and add the first product. Sign-in is the Supabase user from step 5; the development password no longer opens the panel once a project is connected.
 
 ## What the buyer must never do
 
@@ -33,6 +34,13 @@ For a real shop, the admin needs somewhere to save products and photos that ever
 - Only a signed-in user can read hidden products, and only their own.
 - Only the owner of a row can insert, update or delete it.
 - Photos inherit their product's visibility and ownership.
+
+## What connecting the database does and does not change
+
+- **Before it is connected**, every order, product and customer lives in the browser that created it. An order placed by a customer on their own phone is saved on *their* phone. The shop's admin, on another machine, cannot see it, and the track page on another machine cannot find it either. That is not a bug to be papered over: it is what browser storage is. The admin says so in one line above the orders table, and the track page says so instead of "not found", with a WhatsApp button carrying the order number.
+- **WhatsApp is the only handoff between devices** until the database is connected. That is why every order ends with a WhatsApp message carrying its number, and why the manual entry in the admin exists: a WhatsApp order that arrives on the shop's phone is recorded in under a minute, gets the same HM number and the same status history as one placed on the site.
+- **After it is connected**, orders and products go to `shop_state` and `products`, so every device reads the same rows. Anything still sitting only on a device is moved once, with ارفع بيانات الجهاز.
+- **Order numbers** are a counter kept in the shop data (`settings.lastOrderNo`), starting at HM-1042. Connecting the database does not renumber anything, and two devices that each recorded orders while disconnected will both have used the same numbers. Push the device that matters first, then reconcile by hand if both were used.
 
 ## Testing the policies yourself
 
