@@ -20,20 +20,26 @@
 <div class="demo-banner" id="demoBanner" style="display:none">نسخة تجريبية — بيانات نموذجية، وأي تعديل بيتحفظ في المتصفح ده بس</div>
 <div class="shell" id="appView" style="display:none">
   <aside class="side">
-    <div class="side__brand">HOMEN</div>
-    <div class="side__sub">OTAMER</div>
-    <a href="#overview" data-nav="overview">نظرة عامة</a>
-    <a href="#orders" data-nav="orders">الأوردرات</a>
-    <a href="#products" data-nav="products">المنتجات</a>
+  <a class="side__emblem" href="#overview" aria-label="HOMEN">
+    <img src="../emblem.png" alt="HOMEN" width="96" height="34">
+  </a>
+  <nav class="side__nav" aria-label="أقسام اللوحة">
+    <a href="#overview" data-nav="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span>نظرة عامة</span></a>
+    <a href="#products" data-nav="products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 20 8v8l-8 4.6L4 16V8z"/><path d="M4 8l8 4.4L20 8"/><path d="M12 12.4v8.2"/></svg><span>المنتجات</span></a>
+    <a href="#orders" data-nav="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h15L18.3 20H5.7z"/><path d="M8.6 7.5V5.8a3.4 3.4 0 016.8 0v1.7"/></svg><span>الأوردرات</span></a>
+    <a href="#stock" data-nav="stock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h17v11h-17z"/><path d="M3.5 8.5 6 3.8h12l2.5 4.7"/><path d="M12 8.5v11"/><path d="M8.6 13.2h6.8"/></svg><span>المخزون</span></a>
+    <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/></svg><span>الإعدادات</span></a>
+  </nav>
+  <div class="side__more">
     <a href="#customers" data-nav="customers">العملاء</a>
     <a href="#content" data-nav="content">المحتوى</a>
-    <a href="#settings" data-nav="settings">الإعدادات</a>
     <a href="#backup" data-nav="backup">النسخ الاحتياطي</a>
-    <div class="side__foot">
-      <a href="index.html" target="_blank" rel="noopener">↗ فتح الموقع</a>
-      <button id="logoutBtn">خروج</button>
-    </div>
-  </aside>
+  </div>
+  <div class="side__foot">
+    <a href="index.html" target="_blank" rel="noopener">↗ فتح الموقع</a>
+    <button id="logoutBtn">خروج</button>
+  </div>
+</aside>
 
   <main class="main">
     <div class="topbar">
@@ -64,26 +70,11 @@
 
 <!-- phone navigation: five destinations at the bottom, the rest inside them -->
 <nav class="tabbar" id="tabbar" aria-label="التنقل">
-  <a href="#overview" data-tab="overview">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg>
-    <span>نظرة عامة</span>
-  </a>
-  <a href="#orders" data-tab="orders">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h15L18.3 20H5.7z"/><path d="M8.6 7.5V5.8a3.4 3.4 0 016.8 0v1.7"/></svg>
-    <span>الأوردرات</span>
-  </a>
-  <a href="#products" data-tab="products">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 20 8v8l-8 4.6L4 16V8z"/><path d="M4 8l8 4.4L20 8"/><path d="M12 12.4v8.2"/></svg>
-    <span>المنتجات</span>
-  </a>
-  <a href="#customers" data-tab="customers">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.5"/><path d="M4.8 19.6c1.2-3.4 3.9-5.1 7.2-5.1s6 1.7 7.2 5.1"/></svg>
-    <span>العملاء</span>
-  </a>
-  <a href="#more" data-tab="more">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    <span>المزيد</span>
-  </a>
+  <a href="#overview" data-tab="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span>نظرة عامة</span></a>
+  <a href="#products" data-tab="products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 20 8v8l-8 4.6L4 16V8z"/><path d="M4 8l8 4.4L20 8"/><path d="M12 12.4v8.2"/></svg><span>المنتجات</span></a>
+  <a href="#orders" data-tab="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h15L18.3 20H5.7z"/><path d="M8.6 7.5V5.8a3.4 3.4 0 016.8 0v1.7"/></svg><span>الأوردرات</span></a>
+  <a href="#stock" data-tab="stock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h17v11h-17z"/><path d="M3.5 8.5 6 3.8h12l2.5 4.7"/><path d="M12 8.5v11"/><path d="M8.6 13.2h6.8"/></svg><span>المخزون</span></a>
+  <a href="#settings" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/></svg><span>الإعدادات</span></a>
 </nav>
 
 <div class="toast-a" id="toastA"></div>
