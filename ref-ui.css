@@ -1404,7 +1404,8 @@ body.is-at-top[data-page="about"] .head { color: var(--r-ink); }
   margin: 0 0 14px;
 }
 /* the track page opens on the same ink panel as contact, a little shorter */
-.hero.hero--track { height: 34svh; min-height: 240px; }
+.hero.hero--track { height: 30svh; min-height: 210px; }
+.hero.hero--track .hero__in { bottom: 26px; }
 
 /* the track form: two fields that fit the phone, one per row when narrow */
 .tk-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
@@ -1414,3 +1415,18 @@ body.is-at-top[data-page="about"] .head { color: var(--r-ink); }
 .tk-field input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px;
   border: 1px solid var(--r-line, #e4e2dd); background: #fff;
   font-family: var(--f-mono); font-size: 14px; }
+
+/* an open sheet owns the screen: the product bar must not float over it */
+body.is-locked .pd-bar { display: none !important; }
+
+/* the checkout sheet is Arabic inside an English document, so it takes the
+   writing direction of its own content: the close button then sits in the
+   same corner as the admin's drawer, and the Arabic lays out properly */
+.modal__box[dir="rtl"] .modal__close { right: auto; left: 14px; }
+
+/* an order number is read out loud: no letter-spacing between HM and 1042 */
+.order-no { letter-spacing: 0 !important; }
+
+/* a product name in a select must keep its first word; the price lives in
+   the total, so it is out of the option label */
+.mo-prod { font-size: 13px; text-align: left; direction: ltr; }

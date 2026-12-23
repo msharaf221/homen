@@ -1143,3 +1143,7 @@ body { background: #ffffff; color: #000000; font-size: 12px; line-height: 16px; 
   .topbar h2 { display: none; }
   .topbar { align-items: center; }
 }
+
+/* an order number is read out loud: HM-1042, no letter-spacing between the
+   letters and the digits */
+.table td.order-no, .order-no { letter-spacing: 0 !important; font-size: 12.5px; }

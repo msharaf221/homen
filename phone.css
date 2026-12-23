@@ -323,7 +323,7 @@
   .search__in input { font-size: 16px; height: 48px; }
   .search__row { min-height: var(--p-touch); display: flex; align-items: center; font-size: 14px; }
 
-  .modal__box { width: 100%; height: 100%; max-height: none; border: 0; overflow-y: auto; }
+  .modal__box { width: 100%; height: auto; max-height: 88svh; border: 0; overflow-y: auto; align-self: flex-end; }
   .field input, .field select, .field textarea { height: 48px; font-size: 16px; }
   .field label { font-size: 12px; }
 
