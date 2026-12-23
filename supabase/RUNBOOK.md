@@ -1,231 +1,61 @@
-# Postgres pass — run this against the real project
+# HOMEN — backend setup
 
-Who runs it: whoever has the Supabase project open. Nothing here creates a
-project; it assumes the owner already made one and ran `schema.sql`.
+The shop runs without a backend: it reads and writes the browser it is open in. That is what local development uses, and it is why the site can be opened from a folder with no server.
 
-Every check has a **pass** and a **failure** line. If a line does not match,
-stop and record the actual output; do not adjust the SQL to make it pass.
+For a real shop, the admin needs somewhere to save products and photos that everyone can see. That is Supabase: a hosted Postgres database with sign-in and row-level security, free at this size.
 
----
+## What the buyer does, once
 
-## 0. Before anything
+1. Create a free account at supabase.com and a new project. Any region close to the shop; the database password can be anything, the site does not use it.
+2. Open **SQL Editor**, paste the whole of `supabase/schema.sql`, press **Run**. It creates the three tables and the security policies. Running it twice is safe.
+3. Open **Project settings → API**. Copy **Project URL** and the **anon public** key.
+4. Open the site's `/otamer/` page, go to **الإعدادات → قاعدة بيانات المحل**, paste the **Project URL** and the **anon public** key, press **حفظ**, then **اختبار الاتصال**. The line under the buttons has to read متوصلة. No file has to be edited: the panel writes the two values into the shop's own settings, and the storefront reads its config from there.
+4b. Still in that panel, press **ارفع بيانات الجهاز**. It names how many products, orders and customers are about to move before it moves anything, and it leaves the copy on the device alone.
+5. Open **Authentication → Users → Add user**. Enter the owner's email and a password, and tick **Auto confirm user**. That is the login the panel asks for. Repeat for anyone else who should be able to edit.
+6. Open **Authentication → Providers → Email** and turn **Enable sign-ups** off. Without this, anyone who finds the URL can create an account. Existing users can still sign in.
+7. Sign in with that email and password and add the first product. Sign-in is the Supabase user from step 5; the development password no longer opens the panel once a project is connected.
 
-1. SQL Editor → run `schema.sql` in full. It is idempotent.
-2. Authentication → Users → Add user: the owner's email and password.
-3. Project settings → API: copy the Project URL and the `anon public` key into
-   `supabase/config.js` on the deployed copy.
-4. Storage → New bucket → `product-images`, public (the `insert into
-   storage.buckets` block at the end of `schema.sql` does the same).
+## What the buyer must never do
 
-### 0.1 The objects exist
+- Do not put the **service_role** key anywhere in the site. It bypasses every policy. Only the anon key goes in `config.js`.
+- Do not edit the policies without reading the comment on each line. The anon key is public; the policies are the only thing standing between a visitor and the data.
 
-```sql
-select table_name from information_schema.tables
- where table_schema = 'public' order by 1;
+## How it is wired
 
-select column_name, data_type from information_schema.columns
- where table_schema = 'public' and table_name = 'products'
-   and column_name in ('version','last_write_id');
+- `supabase/config.js` is the only file with a project in it. Empty means "this browser only".
+- The storefront reads products through `store.js`; with a config it fetches rows from `/rest/v1/products`, without one it reads localStorage. No page knows the difference.
+- The admin signs in through Supabase auth. There is no password in the shipped JavaScript.
+- Products are rows in `products`; photos are rows in `product_images` with a `role` of `flat`, `model` or `flip`.
+- Settings, page copy, orders and customers are one JSON row in `shop_state`, so the panel keeps working exactly as it does today.
 
-select routine_name from information_schema.routines
- where routine_schema = 'public'
-   and routine_name in ('save_product','place_order','delete_product');
-```
+## What is enforced in the database
 
-Pass: three tables (`products`, `product_images`, `shop_state`), two columns
-(`version` integer, `last_write_id` text), three functions.
-Failure: a missing name means `schema.sql` did not finish; re-run it and read
-the first error, do not skip ahead.
+- Anyone, signed in or not, can read products where `visible` is true. That is the shop.
+- Only a signed-in user can read hidden products, and only their own.
+- Only the owner of a row can insert, update or delete it.
+- Photos inherit their product's visibility and ownership.
 
----
+## What connecting the database does and does not change
 
-## 1. Optimistic concurrency
+- **Before it is connected**, every order, product and customer lives in the browser that created it. An order placed by a customer on their own phone is saved on *their* phone. The shop's admin, on another machine, cannot see it, and the track page on another machine cannot find it either. That is not a bug to be papered over: it is what browser storage is. The admin says so in one line above the orders table, and the track page says so instead of "not found", with a WhatsApp button carrying the order number.
+- **WhatsApp is the only handoff between devices** until the database is connected. That is why every order ends with a WhatsApp message carrying its number, and why the manual entry in the admin exists: a WhatsApp order that arrives on the shop's phone is recorded in under a minute, gets the same HM number and the same status history as one placed on the site.
+- **After it is connected**, orders and products go to `shop_state` and `products`, so every device reads the same rows. Anything still sitting only on a device is moved once, with ارفع بيانات الجهاز.
+- **Order numbers** are a counter kept in the shop data (`settings.lastOrderNo`), starting at HM-1042. Connecting the database does not renumber anything, and two devices that each recorded orders while disconnected will both have used the same numbers. Push the device that matters first, then reconcile by hand if both were used.
 
-```sql
-select id, name, price, version from public.products order by sort limit 1;
-```
+## Testing the policies yourself
 
-Note the id (`P`) and the version (`V`). Open two SQL tabs and run one call in
-each, both with the same `V`:
-
-```sql
--- tab 1
-select public.save_product(
-  '{"id":"P","name":"edited by tab 1","price":1111}'::jsonb, V, 'runbook-w1');
-
--- tab 2
-select public.save_product(
-  '{"id":"P","name":"edited by tab 2","price":2222}'::jsonb, V, 'runbook-w2');
-```
-
-Pass: tab 1 returns `"status":"ok"` at version `V+1`; tab 2 returns
-`"status":"conflict"` with tab 1's values in its `row`. Then:
-
-```sql
-select name, price, version from public.products where id = 'P';
-```
-Pass: `edited by tab 1`, `1111`, `V+1`. Nothing from tab 2 was written.
-Failure: tab 2 returns `ok`, or the row shows `2222`. Stop — the panel can
-silently overwrite.
-
-In the app: the same product open in two browser tabs. Save a price in tab A,
-then a different price in tab B. Pass: tab B shows the sheet headed
-"حد عدّل المنتج ده قبلك" with both versions and two buttons, and the stored row
-stays tab A's until a choice is made.
-
----
-
-## 2. Idempotent writes
-
-With the version you now have (`V+1`), run the same call twice:
-
-```sql
-select public.save_product(
-  '{"id":"P","name":"edited by tab 1","price":3333}'::jsonb, V+1, 'runbook-w3');
-select public.save_product(
-  '{"id":"P","name":"edited by tab 1","price":3333}'::jsonb, V+1, 'runbook-w3');
-```
-
-Pass: first `ok` at `V+2`; second `"status":"replayed"` at `V+2`, written once.
-Failure: the second returns `conflict` (write id not matched) or `ok` at `V+3`
-(applied twice).
-
----
-
-## 3. Single flight
-
-No SQL. Edit a product with DevTools → Network → Slow 3G, press save twice.
-
-Pass: one `POST /rest/v1/rpc/save_product` (plus its `OPTIONS` preflight), the
-button reads "بيتحفظ…" and stays disabled for the whole flight, the sheet
-closes once, the version rises by exactly one.
-Failure: two `POST`s, or the button re-enables before the response.
-
-Connection drop: with the request in flight, set the network to Offline.
-Pass: the sheet stays open with the edited values, the button re-enables, and a
-message says the save failed. Failure: the sheet closes, or a success toast.
-
----
-
-## 4. Orders
-
-```sql
-select id, sizes from public.products where id = 'P';
-```
-
-Submit the same order twice:
-
-```sql
-select public.place_order('{"id":"runbook-o1","no":"R1","total":1111,
-  "items":[{"id":"P","size":"S","qty":1}]}'::jsonb);
-select public.place_order('{"id":"runbook-o1","no":"R1","total":1111,
-  "items":[{"id":"P","size":"S","qty":1}]}'::jsonb);
-```
-
-Pass: first `ok`, second `"status":"replayed"`, and:
-
-```sql
-select jsonb_array_length(data->'orders') as orders from public.shop_state where id = 'default';
-select sizes->>'S' as s from public.products where id = 'P';
-```
-Pass: exactly one new order `runbook-o1`, stock down by exactly one.
-Failure: two orders, or stock down twice.
-
-Atomicity: submit an order whose second line names a product that does not
-exist — `[{"id":"P","size":"S","qty":1},{"id":"nope","size":"S","qty":1}]`.
-Pass: the function errors, no order is stored, `P`'s stock unchanged.
-Failure: the order lands with only one line applied.
-
----
-
-## 5. Reads that matter
-
-Open the products list in tab A. In tab B, delete a product.
-
-Pass: tab A drops the row on its own within a second or two (live), or on the
-next focus/visibility change (refetch), and never shows a deleted row as live.
-
-Channel drop: DevTools → Network → Offline for ten seconds, then back online.
-Pass: the header shows "التحديث المباشر اتقطع — اللوحة بتحدث نفسها لما ترجع
-للتاب" and a tab switch brings the list up to date. Failure: no line, or the
-list stays stale after focus.
-
----
-
-## 6. Uploads and cleanup
-
-Add two photos to the same product from two tabs at once.
-
-```sql
-select name, (storage.foldername(name))[1] as folder from storage.objects
- where bucket_id = 'product-images' order by created_at desc limit 4;
-```
-
-Pass: both files exist under `products/<productId>/` with different names
-(timestamp plus random suffix) and both appear on the product.
-Failure: one overwrote the other, or a name is not unique.
-
-Cleanup:
-
-```sql
-select public.delete_product('P');
-select count(*) from storage.objects where bucket_id='product-images' and name like 'products/P/%';
-select count(*) from public.product_images where product_id = 'P';
-```
-Pass: product row gone, both counts 0.
-Failure: files or image rows survive the delete.
-
----
-
-## 7. Row-level security: one shop cannot read another's rows
-
-The check that matters most; everything else is a convenience.
-
-1. Create a second user (Authentication → Users → Add user, e.g.
-   `second@example.com`).
-2. Sign in once through the app as the owner, then in the console on the admin
-   page:
+Sign out, open the browser console on the site and run:
 
 ```js
-const s = await window.HOMEN.authSession();
-const r = await fetch('https://<project>.supabase.co/rest/v1/products?select=id,owner', {
-  headers: { apikey: '<anon>', Authorization: 'Bearer ' + s.access_token }
-});
-console.log(await r.json());
+// an anonymous read of published products: must return rows
+await (await fetch(CONFIG_URL + '/rest/v1/products?select=id', { headers: { apikey: ANON } })).json()
+
+// an anonymous write: must fail with 401 or 403
+await fetch(CONFIG_URL + '/rest/v1/products', {
+  method: 'POST',
+  headers: { apikey: ANON, 'Content-Type': 'application/json' },
+  body: JSON.stringify([{ id: 'x', name: 'x' }])
+})
 ```
 
-3. Repeat with the second user's token.
-
-Pass: the owner sees their rows; the second user gets `[]`.
-Failure: the second user sees any row that is not theirs.
-
-Hidden products stay hidden from a visitor:
-
-```js
-const r = await fetch('https://<project>.supabase.co/rest/v1/products?select=id,visible',
-  { headers: { apikey: '<anon>' } });
-console.log((await r.json()).every(p => p.visible === true));
-```
-Pass: `true`, and the hidden product's id is absent.
-Failure: a `visible:false` row appears.
-
-Writes as the second user:
-
-```text
-PATCH  /rest/v1/products?id=eq.P   body: {"price": 1}
-DELETE /rest/v1/products?id=eq.P
-```
-Pass: both affect 0 rows and `P` is unchanged.
-Failure: either succeeds.
-
----
-
-## What this pass does not cover
-
-- Load and latency beyond the single-flight check.
-- Realtime under packet loss: the fallback is tested by going offline, not by a
-  half-open socket.
-- Two owners on one project: the policies are written for one owner. If a second
-  shop ever shares the project, re-run section 7 with both.
-
-Record the output of every pass line in the PR description when this is done.
+Then sign in as the owner and repeat the second call with `Authorization: Bearer <the access token>`: it must succeed.
