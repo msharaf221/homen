@@ -1386,7 +1386,12 @@ body.is-at-top[data-page="product"] .head::before { opacity: 1; }
    so on a page that opens on a photo they were the only dark things in a
    clear bar. inherit hands the choice back to .head. */
 .head .b--icon { color: inherit; }
-/* about and contact open on a photograph whose top is a blown-out window,
-   so the controls there are ink, not paper */
-body.is-at-top[data-page="about"] .head,
-body.is-at-top[data-page="contact"] .head { color: var(--r-ink); }
+/* about opens on a photograph whose top is a blown-out window, so the
+   controls there are ink, not paper; contact opens on ink and keeps paper */
+body.is-at-top[data-page="about"] .head { color: var(--r-ink); }
+
+/* contact does not need a photograph: a shorter ink opening puts the
+   WhatsApp row higher on the page, and it stops the contact page opening
+   on the same frame as the about page */
+.hero.hero--plain { height: 44svh; min-height: 300px; background: var(--r-ink); }
+.hero.hero--plain .hero__in { bottom: 44px; }
