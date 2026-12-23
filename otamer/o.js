@@ -12,6 +12,16 @@
 
   /* ---------- helpers ---------- */
 
+  /* one busy pattern for every action: the width is locked before the label
+     changes, so a button never jumps under the pointer */
+  function busyBtn(btn, on, busyText, idleText) {
+    if (!btn) return;
+    if (on && !btn.style.minWidth) btn.style.minWidth = Math.round(btn.getBoundingClientRect().width) + 'px';
+    btn.disabled = !!on;
+    btn.classList.toggle('is-busy', !!on);
+    if (busyText || idleText) btn.textContent = on ? (busyText || btn.textContent) : (idleText || btn.textContent);
+  }
+
   function toast(msg) {
     var t = $('#toastA');
     t.textContent = msg;
@@ -681,11 +691,11 @@
           '<div class="form-actions"><button class="b b--md b--destructive" id="delYes" type="button">أيوه، احذف</button><button class="b b--md b--secondary" type="button" data-close-drawer>لأ</button></div>'
         ].join(''));
         $('#delYes').addEventListener('click', function () {
-          var b = $('#delYes'); b.disabled = true; b.textContent = 'بيتحذف…';
+          var b = $('#delYes'); busyBtn(b, true, 'بيتحذف…', 'أيوه، احذف');
           Promise.resolve(S.deleteProduct(id)).then(function () {
             closeDrawer(); toast('اتحذف'); paintProducts();
           }).catch(function (err) {
-            b.disabled = false; b.textContent = 'أيوه، احذف';
+            busyBtn(b, false, 'بيتحذف…', 'أيوه، احذف');
             toast('الحذف فشل — ' + ((err && err.message) || 'جرب تاني'));
           });
         });
@@ -802,12 +812,12 @@
       row.querySelectorAll('[data-srow-size]').forEach(function (i) {
         sizes[i.getAttribute('data-srow-size')] = Math.max(0, Math.floor(Number(i.value) || 0));
       });
-      btn.disabled = true; btn.textContent = 'بيتحفظ…';
+      busyBtn(btn, true, 'بيتحفظ…', 'حفظ');
       var writeId = 'w-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       Promise.resolve(S.upsertProduct(Object.assign({}, p, { sizes: sizes }), { baseVersion: p.version || 0, writeId: writeId }))
         .then(function () { toast('اتحفظ المخزون'); viewStock(); })
         .catch(function (err) {
-          btn.disabled = false; btn.textContent = 'حفظ';
+          busyBtn(btn, false, 'بيتحفظ…', 'حفظ');
           if (err && err.conflict) { conflictSheet(err.conflict, writeId, Object.assign({}, p, { sizes: sizes })); return; }
           var line = row.querySelector('.perr');
           if (!line) { line = document.createElement('span'); line.className = 'perr'; row.appendChild(line); }
@@ -937,11 +947,11 @@
 
     var delBtn = $('#delFromForm');
     if (delBtn) delBtn.addEventListener('click', function () {
-      delBtn.disabled = true; delBtn.textContent = 'بيتحذف…';
+      busyBtn(delBtn, true, 'بيتحذف…', 'حذف المنتج');
       Promise.resolve(S.deleteProduct(p.id)).then(function () {
         closeDrawer(); toast('اتحذف'); if ($('#plist')) paintProducts(); else render();
       }).catch(function (err) {
-        delBtn.disabled = false; delBtn.textContent = 'حذف المنتج';
+        busyBtn(delBtn, false, 'بيتحذف…', 'حذف المنتج');
         toast('الحذف فشل — ' + ((err && err.message) || 'جرب تاني'));
       });
     });
@@ -950,8 +960,7 @@
     var saveLabel = saveBtn ? saveBtn.textContent : '';
     function saving(on) {
       if (!saveBtn) return;
-      saveBtn.disabled = !!on;
-      saveBtn.textContent = on ? 'بيتحفظ…' : saveLabel;
+      busyBtn(saveBtn, on, 'بيتحفظ…', saveLabel);
     }
 
     $('#productForm').addEventListener('submit', function (e) {
@@ -1045,8 +1054,7 @@
         toast('اتحفظ فوق النسخة الجديدة');
         viewProducts();
       }).catch(function (e) {
-        btn.disabled = false;
-        btn.textContent = 'احفظ نسختي';
+        busyBtn(btn, false, 'بيتحفظ…', 'احفظ نسختي');
         toast('الحفظ فشل — ' + ((e && e.message) || ''));
       });
     });
