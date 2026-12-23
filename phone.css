@@ -66,7 +66,7 @@
   .split__title { font-size: 26px; line-height: 32px; }
   .split__kick { font-size: 11px; }
   .split__btns { flex-direction: column; gap: 8px; margin-top: 14px; }
-  .split__btns .btn { flex: 0 0 auto; width: 100%; height: 48px; font-size: 12px; justify-content: center; }
+  .split__btns .btn { flex: 0 0 auto; width: auto; height: 48px; font-size: 12px; justify-content: center; }
 
   .section { padding: 40px 0; }
   .statement { padding: 0; }
@@ -373,4 +373,9 @@
    768 and 1023 only a coarse pointer keeps the sheet. */
 @media (min-width: 768px) and (pointer: fine), (min-width: 1024px) {
   .sortbtn, .sheet, .pd__dots { display: none !important; }
+}
+
+/* from 720 up the two hero buttons sit side by side, even on a narrow screen */
+@media (min-width: 720px) {
+  .split__btns { flex-direction: row; gap: 2px; }
 }
