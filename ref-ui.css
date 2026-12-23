@@ -1267,7 +1267,7 @@ body.view-flat .card__wish { opacity: .45; pointer-events: auto; }
 @media (min-width: 720px) { .split__btns { flex-direction: row; gap: 2px; } }
 
 /* the note sits in the same gutter as the toolbar at every width */
-.model-note { padding: 0 var(--r-pad); }
+.model-note { padding: 0 var(--r-pad); margin-bottom: 8px; }
 
 /* ============ the button system ============
    One definition, four roles, four sizes. Height is the hit area, so the focus
