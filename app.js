@@ -138,7 +138,9 @@
 
   function openCheckout() {
     var modal = q('#checkoutModal');
-    if (modal && !modal._orderId) modal._orderId = 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    /* a fresh id for every checkout: two orders placed in the same visit are
+       two orders, and a retried submit inside one checkout is still one */
+    if (modal) modal._orderId = 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     var items = S.cartDetailed();
     if (!items.length) { toast('السلة فاضية'); return; }
     var t = S.totals(items);

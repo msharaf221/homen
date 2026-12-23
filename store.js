@@ -805,15 +805,21 @@
     var p = product(id);
     if (!p) return null;
     qty = Math.max(1, Number(qty) || 1);
+    /* the cart can never hold more than the size has: the shop is not asked to
+       deliver a piece that is not there */
+    var cap = (p.sizes && typeof p.sizes[size] === 'number') ? p.sizes[size] : Infinity;
+    if (cap <= 0) return setCart(cart());
     var items = cart();
     var line = items.filter(function (l) { return l.id === id && l.size === size; })[0];
-    if (line) { line.qty += qty; } else { items.push({ id: id, size: size, qty: qty }); }
+    if (line) { line.qty = Math.min(cap, line.qty + qty); } else { items.push({ id: id, size: size, qty: Math.min(cap, qty) }); }
     return setCart(items);
   }
 
   function updateQty(id, size, qty) {
+    var p = product(id);
+    var cap = (p && p.sizes && typeof p.sizes[size] === 'number') ? p.sizes[size] : Infinity;
     var items = cart().map(function (l) {
-      if (l.id === id && l.size === size) l.qty = Math.max(0, Number(qty) || 0);
+      if (l.id === id && l.size === size) l.qty = Math.min(cap, Math.max(0, Number(qty) || 0));
       return l;
     }).filter(function (l) { return l.qty > 0; });
     return setCart(items);
@@ -856,6 +862,12 @@
   function createOrder(payload) {
     payload = payload || {};
     var d = data();
+    /* the id is minted once per checkout, and a retried submit carries the same
+       one: the order that already exists is handed back, never a second order */
+    if (payload.id) {
+      var already = (d.orders || []).filter(function (o) { return o.id === payload.id; })[0];
+      if (already) return { ok: true, order: already, replayed: true };
+    }
     var manual = payload.source === 'manual';
     var items = manual ? (payload.items || []) : cartDetailed();
     if (!items.length) return { ok: false, error: manual ? 'ضيف صنف واحد على الأقل' : 'السلة فاضية' };
@@ -1018,6 +1030,7 @@
     lines.push('');
     lines.push('الاسم: ' + order.customer.name);
     lines.push('الموبايل: ' + order.customer.phone);
+    if (order.customer.altPhone) lines.push('موبايل تاني: ' + order.customer.altPhone);
     if (order.customer.governorate) lines.push('المحافظة: ' + order.customer.governorate);
     lines.push('العنوان: ' + order.customer.address);
     if (order.customer.notes) lines.push('ملاحظات: ' + order.customer.notes);
