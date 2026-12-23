@@ -234,9 +234,9 @@
     q('#checkoutStage').innerHTML = [
       '<div class="mono" style="color:var(--mute)">Order placed</div>',
       '<h3>تم تسجيل طلبك ✓</h3>',
-      '<p style="font-size:14px;line-height:1.7;color:#444">رقم الطلب <b>' + esc(o.no) + '</b><br>',
+      '<p style="font-size:14px;line-height:1.7;color:#444">رقمك المرجعي <b class="order-no">' + esc(o.ref || o.no) + '</b><br>',
       'الإجمالي ' + S.money(o.total) + ' — ' + ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي', vodafone: 'فودافون كاش' }[o.payment] || o.payment) + '</p>',
-      '<p style="font-size:13px;color:#666;line-height:1.7">ابعتلنا نفس الطلب على واتساب عشان نأكده ونحدد ميعاد التوصيل.</p>',
+      '<p style="font-size:13px;color:#666;line-height:1.7">ده رقمك انت عندنا. المحل بيدّي الأوردر رقم بتاعه لما يأكده معاك على واتساب. ابعتلنا نفس الطلب على واتساب عشان نأكده ونحدد ميعاد التوصيل.</p>',
       '<a class="b b--md b--primary b--block" href="' + wa + '" target="_blank" rel="noopener" style="margin-top:8px"><span>أكد على واتساب</span></a>',
       '<button class="b b--md b--secondary b--block" data-close-checkout style="margin-top:10px;border-color:#0b0b0b;color:#0b0b0b;background:transparent"><span>قفل</span></button>'
     ].join('');

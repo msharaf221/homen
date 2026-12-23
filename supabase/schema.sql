@@ -202,6 +202,12 @@ $$;
 -- place_order: the order row and the stock it consumes are one transaction.
 -- The order carries its own id from the moment the customer submits, so a
 -- retried submit returns the first order instead of making a second one.
+--
+-- An order has two numbers and they belong to different people:
+--   ref  the customer's own reference, made on their device (R-K7Q-1001)
+--   no   the shop's number (HM-1042), assigned by the admin from the shop
+--        counter, never by the device that placed the order. A row arrives
+--        here with ref set and no empty; the admin fills no on first view.
 create or replace function public.place_order(p_order jsonb)
 returns jsonb
 language plpgsql

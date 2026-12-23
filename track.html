@@ -55,10 +55,10 @@
   <section class="section light-block">
     <div class="wrap" style="max-width:640px">
       <div class="mono" style="color:var(--mute);margin-bottom:18px">// Track an order</div>
-      <p style="font-size:14.5px;line-height:1.9;color:var(--mute);margin-top:0">اكتب رقم الأوردر (زي HM-1042) وآخر ٤ أرقام من الموبايل.</p>
+      <p style="font-size:14.5px;line-height:1.9;color:var(--mute);margin-top:0">اكتب رقمك المرجعي (زي R-K7Q-1001) أو رقم المحل (زي HM-1042) وآخر ٤ أرقام من الموبايل.</p>
       <div class="tk-form">
-        <label class="tk-field"><span>Order number</span>
-          <input id="tkNo" inputmode="text" placeholder="HM-1042"></label>
+        <label class="tk-field"><span>Your reference or the shop's number</span>
+          <input id="tkNo" inputmode="text" placeholder="R-K7Q-1001 / HM-1042"></label>
         <label class="tk-field"><span>Phone (last 4)</span>
           <input id="tkPhone" inputmode="tel" placeholder="4939"></label>
       </div>
@@ -152,7 +152,7 @@
       out.innerHTML = [
         '<div style="border:1px solid var(--line);padding:18px;background:#fff">',
         '<p style="margin:0 0 10px;font-size:14.5px;line-height:1.9">الأوردر ده مش موجود على الجهاز اللي انت فاتح منه الموقع دلوقتي. الأوردرات بتتحفظ على الجهاز اللي اتعمل عليه الأوردر، فلو انت طلبت من تليفون تاني مش هتلاقيه هنا.</p>',
-        '<p style="margin:0 0 14px;font-size:13.5px;line-height:1.9;color:var(--mute)">ابعتلنا رقم الأوردر على واتساب وهنقولك هو فين.</p>',
+        '<p style="margin:0 0 14px;font-size:13.5px;line-height:1.9;color:var(--mute)">ابعتلنا رقمك المرجعي على واتساب وهنقولك هو فين.</p>',
         '<a class="b b--md b--primary" href="' + waLink(no) + '" target="_blank" rel="noopener">اسأل على واتساب عن ' + esc(no) + '</a>',
         '</div>'
       ].join('');
@@ -172,7 +172,7 @@
     }).join('');
     out.innerHTML = [
       '<div style="border:1px solid var(--line);padding:18px;background:#fff">',
-      '<div class="mono order-no" style="font-size:12px;color:var(--mute)">' + esc(o.no) + '</div>',
+      '<div class="mono order-no" style="font-size:12px;color:var(--mute)">' + (o.no ? esc(o.no) : '') + (o.no && o.ref ? ' · ' : '') + (o.ref ? 'مرجعك ' + esc(o.ref) : '') + '</div>',
       '<div style="font-size:19px;margin:6px 0 14px">' + esc(flow[o.status] || o.status) + '</div>',
       hist,
       '<div style="margin-top:14px">', lines, '</div>',

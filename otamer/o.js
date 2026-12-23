@@ -208,7 +208,17 @@
 
   /* ---------- views ---------- */
 
+  /* an order that came in from the site carries the customer's reference and
+     no shop number; the shop gives it one here, once, the first time it is
+     looked at. The customer's phone never decides a shop number. */
+  function numberIncoming() {
+    var ids = S.data().orders.filter(function (o) { return !o.no; }).map(function (o) { return o.id; });
+    ids.forEach(function (id) { S.ensureNo(id); });
+    return ids.length;
+  }
+
   function render() {
+    numberIncoming();
     var v = (location.hash || '#overview').replace('#', '');
     if (!['overview', 'orders', 'products', 'stock', 'customers', 'content', 'settings', 'backup', 'more'].includes(v)) v = 'overview';
     currentView = v;
@@ -327,7 +337,7 @@
       recent.length ? '<table class="table"><thead><tr><th>رقم</th><th>العميل</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>' +
         recent.map(function (o) {
           var s = STATUS[o.status] || STATUS.new;
-          return '<tr><td class="c-title mono">' + esc(o.no) + '</td><td data-label="العميل">' + esc(o.customer.name) + '</td><td data-label="الإجمالي">' + S.money(o.total) + '</td><td data-label="الحالة"><span class="pill ' + s.cls + '">' + s.label + '</span></td><td data-label="التاريخ" class="c-extra">' + dateAr(o.createdAt) + '</td></tr>';
+          return '<tr><td class="c-title mono">' + esc(o.no) + (o.ref ? '<div class="mono" style="font-size:10.5px;color:var(--mute);letter-spacing:0">' + esc(o.ref) + '</div>' : '') + '</td><td data-label="العميل">' + esc(o.customer.name) + '</td><td data-label="الإجمالي">' + S.money(o.total) + '</td><td data-label="الحالة"><span class="pill ' + s.cls + '">' + s.label + '</span></td><td data-label="التاريخ" class="c-extra">' + dateAr(o.createdAt) + '</td></tr>';
         }).join('') + '</tbody></table>' : '<div class="empty"><b>مفيش أوردرات لسه</b><span>أي أوردر من الموقع هيظهر هنا.</span><a class="b b--md b--primary" href="#products">المنتجات</a></div>',
       '</div>'
     ].join('');
@@ -353,7 +363,7 @@
         orders.filter(function (o) { return filter === 'all' || o.status === filter; }).map(function (o) {
           var s = STATUS[o.status] || STATUS.new;
           return '<tr>' +
-            '<td class="c-title mono order-no">' + esc(o.no) + '</td>' +
+            '<td class="c-title mono order-no">' + esc(o.no) + (o.ref ? '<div class="mono" style="font-size:10.5px;color:var(--mute);letter-spacing:0">' + esc(o.ref) + '</div>' : '') + '</td>' +
             '<td data-label="التاريخ" class="c-extra">' + dateAr(o.createdAt) + '</td>' +
             '<td data-label="العميل">' + esc(o.customer.name) + '</td>' +
             '<td data-label="الموبايل" class="mono">' + esc(o.customer.phone) + '</td>' +
@@ -388,6 +398,7 @@
       '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">العميل</h3>',
       '<div class="form-grid">',
       '<div class="f"><label>الاسم</label><input id="moName" required></div>',
+      '<div class="f f--full"><label>الرقم المرجعي اللي العميل بعته (اختياري)</label><input id="moRef" placeholder="R-K7Q-1001"></div>',
       '<div class="f"><label>الموبايل</label><input id="moPhone" inputmode="tel" required placeholder="01..."></div>',
       '<div class="f"><label>المحافظة</label><input id="moGov"></div>',
       '<div class="f"><label>العنوان</label><input id="moAddr"></div>',
@@ -472,11 +483,12 @@
         source: 'manual', items: MO.lines, name: name, phone: phone,
         governorate: ($('#moGov').value || '').trim(),
         address: ($('#moAddr').value || '').trim(),
-        shipping: Number($('#moShip').value) || 0
+        shipping: Number($('#moShip').value) || 0,
+        ref: ($('#moRef').value || '').trim()
       });
       if (!res.ok) return fail(res.error || 'ماحصلش');
       closeDrawer();
-      toast('اتسجل ' + res.order.no);
+      toast('اتسجل ' + res.order.no + (res.order.ref ? ' · مرجع العميل ' + res.order.ref : ''));
       viewOrders();
     });
   }
@@ -485,7 +497,7 @@
     var o = S.data().orders.filter(function (x) { return x.id === id; })[0];
     if (!o) return;
     var s = STATUS[o.status] || STATUS.new;
-    var wa = S.waLink('أوردر ' + o.no + ' — ' + o.customer.name + '\n' + o.customer.phone + '\nالإجمالي ' + S.money(o.total));
+    var wa = S.waLink('أوردر ' + o.no + (o.ref ? ' (مرجع العميل ' + o.ref + ')' : '') + ' — ' + o.customer.name + '\n' + o.customer.phone + '\nالإجمالي ' + S.money(o.total));
 
     openDrawer('أوردر ' + o.no, [
       '<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">',
@@ -493,6 +505,7 @@
       '  <span class="pill">' + (PAY[o.payment] || o.payment) + '</span>',
       '  <span class="pill">' + dateAr(o.createdAt) + '</span>',
       '</div>',
+      (o.ref ? '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">مرجع العميل</h3><div class="mono order-no" style="font-size:13px">' + esc(o.ref) + '</div></div>' : ''),
       '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">القطع</h3>',
       o.items.map(function (l) {
         return '<div class="order-line"><span>' + esc(l.name) + ' — ' + esc(l.color) + ' / ' + esc(l.size) + ' × ' + l.qty + '</span><b>' + S.money(l.lineTotal) + '</b></div>';
