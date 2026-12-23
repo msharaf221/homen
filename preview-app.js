@@ -324,8 +324,10 @@
     var colors = sibs.length;
     var href = 'preview-product.html?id=' + encodeURIComponent(p.id);
     var swatches = sibs.slice(0, 4).map(function (x) {
+      var hex = S.colourHex ? S.colourHex(x.color) : null;
+      var paint = hex ? '--sw:' + hex : '--sw-img:url(' + esc(S.imagesOf(x).flat) + ')';
       return '<button class="card__sw' + (x.id === p.id ? ' is-on' : '') + '" type="button" data-swap="' + esc(x.id) +
-        '" style="background-image:url(' + esc(S.imagesOf(x).flat) + ')" title="' + esc(x.color) +
+        '" style="' + paint + '" title="' + esc(x.color) +
         '" aria-label="' + esc(x.color) + '"' + (x.id === p.id ? ' aria-pressed="true"' : ' aria-pressed="false"') + '></button>';
     }).join('');
 

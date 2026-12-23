@@ -286,6 +286,39 @@
     return d;
   }
 
+  /* Colour names are the only colour data the products carry, so the swatch
+     draws a flat disc from this map and falls back to the photograph only for a
+     name it does not know. A two-tone name uses its first tone. */
+  var COLOUR_HEX = {
+    BLACK: '#0b0b0b',
+    WHITE: '#f5f4f1',
+    OFFWHITE: '#efece6',
+    GREY: '#8c8c8c',
+    GRAY: '#8c8c8c',
+    CHARCOAL: '#3a3a3a',
+    NAVY: '#1b2a41',
+    BLUE: '#2c4368',
+    GREEN: '#2f4a37',
+    OLIVE: '#5a5f43',
+    BROWN: '#4a342a',
+    BEIGE: '#d8cdb9',
+    CREAM: '#ece5d6',
+    SAND: '#d3c3a3',
+    RED: '#8c2b2b',
+    BURGUNDY: '#5c1f26',
+    PURPLE: '#4b3357',
+    PINK: '#d9b3b6',
+    YELLOW: '#d8c25a',
+    ORANGE: '#b7642c'
+  };
+
+  function colourHex(name) {
+    var raw = String(name || '').toUpperCase();
+    var first = raw.split('/')[0].trim();
+    var key = first.replace(/[^A-Z]/g, '');
+    return COLOUR_HEX[key] || null;
+  }
+
   function imagesOf(p) {
     var list = normImages(p && p.images);
     var by = function (role) {
@@ -907,6 +940,7 @@
     cart: cart,
     addToCart: addToCart,
     imagesOf: imagesOf,
+    colourHex: colourHex,
     hasModel: hasModel,
     ROLES: ROLES,
     updateQty: updateQty,
