@@ -48,7 +48,6 @@
     <span class="launch-head__ar">الإصدارات</span>
   </div>
 
-  <nav class="catline" id="catLine" aria-label="Categories"></nav>
 
   <section class="caps" aria-label="Collections" tabindex="0">
     <a class="caps__tile" href="preview-shop.html?cat=hoodies">
@@ -66,11 +65,20 @@
   </section>
   <div class="caps-rail" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
 
-  <div class="toolbar">
+  <div class="toolbar toolbar--wrap">
     <div class="toolbar__left">
-      <button class="viewswitch viewswitch--pill" dir="rtl" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="على موديل"><span class="ms__thumb" aria-hidden="true"></span><span class="ms__opt" data-view="flat">بدون موديل</span><span class="ms__opt" data-view="model">على موديل</span></button>
+      <nav class="catline catline--chips" id="catLine" aria-label="Categories"></nav>
     </div>
     <div class="toolbar__right">
+      <select class="select select--size" id="sizeFilter" aria-label="Size">
+        <option value="all">Size: all</option>
+        <option value="S">S</option>
+        <option value="M">M</option>
+        <option value="L">L</option>
+        <option value="XL">XL</option>
+        <option value="XXL">XXL</option>
+      </select>
+      <button class="viewswitch viewswitch--pill" dir="rtl" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="على موديل"><span class="ms__thumb" aria-hidden="true"></span><span class="ms__opt" data-view="flat">بدون موديل</span><span class="ms__opt" data-view="model">على موديل</span></button>
       <span class="toolbar__count" id="toolbarCount">0</span>
       <span class="toolbar__label">Sort</span>
       <select class="select" id="sortSelect" aria-label="Sort">
@@ -86,17 +94,20 @@
   <p class="model-note">مفيش قطعة عندها صورة على موديل لحد دلوقتي — الكروت بتفضل على الصورة المسطحة.</p>
 
   <div class="grid-products" id="shopGrid" data-cols="4"></div>
+
   <div class="sheet" id="sortSheet" aria-hidden="true">
     <div class="sheet__veil" data-close-sort></div>
     <div class="sheet__panel" role="dialog" aria-modal="true" aria-label="Sort">
-      <div class="sheet__head"><b>Sort</b><button class="sheet__x" type="button" data-close-sort aria-label="Close">✕</button></div>
+      <div class="sheet__head">
+        <b>Sort</b>
+        <button class="sheet__x" type="button" data-close-sort aria-label="Close">✕</button>
+      </div>
       <button class="sheet__opt is-on" type="button" data-sort-opt="new">Newest<i></i></button>
       <button class="sheet__opt" type="button" data-sort-opt="price-asc">Price ↑<i></i></button>
       <button class="sheet__opt" type="button" data-sort-opt="price-desc">Price ↓<i></i></button>
       <button class="sheet__opt" type="button" data-sort-opt="name">A–Z<i></i></button>
     </div>
   </div>
-
 </main>
 
 <footer class="foot">
@@ -125,9 +136,9 @@
       <div>
         <h4>Help</h4>
         <ul>
-          <li><a href="preview-contact.html">Shipping &amp; returns</a></li>
-          <li><a href="preview-contact.html">Size guide</a></li>
-          <li><a href="preview-contact.html">Track an order</a></li>
+          <li><a href="preview-shipping-returns.html">Shipping &amp; returns</a></li>
+          <li><a href="preview-size-guide.html">Size guide</a></li>
+          <li><a href="preview-track.html">Track an order</a></li>
         </ul>
       </div>
       <div>

@@ -348,15 +348,17 @@
 
     $('#view').innerHTML = [
       '<div class="panel"><div class="panel__head"><h3>الأوردرات (' + orders.length + ')</h3>',
+      '<button class="b b--sm b--primary" id="newOrder">سجّل أوردر</button>',
       '<select class="b b--sm b--secondary" id="orderFilter" style="height:34px">',
       '<option value="all">كل الحالات</option>',
       Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (filter === k ? ' selected' : '') + '>' + STATUS[k].label + '</option>'; }).join(''),
       '</select></div>',
+      '<p class="note-device">الأوردرات اللي على الجهاز ده هي اللي اتسجلت هنا، لحد ما تتوصل قاعدة بيانات المحل.</p>',
       orders.length ? '<table class="table"><thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الموبايل</th><th>القطع</th><th>الإجمالي</th><th>الدفع</th><th>الحالة</th><th></th></tr></thead><tbody>' +
         orders.filter(function (o) { return filter === 'all' || o.status === filter; }).map(function (o) {
           var s = STATUS[o.status] || STATUS.new;
           return '<tr>' +
-            '<td class="c-title mono">' + esc(o.no) + '</td>' +
+            '<td class="c-title mono order-no">' + esc(o.no) + '</td>' +
             '<td data-label="التاريخ" class="c-extra">' + dateAr(o.createdAt) + '</td>' +
             '<td data-label="العميل">' + esc(o.customer.name) + '</td>' +
             '<td data-label="الموبايل" class="mono">' + esc(o.customer.phone) + '</td>' +
@@ -372,6 +374,116 @@
 
     var f = $('#orderFilter');
     if (f) f.addEventListener('change', viewOrders);
+    var n = $('#newOrder');
+    if (n) n.addEventListener('click', function () { manualOrder(); });
+  }
+
+  /* ---------- an order taken on the phone, recorded here ----------
+     The same shape as a checkout order: same short number, same status
+     history, same detail screen. Nothing about it is a second-class record. */
+  var MO = { lines: [], err: '' };
+
+  function manualOrder() {
+    MO = { lines: [], err: '' };
+    var prods = S.products({ includeHidden: false });
+    var opts = prods.map(function (p) {
+      return '<option value="' + esc(p.id) + '">' + esc(p.name + ' — ' + p.color) + '</option>';
+    }).join('');
+    openDrawer('أوردر من التليفون', [
+      '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">العميل</h3>',
+      '<div class="form-grid">',
+      '<div class="f"><label>الاسم</label><input id="moName" required></div>',
+      '<div class="f"><label>الموبايل</label><input id="moPhone" inputmode="tel" required placeholder="01..."></div>',
+      '<div class="f"><label>المحافظة</label><input id="moGov"></div>',
+      '<div class="f"><label>العنوان</label><input id="moAddr"></div>',
+      '</div></div>',
+      '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">القطع</h3>',
+      '<div class="form-grid">',
+      '<div class="f f--full"><label>الصنف</label><select id="moProd" class="mo-prod">' + opts + '</select></div>',
+      '<div class="f"><label>المقاس</label><select id="moSize"></select></div>',
+      '<div class="f"><label>الكمية</label><input id="moQty" type="number" min="1" value="1" step="1"></div>',
+      '<div class="f f--full"><button class="b b--sm b--secondary" id="moAdd" type="button">أضف الصنف</button></div>',
+      '</div>',
+      '<div id="moLines" style="margin-top:10px"></div>',
+      '</div>',
+      '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">الحساب</h3>',
+      '<div class="form-grid">',
+      '<div class="f"><label>الشحن (جنيه)</label><input id="moShip" type="number" min="0" step="1" value="' + (Number(S.data().settings.shipping) || 0) + '"></div>',
+      '<div class="f"><label>الإجمالي</label><div id="moTotal" class="mono" style="padding-top:10px">—</div></div>',
+      '</div>',
+      '<p id="moErr" style="color:#8c2b2b;font-size:13px;margin:8px 0 0;display:none"></p>',
+      '</div>',
+      '<div class="sheet-actions">',
+      '<button class="b b--md b--primary" id="moSave">سجّل الأوردر</button>',
+      '<button class="b b--md b--secondary" id="moCancel">إلغاء</button>',
+      '</div>'
+    ].join(''));
+
+    function sizes() {
+      var p = S.product($('#moProd').value);
+      var sizes = (p && p.sizes) ? Object.keys(p.sizes) : [];
+      $('#moSize').innerHTML = sizes.map(function (k) {
+        var left = p.sizes[k];
+        return '<option value="' + esc(k) + '"' + (left > 0 ? '' : ' disabled') + '>' + esc(k) + (left > 0 ? ' (' + left + ')' : ' — خلص') + '</option>';
+      }).join('');
+    }
+    sizes();
+    $('#moProd').addEventListener('change', sizes);
+
+    function paintLines() {
+      var sub = MO.lines.reduce(function (a, l) { return a + l.lineTotal; }, 0);
+      $('#moLines').innerHTML = MO.lines.length ? MO.lines.map(function (l, i) {
+        return '<div class="order-line"><span>' + esc(l.name) + ' — ' + esc(l.color) + ' / ' + esc(l.size) + ' × ' + l.qty + '</span>' +
+          '<b>' + S.money(l.lineTotal) + '</b>' +
+          '<button class="b b--sm b--secondary" data-mo-del="' + i + '" style="margin-right:8px">شيل</button></div>';
+      }).join('') : '<p style="font-size:13px;color:#6f6d68;margin:0">مفيش أصناف لسه.</p>';
+      var ship = Number($('#moShip').value) || 0;
+      $('#moTotal').textContent = MO.lines.length ? S.money(sub + ship) : '—';
+    }
+    paintLines();
+
+    $('#moShip').addEventListener('input', paintLines);
+
+    $('#moAdd').addEventListener('click', function () {
+      var p = S.product($('#moProd').value);
+      if (!p) return;
+      var size = $('#moSize').value;
+      var qty = Math.max(1, parseInt($('#moQty').value, 10) || 1);
+      if (!size) { $('#moErr').style.display = 'block'; $('#moErr').textContent = 'اختار مقاس'; return; }
+      var same = MO.lines.filter(function (l) { return l.id === p.id && l.size === size; })[0];
+      if (same) { same.qty += qty; same.lineTotal = same.price * same.qty; }
+      else MO.lines.push({ id: p.id, size: size, qty: qty, name: p.name, color: p.color, price: p.price, image: S.imagesOf(p).flat, lineTotal: p.price * qty });
+      $('#moErr').style.display = 'none';
+      paintLines();
+    });
+
+    $('#moLines').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mo-del]');
+      if (!b) return;
+      MO.lines.splice(Number(b.getAttribute('data-mo-del')), 1);
+      paintLines();
+    });
+
+    $('#moCancel').addEventListener('click', closeDrawer);
+
+    $('#moSave').addEventListener('click', function () {
+      var name = ($('#moName').value || '').trim();
+      var phone = ($('#moPhone').value || '').trim();
+      function fail(msg) { $('#moErr').style.display = 'block'; $('#moErr').textContent = msg; }
+      if (!name) return fail('اكتب اسم العميل');
+      if (phone.replace(/[^0-9]/g, '').length < 8) return fail('رقم الموبايل ناقص');
+      if (!MO.lines.length) return fail('ضيف صنف واحد على الأقل');
+      var res = S.createOrder({
+        source: 'manual', items: MO.lines, name: name, phone: phone,
+        governorate: ($('#moGov').value || '').trim(),
+        address: ($('#moAddr').value || '').trim(),
+        shipping: Number($('#moShip').value) || 0
+      });
+      if (!res.ok) return fail(res.error || 'ماحصلش');
+      closeDrawer();
+      toast('اتسجل ' + res.order.no);
+      viewOrders();
+    });
   }
 
   function orderDetail(id) {
@@ -400,6 +512,11 @@
       '<div>' + esc(o.customer.governorate) + ' — ' + esc(o.customer.address) + '</div>',
       o.customer.notes ? '<div style="color:#6f6d68">ملاحظات: ' + esc(o.customer.notes) + '</div>' : '',
       '</div></div>',
+      (o.history && o.history.length ? '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">سجل الحالة</h3>' +
+        o.history.map(function (h) {
+          var st = STATUS[h.status] || STATUS.new;
+          return '<div class="order-line"><span>' + st.label + (h.note ? ' — ' + esc(h.note) : '') + '</span><b class="mono" style="font-size:11.5px">' + dateAr(h.at) + '</b></div>';
+        }).join('') + '</div>' : ''),
       '<div class="panel"><h3 style="margin:0 0 10px;font-size:14px">تغيير الحالة</h3>',
       '<div style="display:flex;gap:8px;flex-wrap:wrap">',
       Object.keys(STATUS).map(function (k) {
@@ -1125,6 +1242,120 @@
     });
   }
 
+  /* ---------- the shop's own database ----------
+     Empty means local: everything lives in this browser and nothing leaves
+     the device. Filled means the shop reads and writes its own Supabase. */
+  function dbReady() {
+    var db = S.data().settings.db || {};
+    return !!(db.url && db.anonKey);
+  }
+
+  function dbLineText() {
+    var db = S.data().settings.db || {};
+    if (!db.url || !db.anonKey) return 'مش متوصلة: مفيش رابط ولا مفتاح، والموقع شغال على الجهاز ده.';
+    if (db.lastTest === 'ok') return 'متوصلة: آخر اختبار نجح.';
+    if (db.lastTest === 'fail') return 'الرابط أو المفتاح مش مظبوط: آخر اختبار فشل.';
+    return 'الرابط والمفتاح محفوظين، لسه ماتجربوش.';
+  }
+
+  function dbApi(path, opts) {
+    var db = S.data().settings.db || {};
+    opts = opts || {};
+    var headers = { apikey: db.anonKey, 'Content-Type': 'application/json' };
+    headers.Authorization = 'Bearer ' + db.anonKey;
+    if (opts.prefer) headers.Prefer = opts.prefer;
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+    return fetch(String(db.url).replace(/\/+$/, '') + '/rest/v1' + path, init).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + ' ' + t.slice(0, 160)); });
+      return r.status === 204 ? null : r.json();
+    });
+  }
+
+  function wireDatabase() {
+    var save = $('#dbSave'), test = $('#dbTest'), push = $('#dbPush');
+    if (!save) return;
+    function readFields() {
+      return { url: ($('#dbUrl').value || '').trim(), anonKey: ($('#dbKey').value || '').trim() };
+    }
+    function persist(patch) {
+      var d = S.data();
+      d.settings.db = Object.assign({}, d.settings.db || {}, readFields(), patch || {});
+      S.save(d);
+      $('#dbPill').textContent = dbReady() ? 'متوصلة' : 'مش متوصلة';
+      $('#dbLine').textContent = dbLineText();
+    }
+    save.addEventListener('click', function () {
+      persist({});
+      toast('اتحفظ');
+    });
+    test.addEventListener('click', function () {
+      var f = readFields();
+      if (!f.url || !f.anonKey) { persist({ lastTest: '' }); toast('حط الرابط والمفتاح الأول'); return; }
+      persist({ lastTest: 'testing' });
+      $('#dbLine').textContent = 'بنجرب...';
+      dbApi('/products?select=id&limit=1').then(function () {
+        persist({ lastTest: 'ok' });
+        toast('متوصلة');
+      }).catch(function (e) {
+        persist({ lastTest: 'fail' });
+        $('#dbLine').textContent = 'الرابط أو المفتاح مش مظبوط: ' + (e && e.message ? e.message.slice(0, 90) : 'مفيش رد');
+      });
+    });
+    push.addEventListener('click', function () {
+      if (!dbReady()) { toast('حط الرابط والمفتاح الأول'); return; }
+      var d = S.data();
+      var counts = { products: (d.products || []).length, orders: (d.orders || []).length, customers: (d.customers || []).length };
+      openDrawer('ارفع بيانات الجهاز', [
+        '<p style="font-size:13.5px;line-height:1.8;margin-top:0">هيترفع من الجهاز ده:</p>',
+        '<div class="order-line"><span>منتجات</span><b>' + counts.products + '</b></div>',
+        '<div class="order-line"><span>أوردرات</span><b>' + counts.orders + '</b></div>',
+        '<div class="order-line"><span>عملاء</span><b>' + counts.customers + '</b></div>',
+        '<p style="font-size:13px;color:#6f6d68">اللي موجود على قاعدة البيانات هيتكتب فوقه. البيانات على الجهاز مش هتتمسح.</p>',
+        '<p id="pushLine" style="font-size:13px;color:#8c2b2b;display:none"></p>',
+        '<div class="sheet-actions"><button class="b b--md b--primary" id="pushYes">ارفع ' + (counts.products + counts.orders) + ' صف</button>' +
+        '<button class="b b--md b--secondary" id="pushNo">إلغاء</button></div>'
+      ].join(''));
+      $('#pushNo').addEventListener('click', closeDrawer);
+      $('#pushYes').addEventListener('click', function () {
+        var btn = $('#pushYes');
+        btn.disabled = true;
+        btn.textContent = 'بنرفع...';
+        var line = $('#pushLine');
+        var rows = (d.products || []).map(function (p) {
+          return {
+            id: p.id, name: p.name, name_ar: p.nameAr || null, color: p.color || null, color_ar: p.colorAr || null,
+            price: Number(p.price) || 0, compare_at: Number(p.compareAt) || 0, category: p.category || null,
+            drop_name: p.drop || null, badge: p.badge || null, variant: p.variant || null,
+            featured: !!p.featured, visible: p.visible !== false, sizes: p.sizes || {},
+            description: p.desc || null, description_ar: p.descAr || null, sort: Number(p.sort) || 0
+          };
+        });
+        var chain = Promise.resolve();
+        if (rows.length) {
+          chain = chain.then(function () {
+            return dbApi('/products?on_conflict=id', { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates' });
+          });
+        }
+        chain = chain.then(function () {
+          return dbApi('/shop_state?on_conflict=id', {
+            method: 'POST', prefer: 'resolution=merge-duplicates',
+            body: [{ id: 'default', data: { settings: d.settings, content: d.content, orders: d.orders, customers: d.customers } }]
+          });
+        });
+        chain.then(function () {
+          closeDrawer();
+          toast('اترفع');
+        }).catch(function (e) {
+          line.style.display = 'block';
+          line.textContent = 'وقف الرفع: ' + (e && e.message ? e.message.slice(0, 120) : 'مفيش اتصال');
+          btn.disabled = false;
+          btn.textContent = 'جرب تاني';
+        });
+      });
+    });
+  }
+
   function viewSettings() {
     var s = S.data().settings;
     $('#view').innerHTML = [
@@ -1143,6 +1374,19 @@
       '  <div class="f"><label>كلمة السر الجديدة</label><input name="new" type="password" required minlength="6"></div>',
       '  <div class="f f--full"><button class="b b--md b--primary" type="submit">تغيير كلمة السر</button></div>',
       '</form></div>',
+      '<div class="panel"><div class="panel__head"><h3>قاعدة بيانات المحل</h3><span class="pill" id="dbPill">' + (dbReady() ? 'متوصلة' : 'مش متوصلة') + '</span></div>',
+      '<p style="font-size:13px;color:#6f6d68;margin-top:0">سيبها فاضية والموقع هيشتغل على الجهاز ده لوحده. لما يبقى عندك مشروع Supabase، حط الرابط والمفتاح العام هنا. الأوردرات اللي على الجهاز ده مش هتظهر على جهاز تاني غير لما تتوصل قاعدة البيانات.</p>',
+      '<div class="form-grid">',
+      '  <div class="f f--full"><label>الرابط (Project URL)</label><input id="dbUrl" value="' + esc((s.db && s.db.url) || '') + '" placeholder="https://xxxx.supabase.co" spellcheck="false"></div>',
+      '  <div class="f f--full"><label>المفتاح العام (anon key)</label><input id="dbKey" value="' + esc((s.db && s.db.anonKey) || '') + '" placeholder="eyJhbGciOi..." spellcheck="false"></div>',
+      '  <div class="f f--full" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">',
+      '    <button class="b b--md b--primary" id="dbSave" type="button">حفظ</button>',
+      '    <button class="b b--md b--secondary" id="dbTest" type="button">اختبار الاتصال</button>',
+      '    <button class="b b--md b--secondary" id="dbPush" type="button">ارفع بيانات الجهاز</button>',
+      '  </div>',
+      '</div>',
+      '<p id="dbLine" style="font-size:13px;margin:8px 0 0;color:#6f6d68">' + dbLineText() + '</p>',
+      '</div>',
       '<div class="panel"><div class="panel__head"><h3>منطقة خطر</h3></div>',
       '<p style="font-size:13px;color:#6f6d68;margin-top:0">إرجاع المتجر لحالته الأولى: المنتجات والأوردرات والعملاء هيتمسحوا ويرجعوا بيانات البداية.</p>',
       '<button class="b b--sm b--destructive" id="resetStore">مسح كل البيانات وإرجاع البداية</button></div>'
@@ -1175,6 +1419,8 @@
         });
       });
     });
+
+    wireDatabase();
 
     $('#resetStore').addEventListener('click', function () {
       if (!confirm('متأكد؟ كل البيانات هتتمسح.')) return;

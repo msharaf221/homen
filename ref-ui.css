@@ -1386,7 +1386,107 @@ body.is-at-top[data-page="product"] .head::before { opacity: 1; }
    so on a page that opens on a photo they were the only dark things in a
    clear bar. inherit hands the choice back to .head. */
 .head .b--icon { color: inherit; }
-/* about and contact open on a photograph whose top is a blown-out window,
-   so the controls there are ink, not paper */
-body.is-at-top[data-page="about"] .head,
-body.is-at-top[data-page="contact"] .head { color: var(--r-ink); }
+/* about opens on a photograph whose top is a blown-out window, so the
+   controls there are ink, not paper; contact opens on ink and keeps paper */
+body.is-at-top[data-page="about"] .head { color: var(--r-ink); }
+
+/* contact does not need a photograph: a shorter ink opening puts the
+   WhatsApp row higher on the page, and it stops the contact page opening
+   on the same frame as the about page */
+.hero.hero--plain { height: 44svh; min-height: 300px; background: var(--r-ink); }
+.hero.hero--plain .hero__in { bottom: 44px; }
+
+/* the orders view says plainly where its orders live */
+.note-device {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #6f6d68;
+  margin: 0 0 14px;
+}
+/* the track page opens on the same ink panel as contact, a little shorter */
+.hero.hero--track { height: 30svh; min-height: 210px; }
+.hero.hero--track .hero__in { bottom: 26px; }
+
+/* the track form: two fields that fit the phone, one per row when narrow */
+.tk-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+@media (max-width: 460px) { .tk-form { grid-template-columns: 1fr; } }
+.tk-field { display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--r-mute, #6f6d68); }
+.tk-field input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px;
+  border: 1px solid var(--r-line, #e4e2dd); background: #fff;
+  font-family: var(--f-mono); font-size: 14px; }
+
+/* an open sheet owns the screen: the product bar must not float over it */
+body.is-locked .pd-bar { display: none !important; }
+
+/* the checkout sheet is Arabic inside an English document, so it takes the
+   writing direction of its own content: the close button then sits in the
+   same corner as the admin's drawer, and the Arabic lays out properly */
+.modal__box[dir="rtl"] .modal__close { right: auto; left: 14px; }
+
+/* the cart line hugs the thumbnail: image, then the text block, then the price
+   at the far end, with the slack between text and price, not around the text */
+.line { grid-template-columns: 74px minmax(auto, max-content) minmax(64px, 1fr); column-gap: 12px; }
+.line > div:nth-child(2) { min-width: 0; }
+.line__price { text-align: end; white-space: nowrap; }
+
+/* the drawer's remove button belongs under the stepper, not squeezed beside it */
+.line__remove { display: block; margin-top: 10px; padding: 0; border: 0; background: none;
+  width: auto; min-width: 0; text-align: start; font-size: 12px; line-height: 1.4;
+  text-underline-offset: 3px; color: var(--r-mute); }
+
+/* one close corner for the whole flow: the drawer and the checkout sheet both
+   put the ✕ at the top-left, inset the same */
+.drawer__head { padding-left: 14px; }
+.drawer__head > button { width: 28px; height: 28px; display: grid; place-items: center;
+  font-size: 18px !important; line-height: 1; }
+
+/* an order number is read out loud: no letter-spacing between HM and 1042 */
+.order-no { letter-spacing: 0 !important; }
+
+/* a product name in a select must keep its first word; the price lives in
+   the total, so it is out of the option label */
+.mo-prod { font-size: 13px; text-align: left; direction: ltr; }
+
+/* ---------- the shop's filter row ----------
+   the type chips and the size sit on the left because that is what a shopper
+   narrows by; the on-model switch is a gallery preference, so it sits on the
+   right next to sort, where preferences live */
+.toolbar__left { min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 12px; }
+.toolbar__left::-webkit-scrollbar { display: none; }
+.toolbar .catline--chips { display: flex; gap: 8px; margin: 0; padding: 0; overflow: visible; flex: 0 0 auto; }
+.toolbar .catline--chips .catline__link {
+  border: 1px solid var(--r-line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  color: var(--r-ink);
+}
+.toolbar .catline--chips .catline__link sup { color: var(--r-mute); }
+.toolbar .catline--chips .catline__link.is-on { background: var(--r-ink); color: #fff; border-color: var(--r-ink); }
+.toolbar .catline--chips .catline__link.is-on sup { color: rgba(255, 255, 255, .66); }
+.select--size { height: 30px; border: 1px solid var(--r-line); border-radius: 999px; padding: 0 12px; font-size: 12px; background: #fff; color: var(--r-ink); flex: 0 0 auto; }
+@media (max-width: 860px) {
+  .toolbar { gap: 10px; }
+  .toolbar__right { gap: 10px; }
+  .toolbar__label { display: none; }
+  .toolbar__right .viewswitch--pill { margin-right: auto; }
+  .toolbar__right #sortLabel { display: none; }
+}
+
+/* on a phone the filter row wraps: the type chips get a line of their own so
+   nothing is cut off, and the size and the sort share the line under it */
+@media (max-width: 860px) {
+  .toolbar.toolbar--wrap { flex-wrap: wrap; height: auto; gap: 8px; padding: 6px var(--r-pad) 10px; }
+  .toolbar.toolbar--wrap .toolbar__left { width: 100%; overflow-x: auto; }
+  .toolbar.toolbar--wrap .toolbar__right { width: 100%; justify-content: space-between; gap: 10px; }
+  .toolbar.toolbar--wrap .toolbar__count { margin-right: auto; }
+}
+
+/* the sort select is replaced by a sheet on a phone; the size select is not
+   a sort, so it stays */
+@media (max-width: 860px) {
+  .toolbar select.select.select--size { display: inline-block; }
+}

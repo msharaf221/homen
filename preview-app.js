@@ -30,9 +30,9 @@
       /* cart drawer */
       '<div class="drawer" id="cartDrawer" aria-hidden="true">',
       '  <div class="drawer__veil" data-close-cart></div>',
-      '  <aside class="drawer__panel" role="dialog" aria-label="Cart">',
+      '  <aside class="drawer__panel" role="dialog" aria-label="Cart" dir="rtl">',
       '    <div class="drawer__head">',
-      '      <h3>Cart / <span class="ar">السلة</span></h3>',
+      '      <h3 dir="ltr">Cart / <span class="ar">السلة</span></h3>',
       '      <button data-close-cart aria-label="Close" style="font-size:20px">✕</button>',
       '    </div>',
       '    <div class="drawer__body" id="cartBody"></div>',
@@ -42,7 +42,7 @@
       /* checkout modal */
       '<div class="modal" id="checkoutModal">',
       '  <div class="modal__veil" data-close-checkout></div>',
-      '  <div class="modal__box" role="dialog" aria-label="Checkout">',
+      '  <div class="modal__box" role="dialog" aria-label="Checkout" dir="rtl">',
       '    <button class="modal__close" data-close-checkout aria-label="Close">✕</button>',
       '    <div id="checkoutStage"></div>',
       '  </div>',
@@ -58,10 +58,10 @@
       /* mobile menu */
       '<div class="mobile-menu" id="mobileMenu">',
       '  <button class="mobile-menu__close" data-close-menu aria-label="Close">✕</button>',
-      '  <a href="shop.html">Shop / المتجر</a>',
-      '  <a href="shop.html?drop=winter">Winter 27</a>',
-      '  <a href="about.html">About / عننا</a>',
-      '  <a href="contact.html">Contact / تواصل</a>',
+      '  <a href="preview-shop.html">Shop / المتجر</a>',
+      '  <a href="preview-shop.html?drop=winter">Winter 27</a>',
+      '  <a href="preview-about.html">About / عننا</a>',
+      '  <a href="preview-contact.html">Contact / تواصل</a>',
       '</div>',
       '<div class="toast" id="toast"></div>'
     ].join('\n');
@@ -78,7 +78,7 @@
 
     if (!items.length) {
       body.innerHTML = '<div class="empty">السلة فاضية.<br><span class="mono" style="opacity:.6">Nothing in the bag yet.</span></div>';
-      foot.innerHTML = '<a class="b b--md b--primary b--block" href="shop.html"><span>Shop the drop</span></a>';
+      foot.innerHTML = '<a class="b b--md b--primary b--block" href="preview-shop.html"><span>Shop the drop</span></a>';
     } else {
       body.innerHTML = items.map(function (l) {
         return [
@@ -92,7 +92,7 @@
           '      <span>' + l.qty + '</span>',
           '      <button data-qty="1" data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">+</button>',
           '    </div>',
-          '    <button class="line__remove" data-remove data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">إزالة</button>',
+          '    <button class="line__remove" data-remove data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">شيل</button>',
           '  </div>',
           '  <div class="line__price">' + S.money(l.lineTotal) + '</div>',
           '</div>'
@@ -101,10 +101,10 @@
 
       var t = S.totals(items);
       foot.innerHTML = [
-        '<div class="sum"><span>Subtotal / الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
-        '<div class="sum"><span>Shipping / الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
+        '<div class="sum"><span dir="ltr">Subtotal / الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
+        '<div class="sum"><span dir="ltr">Shipping / الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
         '<div class="sum sum--total"><span>Total</span><span>' + S.money(t.total) + '</span></div>',
-        '<button class="b b--md b--primary b--block" id="goCheckout" style="margin-top:14px"><span>Checkout / إتمام الطلب</span></button>'
+        '<button class="b b--md b--primary b--block" id="goCheckout" style="margin-top:14px"><span dir="ltr">Checkout / إتمام الطلب</span></button>'
       ].join('');
     }
 
@@ -144,7 +144,7 @@
     var t = S.totals(items);
     var st = q('#checkoutStage');
     st.innerHTML = [
-      '<div class="mono" style="color:var(--mute);margin-bottom:8px">Checkout / إتمام الطلب</div>',
+      '<div class="mono" dir="ltr" style="color:var(--mute);margin-bottom:8px">Checkout / إتمام الطلب</div>',
       '<h3>بيانات التوصيل</h3>',
       '<form id="checkoutForm" novalidate>',
       '  <div class="field" data-f="name"><label>الاسم بالكامل *</label><input name="name" required autocomplete="name"><div class="field__err"></div></div>',
@@ -172,6 +172,8 @@
 
     q('#checkoutModal').classList.add('is-open');
     document.body.classList.add('is-locked');
+    var t0 = q('.toast');
+    if (t0) t0.classList.remove('is-on');
     closeCart();
 
     qa('.pay-opt input', st).forEach(function (r) {
@@ -232,14 +234,20 @@
     q('#checkoutStage').innerHTML = [
       '<div class="mono" style="color:var(--mute)">One step left / خطوة أخيرة</div>',
       '<h3>طلبك جاهز — ابعته واتساب عشان يتأكد</h3>',
-      '<p style="font-size:14px;line-height:1.7;color:#444">رقم الطلب <b>' + esc(o.no) + '</b><br>',
+      '<p style="font-size:14px;line-height:1.7;color:#444">رقمك المرجعي <b class="order-no">' + esc(o.ref || o.no) + '</b><br>',
       'الإجمالي ' + S.money(o.total) + ' — ' + ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي', vodafone: 'فودافون كاش' }[o.payment] || o.payment) + '</p>',
-      '<p style="font-size:13px;color:#666;line-height:1.7">لسه الطلب ما وصلناش. اضغط الزرار تحت، هيفتح واتساب برسالة الطلب كاملة جاهزة — اضغط إرسال هناك، وبكده الطلب يوصلنا ونأكده ونحدد ميعاد التوصيل.</p>',
+      '<p style="font-size:13px;color:#666;line-height:1.7">لسه الطلب ما وصلناش. اضغط الزرار تحت، هيفتح واتساب برسالة الطلب كاملة جاهزة — اضغط إرسال هناك، وبكده الطلب يوصلنا ونأكده ونحدد ميعاد التوصيل. المحل بيدّي الأوردر رقم بتاعه لما يأكده معاك.</p>',
       '<a class="b b--md b--primary b--block" href="' + wa + '" target="_blank" rel="noopener" style="margin-top:8px"><span>ابعت الطلب على واتساب</span></a>',
       '<button class="b b--md b--secondary b--block" data-close-checkout style="margin-top:10px;border-color:#0b0b0b;color:#0b0b0b;background:transparent"><span>قفل</span></button>'
     ].join('');
 
     renderCart();
+    /* renderCart refreshes the cart drawer and drops the lock on the way out;
+       the confirmation sheet is still open, so the page stays locked and the
+       product bar stays hidden behind it */
+    document.body.classList.add('is-locked');
+    var tt = q('.toast');
+    if (tt) tt.classList.remove('is-on');
     document.dispatchEvent(new CustomEvent('homen:order', { detail: o }));
   }
 
@@ -527,7 +535,7 @@
 
   function initShop() {
     var params = new URLSearchParams(location.search);
-    var state = { cat: params.get('cat') || 'all', sort: params.get('sort') || 'new', term: '' };
+    var state = { cat: params.get('cat') || 'all', sort: params.get('sort') || 'new', term: '', size: params.get('size') || 'all' };
 
     var grid = q('#shopGrid');
     var count = q('#shopCount');
@@ -547,6 +555,10 @@
     function paint() {
       var list = all.slice();
       if (state.cat !== 'all') list = list.filter(function (p) { return p.category === state.cat; });
+      /* a size filter only means something if that size is actually in stock */
+      if (state.size !== 'all') {
+        list = list.filter(function (p) { return Number((p.sizes || {})[state.size]) > 0; });
+      }
       if (state.term) {
         list = list.filter(function (p) {
           return (p.name + ' ' + p.color + ' ' + (p.nameAr || '')).toLowerCase().indexOf(state.term.toLowerCase()) > -1;
@@ -558,7 +570,9 @@
 
       var cards = styleReps(list);
       grid.innerHTML = cards.length ? cards.map(cardHTML).join('') :
-        '<div class="empty" style="grid-column:1/-1">مفيش منتجات في القسم ده.</div>';
+        '<div class="empty" style="grid-column:1/-1">' +
+          (state.size !== 'all' ? 'مفيش حاجة متاحة بمقاس ' + state.size + ' دلوقتي.' : 'مفيش منتجات في القسم ده.') +
+          '</div>';
       if (count) count.textContent = cards.length;
       if (toolbarCount) toolbarCount.textContent = cards.length;
       qa('[data-cat]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-cat') === state.cat); });
@@ -570,6 +584,11 @@
     });
     var sort = q('#sortSelect');
     if (sort) sort.addEventListener('change', function () { state.sort = sort.value; paint(); });
+    var sizeSel = q('#sizeFilter');
+    if (sizeSel) {
+      sizeSel.value = state.size;
+      sizeSel.addEventListener('change', function () { state.size = sizeSel.value; paint(); });
+    }
 
     /* phone: the sort lives in a sheet, and the toolbar shows what is on */
     var sortBtn = q('#sortBtn');
@@ -717,7 +736,7 @@
     var p = S.product(id);
     var host = q('#pdp');
     if (!p) {
-      host.innerHTML = '<div class="empty">المنتج مش موجود. <a href="shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
+      host.innerHTML = '<div class="empty">المنتج مش موجود. <a href="preview-shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
       return;
     }
     document.title = p.name + ' — ' + p.color + ' | HOMEN';
@@ -793,7 +812,7 @@
       '  </div>',
       '  <div class="pd__colors">' + siblings.slice(0, 6).map(function (x) {
         return '<a class="pd__swatch' + (x.id === p.id ? ' is-on' : '') + '" href="preview-product.html?id=' + encodeURIComponent(x.id) + '" title="' + esc(x.color) + '"><img src="' + esc(S.imagesOf(x).flat) + '" alt="' + esc(x.color) + '" loading="lazy"></a>';
-      }).join('') + (siblings.length > 6 ? '<a class="pd__more" href="shop.html">+' + (siblings.length - 6) + ' colours</a>' : '') + '</div>',
+      }).join('') + (siblings.length > 6 ? '<a class="pd__more" href="preview-shop.html">+' + (siblings.length - 6) + ' colours</a>' : '') + '</div>',
 
       '  <div class="pd__row">',
       '    <span class="pd__lbl">Size</span><span class="pd__val">' + (stock > 0 ? 'In stock' : 'Sold out') + '</span>',

@@ -28,13 +28,57 @@
 
   function todayISO() { return new Date().toISOString().slice(0, 10); }
 
-  function orderNo() {
-    var d = new Date();
-    var stamp = String(d.getFullYear()).slice(2) +
-      String(d.getMonth() + 1).padStart(2, '0') +
-      String(d.getDate()).padStart(2, '0');
-    var rnd = String(Math.floor(Math.random() * 9000) + 1000);
-    return 'HMN-' + stamp + '-' + rnd;
+  /* The shop's own number: HM-1042, HM-1043. Only the shop assigns one, from
+     its own counter in the shop data, so two customers can never be given the
+     same number by their own phones. */
+  function orderNo(d) {
+    var last = Number((d && d.settings && d.settings.lastOrderNo) || 1041);
+    last += 1;
+    if (d && d.settings) d.settings.lastOrderNo = last;
+    return 'HM-' + last;
+  }
+
+  /* The customer's own reference: R-K7Q-1001. It is made on the customer's
+     device, from a short code that device keeps, and it never touches the
+     shop's counter. The shop reads it back when the order comes in on
+     WhatsApp and gives the order its own HM number. */
+  function deviceCode() {
+    var code = '';
+    try { code = localStorage.getItem('homen.device') || ''; } catch (e) {}
+    if (!code) {
+      var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      var buf = new Uint8Array(3);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+      else for (var i = 0; i < 3; i++) buf[i] = Math.floor(Math.random() * 32);
+      code = Array.prototype.map.call(buf, function (b) { return abc[b % abc.length]; }).join('');
+      try { localStorage.setItem('homen.device', code); } catch (e) {}
+    }
+    return code;
+  }
+
+  function customerRef() {
+    var n = 1000;
+    try { n = Number(localStorage.getItem('homen.refNo') || 1000) || 1000; } catch (e) {}
+    n += 1;
+    try { localStorage.setItem('homen.refNo', String(n)); } catch (e) {}
+    return 'R-' + deviceCode() + '-' + n;
+  }
+
+  /* an order that arrived from the site carries the customer's reference and
+     no shop number yet; the shop gives it one the first time it sees it.
+     data() hands back a fresh copy on every call, so the order is looked up
+     again inside the copy that gets saved. */
+  function ensureNo(orderOrId) {
+    var d = data();
+    var id = typeof orderOrId === 'string' ? orderOrId : (orderOrId && orderOrId.id);
+    if (!id) return null;
+    var order = (d.orders || []).filter(function (o) { return o.id === id; })[0];
+    if (!order || order.no) return order || null;
+    order.no = orderNo(d);
+    if (!order.history) order.history = [];
+    order.history.push({ status: order.status || 'new', at: new Date().toISOString(), note: 'رقم المحل اتحدد' });
+    save(d);
+    return order;
   }
 
   function hash(text) {
@@ -86,7 +130,11 @@
       adminUser: 'homen',
       adminPassHash: 'PLACEHOLDER',
       passwordChanged: false,
-      pricesArePlaceholders: true
+      pricesArePlaceholders: true,
+      /* the first real order the shop records is HM-1042 */
+      lastOrderNo: 1041,
+      /* the shop's own database, filled in from the admin's settings screen */
+      db: { url: '', anonKey: '' }
     },
     content: {
       heroKicker: 'WINTER // 27 — LIVE NOW',
@@ -282,6 +330,16 @@
 
   function migrate(d) {
     (d.products || []).forEach(function (p) { p.images = normImages(p.images); });
+    /* data saved before the human order number, the status history and the
+       database panel existed still has to open */
+    if (!d.settings) d.settings = {};
+    if (typeof d.settings.lastOrderNo !== 'number') d.settings.lastOrderNo = 1041;
+    if (!d.settings.db) d.settings.db = { url: '', anonKey: '' };
+    (d.orders || []).forEach(function (o) {
+      if (!o.history || !o.history.length) {
+        o.history = [{ status: o.status || 'new', at: o.createdAt || new Date().toISOString(), note: '' }];
+      }
+    });
     return d;
   }
 
@@ -399,7 +457,17 @@
      writes through upsertProduct() and save(). Which of the two backends sits
      underneath is decided here and nowhere else. */
 
-  var CFG = (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+  var CFG = (function () {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        var db = d && d.settings && d.settings.db;
+        if (db && db.url && db.anonKey) return { url: db.url, anonKey: db.anonKey };
+      }
+    } catch (e) {}
+    return (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+  })();
   var remoteProducts = null;      /* filled by load() when a backend is configured */
   var remoteState = null;         /* settings, copy, orders, customers */
   var remoteError = null;
@@ -778,16 +846,34 @@
 
   /* ---------- orders ---------- */
 
+  /* every status change is kept, so the order carries its own story and the
+     track page has something true to show */
+  var STATUS_FLOW = {
+    new: 'جديد', confirmed: 'مؤكد', packed: 'متجهز', shipped: 'اتشحن',
+    delivered: 'اتسلم', cancelled: 'ملغي'
+  };
+
   function createOrder(payload) {
+    payload = payload || {};
     var d = data();
-    var items = cartDetailed();
-    if (!items.length) return { ok: false, error: 'السلة فاضية' };
-    var t = totals(items);
+    var manual = payload.source === 'manual';
+    var items = manual ? (payload.items || []) : cartDetailed();
+    if (!items.length) return { ok: false, error: manual ? 'ضيف صنف واحد على الأقل' : 'السلة فاضية' };
+    var t = manual ? {
+      subtotal: items.reduce(function (a, l) { return a + (Number(l.lineTotal) || 0); }, 0),
+      shipping: Number(payload.shipping) || 0
+    } : totals(items);
+    if (manual) t.total = t.subtotal + t.shipping;
+    var createdAt = new Date().toISOString();
     var order = {
       id: payload.id || uid('o'),
-      no: orderNo(),
-      createdAt: new Date().toISOString(),
+      /* the shop's number is the shop's to give: a site order leaves it empty
+         and carries the customer's own reference instead */
+      no: manual ? orderNo(d) : '',
+      ref: manual ? String(payload.ref || '').trim() : customerRef(),
+      createdAt: createdAt,
       status: 'new',
+      history: [{ status: 'new', at: createdAt, note: manual ? 'اتسجل من الإدارة' : 'الأوردر اتحط من الموقع' }],
       items: items,
       subtotal: t.subtotal,
       shipping: t.shipping,
@@ -801,7 +887,7 @@
         notes: payload.notes || ''
       },
       payment: payload.payment || 'cod',
-      source: payload.source || 'site'
+      source: manual ? 'manual' : 'site'
     };
     d.orders.unshift(order);
 
@@ -826,7 +912,7 @@
     });
 
     save(d);
-    clearCart();
+    if (!manual) clearCart();
     return { ok: true, order: order };
   }
 
@@ -834,9 +920,33 @@
     var d = data();
     var o = d.orders.filter(function (x) { return x.id === id; })[0];
     if (!o) return null;
+    var nextStatus = patch && patch.status;
+    if (nextStatus && nextStatus !== o.status) {
+      o.history = o.history || [];
+      o.history.push({ status: nextStatus, at: new Date().toISOString(), note: '' });
+    }
     Object.assign(o, patch);
     save(d);
     return o;
+  }
+
+  /* the track page asks by number and phone; both have to match, and the
+     lookup only ever sees this device's orders */
+  function findOrder(no, phone) {
+    var norm = function (x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    var digits = function (x) { return String(x || '').replace(/[^0-9]/g, ''); };
+    var want = norm(no);
+    if (!want) return null;
+    var tail = digits(phone).slice(-4);
+    if (tail.length < 4) return null;
+    var hit = data().orders.filter(function (o) {
+      var oph = digits(o.customer && o.customer.phone).slice(-4);
+      if (oph !== tail) return false;
+      var keys = [norm(o.no), norm(o.ref)].filter(Boolean);
+      var nums = [digits(o.no), digits(o.ref)].filter(Boolean);
+      return keys.indexOf(want) > -1 || nums.indexOf(digits(no)) > -1 && digits(no).length >= 4;
+    })[0];
+    return hit || null;
   }
 
   function deleteOrder(id) {
@@ -896,7 +1006,8 @@
   function orderMessage(order) {
     var s = data().settings;
     var lines = [];
-    lines.push('أوردر جديد من موقع HOMEN — ' + order.no);
+    lines.push('أوردر جديد من موقع HOMEN — ' + (order.ref || order.no));
+    if (order.ref && order.no) lines.push('رقم المحل: ' + order.no);
     lines.push('');
     order.items.forEach(function (l) {
       lines.push('• ' + l.name + ' / ' + l.color + ' — مقاس ' + l.size + ' × ' + l.qty + ' = ' + money(l.lineTotal));
@@ -951,6 +1062,10 @@
     cartDetailed: cartDetailed,
     totals: totals,
     createOrder: createOrder,
+    ensureNo: ensureNo,
+    customerRef: customerRef,
+    findOrder: findOrder,
+    STATUS_FLOW: STATUS_FLOW,
     refresh: refresh,
     watch: watch,
     liveState: liveState,
