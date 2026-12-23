@@ -715,7 +715,9 @@ main.wrap { padding: 0; }
 }
 .foot h4 { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .1333px; margin: 0 0 10px; }
 .foot ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.foot a, .foot li { font-size: 12px; line-height: 18px; color: var(--r-ink); }
+/* the footer's link styling stops at a button: it was setting ink on the
+   primary's paper label and .8 opacity on the whole control */
+.foot a:not(.b), .foot li { font-size: 12px; line-height: 18px; color: var(--r-ink); }
 .foot__bottom {
   display: flex;
   justify-content: space-between;
