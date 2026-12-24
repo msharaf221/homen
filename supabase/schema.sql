@@ -397,7 +397,12 @@ begin
   -- pays, and an order whose numbers do not match is refused with a reason the
   -- site can put on the screen — never accepted quietly.
   for line in select * from jsonb_array_elements(p_order->'items') loop
-    v_qty := coalesce((line->>'qty')::int, 0);
+    -- a whole number of pieces, checked as text first: '1.5' must be refused
+    -- as an order line, not rounded and not thrown as a cast error
+    if coalesce(line->>'qty', '') !~ '^[0-9]{1,3}$' then
+      return jsonb_build_object('status', 'rejected', 'reason', 'items');
+    end if;
+    v_qty := (line->>'qty')::int;
     if v_qty < 1 or v_qty > 99 then
       return jsonb_build_object('status', 'rejected', 'reason', 'items');
     end if;
@@ -449,6 +454,11 @@ begin
     v_ship := coalesce((v_pub->>'shipping')::int, 0);
   end if;
 
+  if coalesce(p_order->>'subtotal', '') !~ '^-?[0-9]{1,9}$'
+     or coalesce(p_order->>'shipping', '') !~ '^-?[0-9]{1,9}$'
+     or coalesce(p_order->>'total', '') !~ '^-?[0-9]{1,9}$' then
+    return jsonb_build_object('status', 'rejected', 'reason', 'total');
+  end if;
   if coalesce((p_order->>'subtotal')::int, -1) <> v_subtotal
      or coalesce((p_order->>'shipping')::int, -1) <> v_ship
      or coalesce((p_order->>'total')::int, -1) <> v_subtotal + v_ship then
@@ -712,12 +722,20 @@ revoke all on function public.place_order(jsonb) from public;
 grant execute on function public.place_order(jsonb) to anon, authenticated;
 revoke all on function public.claim_shop() from public;
 grant execute on function public.claim_shop() to authenticated;
+revoke all on function public.save_shop_state(jsonb) from public;
 grant execute on function public.save_shop_state(jsonb) to authenticated;
-grant execute on function public.is_shop_owner() to anon, authenticated;
 revoke all on function public.update_order(text, jsonb) from public;
 grant execute on function public.update_order(text, jsonb) to authenticated;
 revoke all on function public.delete_order(text) from public;
 grant execute on function public.delete_order(text) to authenticated;
+revoke all on function public.save_product(jsonb, integer, text) from public;
+grant execute on function public.save_product(jsonb, integer, text) to authenticated;
+revoke all on function public.delete_product(text) from public;
+grant execute on function public.delete_product(text) to authenticated;
+/* the policies call this one as the asking role, so a visitor needs to be able
+   to run it: it answers false for anyone who is not the shop */
+revoke all on function public.is_shop_owner() from public;
+grant execute on function public.is_shop_owner() to anon, authenticated;
 
 -- ===========================================================================
 -- Photos in storage
@@ -766,13 +784,11 @@ select 'default', owner, jsonb_build_object(
            'whatsappDisplay',  data->'settings'->'whatsappDisplay',
            'instagram',        data->'settings'->'instagram',
            'shipping',         data->'settings'->'shipping',
-           'freeShippingOver', data->'settings'->'freeShippingOver',
-           /* carried over as they are, so a shop that had filled them in does
-              not lose them in the move; empty stays empty */
-           'instapayHandle',   data->'settings'->'instapayHandle',
-           'instapayLink',     data->'settings'->'instapayLink',
-           'vodafoneNumber',   data->'settings'->'vodafoneNumber',
-           'paymentNote',      data->'settings'->'paymentNote'
+           'freeShippingOver', data->'settings'->'freeShippingOver'
+           /* No payment key is copied here, on purpose: this file never carries
+              a handle, a number, a link or a note, not even from an older row.
+              The shop fills those in itself, and until it does, that method is
+              not offered and the database refuses an order that names it. */
          ),
          'content', coalesce(data->'content', '{}'::jsonb)
        )
