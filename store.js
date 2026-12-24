@@ -468,15 +468,24 @@
      underneath is decided here and nowhere else. */
 
   var CFG = (function () {
+    /* The deployed config is what every visitor uses: it is the only one that
+       ships with the site, so it is the only one a customer's phone can have.
+       A device with no config — a copy opened from a folder, a preview — falls
+       back to the url and key saved in this browser by the panel. With
+       neither, the shop is local, and says so. */
+    var deployed = (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+    if (deployed.url && deployed.anonKey) {
+      return { url: deployed.url, anonKey: deployed.anonKey, source: 'config' };
+    }
     try {
       var raw = localStorage.getItem(KEY);
       if (raw) {
         var d = JSON.parse(raw);
         var db = d && d.settings && d.settings.db;
-        if (db && db.url && db.anonKey) return { url: db.url, anonKey: db.anonKey };
+        if (db && db.url && db.anonKey) return { url: db.url, anonKey: db.anonKey, source: 'panel' };
       }
     } catch (e) {}
-    return (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+    return { source: 'none' };
   })();
   var remoteProducts = null;      /* filled by load() when a backend is configured */
   var remoteState = null;         /* settings, copy, orders, customers */
@@ -486,6 +495,17 @@
   var authWired = false;
 
   function configured() { return !!(CFG && CFG.url && CFG.anonKey); }
+
+  /* which database is in force, and where it came from: the admin says it out
+     loud, so "I set it in the panel" and "the site uses it" cannot be confused */
+  function dbInfo() {
+    return {
+      url: CFG.url || '',
+      anonKey: CFG.anonKey || '',
+      source: CFG.source || 'none',
+      configured: configured()
+    };
+  }
   function remote() { return configured() && !!remoteProducts; }
 
   function apiBase() { return String(CFG.url).replace(/\/+$/, '') + '/rest/v1'; }
@@ -729,18 +749,19 @@
     return api('/rpc/place_order', { method: 'POST', auth: !!accessToken, body: { p_order: payload } }).then(function (res) {
       if (!res || (res.status !== 'ok' && res.status !== 'replayed')) {
         remoteError = new Error('place_order: ' + ((res && res.status) || 'no answer'));
-        return null;
+        return res || { status: 'unreachable' };
       }
       var row = res.order || null;
-      if (!row || !row.id) return null;
-      var d = data();
-      var i = d.orders.findIndex(function (o) { return o.id === row.id; });
-      if (i > -1 && row.no && !d.orders[i].no) { d.orders[i].no = row.no; write(d); }
-      return row;
+      if (row && row.id) {
+        var d = data();
+        var i = d.orders.findIndex(function (o) { return o.id === row.id; });
+        if (i > -1 && row.no && !d.orders[i].no) { d.orders[i].no = row.no; write(d); }
+      }
+      return res;
     }).catch(function (e) {
       remoteError = e;
       console.error('HOMEN: الأوردر اتحفظ على الجهاز بس، مش في قاعدة البيانات', e);
-      return null;
+      return { status: 'unreachable' };
     });
   }
 
@@ -1043,9 +1064,12 @@
 
     save(d);
     if (!manual) clearCart();
-    /* an order also goes to the shop's database, when there is one */
-    if (remote()) pushOrder(order);
-    return { ok: true, order: order };
+    /* an order also goes to the shop's database, when there is one. The
+       verdict comes back with the order, so a shop that refuses it (a price
+       that moved, a piece that is gone) can be told to the customer instead of
+       being swallowed. */
+    var pushed = remote() ? pushOrder(order) : null;
+    return { ok: true, order: order, pushed: pushed };
   }
 
   function updateOrder(id, patch) {
@@ -1165,6 +1189,18 @@
     return lines.join('\n');
   }
 
+  /* What to tell a customer when the shop's database refused an order. Never
+     a silent drop: every refusal has a sentence, and none of them pretends the
+     order went through. */
+  function orderError(res) {
+    var reason = (res && res.reason) || '';
+    if (reason === 'total') return 'السعر اتغير من وقت ما فتحت الصفحة، فالإجمالي اللي في طلبك مش مطابق. حدّث الصفحة وجرّب تاني — طلبك ما اتسجّلش.';
+    if (reason === 'product') return 'في قطعة في طلبك مش موجودة دلوقتي. حدّث الصفحة وشوف المتاح — طلبك ما اتسجّلش.';
+    if (reason === 'items') return 'في حاجة في طلبك مش مظبوطة. حدّث الصفحة وجرّب تاني — طلبك ما اتسجّلش.';
+    if (reason === 'missing id') return 'حصلت مشكلة في الطلب. جرّب تاني — طلبك ما اتسجّلش.';
+    return 'الطلب ما اتسجّلش عند المحل. جرّب تاني أو ابعتلنا على واتساب.';
+  }
+
   /* ---------- export ---------- */
 
   window.HOMEN = {
@@ -1200,6 +1236,8 @@
     cartDetailed: cartDetailed,
     totals: totals,
     createOrder: createOrder,
+    orderError: orderError,
+    dbInfo: dbInfo,
     pushLocal: pushLocal,
     ensureNo: ensureNo,
     customerRef: customerRef,

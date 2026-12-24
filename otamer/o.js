@@ -490,6 +490,16 @@
       closeDrawer();
       toast('اتسجل ' + res.order.no + (res.order.ref ? ' · مرجع العميل ' + res.order.ref : ''));
       viewOrders();
+      /* the shop's database checks the total too: say so if it refused */
+      if (res.pushed) {
+        res.pushed.then(function (verdict) {
+          if (verdict && verdict.status === 'rejected') {
+            S.deleteOrder(res.order.id);
+            viewOrders();
+            toast(S.orderError(verdict));
+          }
+        });
+      }
     });
   }
 
@@ -1253,21 +1263,28 @@
   /* ---------- the shop's own database ----------
      Empty means local: everything lives in this browser and nothing leaves
      the device. Filled means the shop reads and writes its own Supabase. */
-  function dbReady() {
-    var db = S.data().settings.db || {};
-    return !!(db.url && db.anonKey);
-  }
+  function dbReady() { return S.dbInfo().configured; }
 
+  /* Which database is in force, and where it came from. The deployed config is
+     the one every visitor gets; the url and key saved here are the fallback for
+     a device that has no config. Saying which is which is the difference
+     between "I set it" and "the shop uses it". */
   function dbLineText() {
+    var info = S.dbInfo();
     var db = S.data().settings.db || {};
-    if (!db.url || !db.anonKey) return 'مش متوصلة: مفيش رابط ولا مفتاح، والموقع شغال على الجهاز ده.';
-    if (db.lastTest === 'ok') return 'متوصلة: آخر اختبار نجح.';
-    if (db.lastTest === 'fail') return 'الرابط أو المفتاح مش مظبوط: آخر اختبار فشل.';
-    return 'الرابط والمفتاح محفوظين، لسه ماتجربوش.';
+    if (info.source === 'config') {
+      return 'متوصلة من supabase/config.js — كل الأجهزة اللي فاتحة الموقع بتستخدم القاعدة دي، وأوردرات العملاء بتوصل هنا.';
+    }
+    if (info.source === 'panel') {
+      if (db.lastTest === 'fail') return 'الرابط أو المفتاح اللي على الجهاز ده مش مظبوط: آخر اختبار فشل.';
+      return 'متوصلة من الإعدادات على الجهاز ده بس: أوردرات العملاء لسه على أجهزتهم. عشان توصل هنا، حط نفس الرابط والمفتاح في supabase/config.js وارفع الموقع.';
+    }
+    return 'مش متوصلة: مفيش رابط ولا مفتاح، والموقع شغال على الجهاز ده.';
   }
 
   function dbApi(path, opts) {
-    var db = S.data().settings.db || {};
+    /* the database that is actually in force, not the fields on this screen */
+    var db = S.dbInfo();
     opts = opts || {};
     var headers = { apikey: db.anonKey, 'Content-Type': 'application/json' };
     headers.Authorization = 'Bearer ' + db.anonKey;

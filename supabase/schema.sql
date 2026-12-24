@@ -293,6 +293,14 @@ declare
   v_no text;
   v_source text;
   v_note text;
+  v_items jsonb := '[]'::jsonb;
+  v_price integer;
+  v_name text;
+  v_color text;
+  v_qty integer;
+  v_subtotal integer := 0;
+  v_ship integer := 0;
+  v_pub jsonb;
 begin
   if p_order is null or coalesce(p_order->>'id', '') = '' then
     return jsonb_build_object('status', 'rejected', 'reason', 'missing id');
@@ -322,6 +330,61 @@ begin
     return jsonb_build_object('status', 'replayed', 'order', existing);
   end if;
 
+  -- The price and the shipping are the shop's, not the browser's. Every line is
+  -- priced from the products table, so a page someone has tampered with cannot
+  -- decide what it pays, and an order whose numbers do not match is refused
+  -- with a reason the site can put on the screen — never accepted quietly.
+  for line in select * from jsonb_array_elements(p_order->'items') loop
+    v_qty := coalesce((line->>'qty')::int, 0);
+    if v_qty < 1 or v_qty > 99 then
+      return jsonb_build_object('status', 'rejected', 'reason', 'items');
+    end if;
+    select p.price, p.name, p.color into v_price, v_name, v_color
+      from public.products p where p.id = line->>'id';
+    if v_price is null then
+      return jsonb_build_object('status', 'rejected', 'reason', 'product');
+    end if;
+    v_items := v_items || jsonb_build_object(
+      'id',        line->>'id',
+      'size',      coalesce(line->>'size', ''),
+      'qty',       v_qty,
+      'name',      v_name,
+      'color',     v_color,
+      'price',     v_price,
+      'lineTotal', v_price * v_qty
+    );
+    v_subtotal := v_subtotal + v_price * v_qty;
+  end loop;
+
+  if auth.uid() is null then
+    -- a visitor pays the shop's shipping rule, read from the shop's own settings
+    select data->'settings' into v_pub from public.shop_public where id = 'default';
+    if v_pub is null then
+      -- the shop has not saved its settings yet: nothing to measure against
+      v_ship := coalesce((p_order->>'shipping')::int, 0);
+    elsif v_subtotal = 0 then
+      v_ship := 0;
+    elsif coalesce((v_pub->>'freeShippingOver')::int, 0) > 0
+      and v_subtotal >= coalesce((v_pub->>'freeShippingOver')::int, 0) then
+      v_ship := 0;
+    else
+      v_ship := coalesce((v_pub->>'shipping')::int, 0);
+    end if;
+  else
+    -- the shop may waive or add shipping on an order it records by hand
+    v_ship := coalesce((p_order->>'shipping')::int, 0);
+  end if;
+
+  if coalesce((p_order->>'subtotal')::int, -1) <> v_subtotal
+     or coalesce((p_order->>'shipping')::int, -1) <> v_ship
+     or coalesce((p_order->>'total')::int, -1) <> v_subtotal + v_ship then
+    return jsonb_build_object(
+      'status', 'rejected',
+      'reason', 'total',
+      'expected', jsonb_build_object('subtotal', v_subtotal, 'shipping', v_ship, 'total', v_subtotal + v_ship)
+    );
+  end if;
+
   -- built here, not copied from the caller: a submitted order cannot arrive
   -- already marked delivered. A visitor's order cannot arrive with a shop
   -- number either; the shop's own manual order keeps the number it was given.
@@ -342,10 +405,10 @@ begin
     'createdAt', now(),
     'status',   'new',
     'history',  jsonb_build_array(jsonb_build_object('status', 'new', 'at', now(), 'note', v_note)),
-    'items',    p_order->'items',
-    'subtotal', coalesce((p_order->>'subtotal')::int, 0),
-    'shipping', coalesce((p_order->>'shipping')::int, 0),
-    'total',    coalesce((p_order->>'total')::int, 0),
+    'items',    v_items,
+    'subtotal', v_subtotal,
+    'shipping', v_ship,
+    'total',    v_subtotal + v_ship,
     'customer', coalesce(p_order->'customer', '{}'::jsonb),
     'payment',  coalesce(p_order->>'payment', 'cod'),
     'source',   v_source

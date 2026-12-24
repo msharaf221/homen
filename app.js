@@ -229,8 +229,35 @@
     if (!res.ok) { toast(res.error || 'حصلت مشكلة'); return; }
 
     var o = res.order;
-    var wa = S.waLink(S.orderMessage(o));
 
+    /* With a database the shop checks the order itself, and it can refuse one:
+       a price that moved, a piece that is gone. The customer is not told the
+       order is in until the shop has taken it. With no database there is
+       nothing to wait for. */
+    if (res.pushed) {
+      q('#checkoutStage').innerHTML = [
+        '<div class="mono" style="color:var(--mute)">Order placed</div>',
+        '<h3>بنأكد الطلب…</h3>'
+      ].join('');
+      res.pushed.then(function (verdict) {
+        if (verdict && verdict.status === 'rejected') {
+          /* nothing was placed: the pieces go back in the bag and the reason is
+             on the screen, not swallowed */
+          (o.items || []).forEach(function (l) { S.addToCart(l.id, l.size, l.qty); });
+          S.deleteOrder(o.id);
+          showOrderFailed(S.orderError(verdict));
+          return;
+        }
+        showOrderDone(o);
+      });
+      return;
+    }
+
+    showOrderDone(o);
+  }
+
+  function showOrderDone(o) {
+    var wa = S.waLink(S.orderMessage(o));
     q('#checkoutStage').innerHTML = [
       '<div class="mono" style="color:var(--mute)">Order placed</div>',
       '<h3>تم تسجيل طلبك ✓</h3>',
@@ -249,6 +276,18 @@
     var tt = q('.toast');
     if (tt) tt.classList.remove('is-on');
     document.dispatchEvent(new CustomEvent('homen:order', { detail: o }));
+  }
+
+  /* The shop refused the order. Say so, say why, and leave the bag as it was. */
+  function showOrderFailed(msg) {
+    q('#checkoutStage').innerHTML = [
+      '<div class="mono" style="color:var(--mute)">Order not placed</div>',
+      '<h3>الطلب ما اتسجّلش</h3>',
+      '<p style="font-size:14px;line-height:1.7;color:#444">' + esc(msg) + '</p>',
+      '<button class="b b--md b--primary b--block" data-close-checkout style="margin-top:12px"><span>تمام</span></button>'
+    ].join('');
+    renderCart();
+    document.body.classList.add('is-locked');
   }
 
   function closeCheckout() {
