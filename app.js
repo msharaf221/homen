@@ -624,7 +624,7 @@
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
       variantLabel(p) ? '    <span class="card__variant">' + esc(variantLabel(p)) + '</span>' : '',
       '    <div class="card__swatches">' + swatches + '<span class="card__cname">' + esc(p.color) + '</span>' + (colors > 4 ? '<span class="card__more">+' + (colors - 4) + '</span>' : (colors > 1 ? '<span class="card__more">' + colors + ' Colours</span>' : '')) + '</div>',
-      '    <p class="card__desc">' + esc(p.desc || '') + '</p>',
+      '    <p class="card__desc">' + esc(p.desc || '').replace(/([\u0600-\u06FF]+(?: [\u0600-\u06FF]+)*)/g, '<span class="ar-inline" lang="ar" dir="rtl">$1</span>') + '</p>',
       '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s>' : '') + '<span>' + S.money(p.price) + '</span></div>',
       /* the mark only means something when the catalogue is mixed: some pieces
          switched to an on-model shot and this one could not. When nothing has

@@ -1702,47 +1702,118 @@ body.is-locked .pd-bar { display: none !important; }
 .card__quick { color: #fff; mix-blend-mode: difference; }
 
 /* ---------- Arabic typography (2026-12-24) ----------
-   Aref Ruqaa read as disconnected, reversed-looking letterforms in the
-   hero, so Arabic now uses IBM Plex Sans Arabic everywhere: joined
-   letterforms, explicit RTL direction, no letter/word tracking (tracking
-   breaks Arabic cursive joins). Latin display type is untouched. */
+   The owner chose the face used for the Arabic launches label in the shop
+   header for every Arabic run on the storefront. That face is Aref Ruqaa
+   Bold. Arabic is explicitly RTL, isolated from surrounding Latin, and
+   never letter-tracked: tracking breaks the cursive joins. Aref Ruqaa
+   reads smaller than a sans at the same nominal size, so labels and body
+   copy are set larger with generous line-height instead of switching. */
 body .hero__ar, body .pd__ar, body .pdp__ar, body .launch-head__ar,
 body .page-head .ar, body .sec-head__ar, body .ed-row .ar,
 body .code__cell .ar, body .statement__text .ar, body .cta-wa .ar,
 body .look__cap .ar, body div.ar, body span.ar, body .ar,
-body [lang="ar"] {
-  font-family: var(--f-ar);
+body [lang="ar"], body .model-note[lang="ar"],
+body [lang="ar"] .field label, body [lang="ar"] .field__err,
+body [lang="ar"] .field input, body [lang="ar"] .field select,
+body [lang="ar"] .field textarea, body .line__remove {
+  font-family: var(--f-ar-display);
+  font-weight: 700;
   direction: rtl;
   unicode-bidi: isolate;
   letter-spacing: 0;
   word-spacing: normal;
+  text-transform: none;
+}
+body .ar-inline {
+  font-family: var(--f-ar-display);
+  font-size: 1.45em;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0;
+  direction: rtl;
+  unicode-bidi: isolate;
 }
 body .hero__ar {
-  font-size: clamp(25px, 2.5vw, 33px);
-  font-weight: 500;
-  line-height: 1.65;
+  font-size: clamp(36px, 3.6vw, 50px);
+  line-height: 1.55;
   opacity: .96;
 }
 body .pd__ar, body .pdp__ar {
-  font-size: clamp(21px, 2vw, 27px);
-  font-weight: 500;
-  line-height: 1.6;
+  font-size: clamp(32px, 3vw, 42px);
+  line-height: 1.55;
 }
 body .page-head .ar, body .sec-head__ar {
-  font-size: clamp(19px, 2vw, 25px);
-  font-weight: 500;
+  font-size: clamp(30px, 2.8vw, 40px);
+  line-height: 1.55;
+}
+body .statement__text .ar, body .cta-wa .ar {
+  font-size: clamp(28px, 2.6vw, 38px);
+  line-height: 1.6;
+}
+body .launch-head__ar {
+  font-size: 20px;
+  line-height: 1.5;
+}
+body div.ar, body span.ar, body .ed-row .ar, body .code__cell .ar,
+body .look__cap .ar {
+  font-size: 20px;
   line-height: 1.65;
 }
-body .launch-head__ar { font-size: 15px; font-weight: 500; line-height: 1.6; }
-body div.ar, body span.ar, body .ed-row .ar, body .code__cell .ar {
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.7;
+body .model-note[lang="ar"] {
+  font-size: 18px;
+  line-height: 1.8;
+}
+body [lang="ar"] .field label, body [lang="ar"] .field__err, body .line__remove {
+  font-size: 17px;
+  line-height: 1.65;
+}
+body [lang="ar"] .field input, body [lang="ar"] .field select, body [lang="ar"] .field textarea {
+  font-size: 18px;
+  line-height: 1.65;
+}
+body #checkoutStage [lang="ar"] h3,
+body #checkoutForm[lang="ar"] .pay-opt,
+body #checkoutForm[lang="ar"] .sum,
+body #checkoutForm[lang="ar"] button,
+body #checkoutForm[lang="ar"] p {
+  font-family: var(--f-ar-display);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body #checkoutForm[lang="ar"] .pay-opt,
+body #checkoutForm[lang="ar"] .sum { font-size: 18px; line-height: 1.7; }
+body #checkoutForm[lang="ar"] button { font-size: 18px; line-height: 1.6; }
+body #checkoutForm[lang="ar"] p { font-size: 17px !important; line-height: 1.8 !important; }
+/* Arabic inside the compact model pill keeps the same face. The pill is
+   widened only where its labels are Arabic, so the words do not clip. */
+body .viewswitch--pill[dir="rtl"] {
+  width: 188px;
+  height: 40px;
+}
+body .viewswitch--pill[dir="rtl"] .ms__opt {
+  font-family: var(--f-ar-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 0 3px;
 }
 @media (max-width: 767px) {
-  body .hero__ar { font-size: clamp(23px, 6.4vw, 27px); line-height: 1.65; }
-  body .pd__ar, body .pdp__ar { font-size: 21px; }
+  body .hero__ar { font-size: clamp(34px, 9vw, 40px); line-height: 1.55; }
+  body .pd__ar, body .pdp__ar { font-size: 32px; }
+  body .page-head .ar, body .sec-head__ar { font-size: 30px; }
+  body .statement__text .ar, body .cta-wa .ar { font-size: 28px; }
+  body .viewswitch--pill[dir="rtl"] { width: 176px; height: 40px; }
+  body .viewswitch--pill[dir="rtl"] .ms__opt { font-size: 16px; }
 }
-/* Arabic labels inside tracked Latin controls keep zero tracking. */
-body .viewswitch--pill .ms__opt, body .ms__opt, body .model-note { letter-spacing: 0; }
-body .model-note { direction: rtl; unicode-bidi: isolate; font-family: var(--f-ar); line-height: 1.7; }
+body .toast[lang="ar"] { font-size: 17px; line-height: 1.6; }
+body .card__nomodel[lang="ar"] { font-size: 16px; line-height: 1.6; }
+body .sizesheet__hint[lang="ar"] { font-size: 18px; line-height: 1.6; }
+body .pd__fitpanel[lang="ar"], body .pd__svc-body[lang="ar"] {
+  font-size: 18px;
+  line-height: 1.8;
+}
+body .empty[lang="ar"] { font-size: 20px; line-height: 1.7; }
+body #checkoutStage [lang="ar"] { letter-spacing: 0; }

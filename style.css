@@ -22,10 +22,10 @@
   --mute-dark: #9a9791;
   --line: rgba(11, 11, 11, .14);
   --line-dark: rgba(246, 245, 242, .16);
-  --f-display: 'Archivo', 'Archivo Black', 'IBM Plex Sans Arabic', 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
-  --f-body: 'Inter Tight', 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
-  --f-mono: 'JetBrains Mono', 'IBM Plex Sans Arabic', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --f-ar: 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
+  --f-display: 'Archivo', 'Archivo Black', 'Aref Ruqaa', 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  --f-body: 'Inter Tight', 'Aref Ruqaa', 'Inter', system-ui, -apple-system, sans-serif;
+  --f-mono: 'JetBrains Mono', 'Aref Ruqaa', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --f-ar: 'Aref Ruqaa', 'Amiri', 'IBM Plex Sans Arabic', serif;
   --f-ar-display: 'Aref Ruqaa', 'Amiri', 'Times New Roman', serif;
   --pad: clamp(16px, 4vw, 56px);
   --max: 1600px;
@@ -1364,9 +1364,9 @@ html.noanim .reveal { opacity: 1 !important; transform: none !important; transit
 .field__err { font-family: var(--f-ar); letter-spacing: 0; }
 .field input, .field select, .field textarea { font-family: var(--f-ar); letter-spacing: 0; }
 
-/* Aref Ruqaa is a calligraphic naskh: readable only from about 34px up.
-   Below that the words merge and the dots/tashkeel collide, so smaller
-   Arabic stays in IBM Plex Sans Arabic. */
+/* Aref Ruqaa is the owner's chosen Arabic face at every size. The final
+   Arabic pass in ref-ui.css raises small labels enough for its calligraphic
+   letterforms to stay joined and legible. */
 @media (min-width: 861px) {
   .sec-head__ar, .page-head .ar {
     font-family: var(--f-ar-display);
