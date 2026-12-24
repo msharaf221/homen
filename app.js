@@ -989,6 +989,17 @@
       }).join('') + '</div>',
       '  <div class="pd__fitpanel" id="pdFitPanel">القصة oversized. لو بين مقاسين خد الأصغر لو عايز قصة عادية، والأكبر لو عايزها واسعة زيادة.</div>',
 
+      '  <button class="pd__ask pd__find" id="pdFind" type="button">',
+      '    <span>مش عارف مقاسك؟ اعرفه في ثواني — Find my size</span>' + ic.chev,
+      '  </button>',
+      '  <div class="adv-sheet" id="advSheet" hidden>',
+      '    <div class="adv-sheet__panel" role="dialog" aria-modal="true" aria-label="Size advisor">',
+      '      <div class="adv-sheet__head"><span class="mono">Size advisor</span><button type="button" id="advClose" aria-label="Close">✕</button></div>',
+      '      <div class="adv-steps" id="advSteps"></div>',
+      '      <div id="advBody"></div>',
+      '    </div>',
+      '  </div>',
+
       '  <a class="pd__ask" href="' + S.waLink('مش عارف مقاسي في ' + p.name + ' — ممكن مساعدة؟') + '" target="_blank" rel="noopener">',
       '    <span>مش عارف مقاسك؟ اسألنا على واتساب</span>' + ic.chev,
       '  </a>',
@@ -1127,6 +1138,153 @@
     /* sizing / fit panel + service rows */
     q('#pdChart').addEventListener('click', function () { q('#pdFitPanel').classList.toggle('is-on'); });
     q('#pdFit').addEventListener('click', function () { q('#pdFitPanel').classList.toggle('is-on'); });
+
+    /* Find my size — full step flow like the reference: size chart, then
+       height/weight, body shape (bust/stomach/hips), fit preference, result.
+       Deterministic heuristic, not AI: BMI band gives a base size
+       (S<20, M<22.5, L<25, XL<28, else XXL); tall/short, the three shape
+       answers and fit preference each shift it, the oversized HOMEN cut
+       shifts half a size down. Match % falls between sizes. Exchange
+       within 14 days remains the real safety net. */
+    var CHART = {
+      S:   { chest: 112, length: 66, sleeve: 58, waist: 96 },
+      M:   { chest: 118, length: 68, sleeve: 60, waist: 102 },
+      L:   { chest: 124, length: 70, sleeve: 62, waist: 108 },
+      XL:  { chest: 130, length: 72, sleeve: 64, waist: 114 },
+      XXL: { chest: 136, length: 74, sleeve: 66, waist: 120 }
+    };
+    var advState = { step: 0, height: 175, weight: 75, bust: 0, stomach: 0, hips: 0, fit: 0 };
+    var sheet = q('#advSheet');
+    var advBody = q('#advBody');
+
+    function advOpen(open) {
+      sheet.hidden = !open;
+      document.body.style.overflow = open ? 'hidden' : '';
+      if (open) advRender();
+    }
+    q('#pdFind').addEventListener('click', function () { advState.step = 0; advOpen(true); });
+    q('#advClose').addEventListener('click', function () { advOpen(false); });
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) advOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) advOpen(false); });
+
+    function advOpts(name, labels) {
+      return '<div class="pd__adv-opts" data-adv="' + name + '">' + labels.map(function (l, i) {
+        var v = i - 1;
+        return '<button type="button" data-val="' + v + '"' + (advState[name] === v ? ' class="is-on"' : '') + '>' + l + '</button>';
+      }).join('') + '</div>';
+    }
+    function advNav(backLabel, nextLabel) {
+      return '<div class="adv-nav">' +
+        (backLabel ? '<button type="button" class="adv-back" id="advBack">' + backLabel + '</button>' : '<span></span>') +
+        '<button type="button" class="adv-next" id="advNext">' + nextLabel + '</button></div>';
+    }
+    function advResult() {
+      var h = advState.height, w = advState.weight;
+      var bmi = w / Math.pow(h / 100, 2);
+      var score = bmi < 20 ? 0 : bmi < 22.5 ? 1 : bmi < 25 ? 2 : bmi < 28 ? 3 : 4;
+      if (h >= 188) score += 0.5;
+      if (h <= 162) score -= 0.5;
+      score += (advState.bust + advState.stomach + advState.hips) / 3 * 0.5;
+      score += advState.fit * 0.5 - 0.5; /* oversized cut */
+      var idx = Math.max(0, Math.min(S.SIZES.length - 1, Math.round(score)));
+      var size = S.SIZES[idx];
+      var match = Math.round(96 - Math.abs(score - idx) * 24);
+      var otherIdx = idx + (score > idx ? 1 : -1);
+      var between = Math.abs(score - idx) >= 0.3 && otherIdx >= 0 && otherIdx < S.SIZES.length ? S.SIZES[otherIdx] : null;
+      var inStock = ((p.sizes && p.sizes[size]) || 0) > 0;
+      var nearest = null;
+      if (!inStock) {
+        for (var d = 1; d < S.SIZES.length && !nearest; d++) {
+          [idx + d, idx - d].forEach(function (j) {
+            if (!nearest && j >= 0 && j < S.SIZES.length && ((p.sizes && p.sizes[S.SIZES[j]]) || 0) > 0) nearest = S.SIZES[j];
+          });
+        }
+      }
+      return { size: size, match: match, between: between, inStock: inStock, nearest: nearest };
+    }
+    function advRender() {
+      var step = advState.step;
+      q('#advSteps').innerHTML = [0, 1, 2, 3].map(function (i) {
+        return '<span class="' + (i <= step ? 'is-on' : '') + '"></span>';
+      }).join('');
+      if (step === 0) {
+        advBody.innerHTML =
+          '<h3 class="adv-title">Size chart</h3>' +
+          '<p class="adv-sub">مين بيقرا جدول المقاسات؟ شوفه بسرعة، أو خلينا نلاقي مقاسك.</p>' +
+          '<div class="adv-chart"><table><thead><tr><th></th>' + S.SIZES.map(function (s) { return '<th>' + s + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          [['الصدر (سم)', 'chest'], ['الطول (سم)', 'length'], ['الكم (سم)', 'sleeve'], ['الوسط (سم)', 'waist']].map(function (row) {
+            return '<tr><td>' + row[0] + '</td>' + S.SIZES.map(function (s) { return '<td>' + CHART[s][row[1]] + '</td>'; }).join('') + '</tr>';
+          }).join('') +
+          '</tbody></table></div>' +
+          '<p class="adv-note">قياسات القطعة وهي مفروضة، والقصة oversized أصلاً.</p>' +
+          advNav('', 'Find my size — لاقي مقاسك');
+      } else if (step === 1) {
+        advBody.innerHTML =
+          '<h3 class="adv-title">Find my size</h3><p class="adv-sub">خلينا نلاقي مقاسك.</p>' +
+          '<label class="pd__adv-field"><span>الطول — <b id="advHeightVal">' + advState.height + '</b> سم</span>' +
+          '<input id="advHeight" type="range" min="140" max="210" value="' + advState.height + '"></label>' +
+          '<label class="pd__adv-field"><span>الوزن — <b id="advWeightVal">' + advState.weight + '</b> كجم</span>' +
+          '<input id="advWeight" type="range" min="40" max="160" value="' + advState.weight + '"></label>' +
+          advNav('رجوع', 'اللي بعده');
+        q('#advHeight').addEventListener('input', function (e) { advState.height = Number(e.target.value); q('#advHeightVal').textContent = advState.height; });
+        q('#advWeight').addEventListener('input', function (e) { advState.weight = Number(e.target.value); q('#advWeightVal').textContent = advState.weight; });
+      } else if (step === 2) {
+        advBody.innerHTML =
+          '<h3 class="adv-title">شكل جسمك</h3><p class="adv-sub">اختار الأقرب ليك في كل واحدة.</p>' +
+          '<div class="pd__adv-lbl">الصدر</div>' + advOpts('bust', ['أنحف', 'متوسط', 'أعرض']) +
+          '<div class="pd__adv-lbl">البطن</div>' + advOpts('stomach', ['أفلات', 'متوسط', 'أدور']) +
+          '<div class="pd__adv-lbl">الوسط والورك</div>' + advOpts('hips', ['أضيق', 'متوسط', 'أملى']) +
+          advNav('رجوع', 'اللي بعده');
+      } else if (step === 3) {
+        advBody.innerHTML =
+          '<h3 class="adv-title">عايز القصة إزاي؟</h3><p class="adv-sub">القطعة oversized، إنت عايزها على جسمك إزاي؟</p>' +
+          advOpts('fit', ['مظبوطة', 'زي ما هي', 'واسعة']) +
+          advNav('رجوع', 'شوف مقاسك');
+      } else {
+        var r = advResult();
+        var applySize = r.inStock ? r.size : r.nearest;
+        advBody.innerHTML =
+          '<div class="mono adv-kicker">Your size</div>' +
+          '<div class="adv-result">' + r.size + '</div>' +
+          '<div class="adv-match">' + r.match + '% fit match — تطابق تقريبي</div>' +
+          '<p class="adv-sub">' + (r.between
+            ? 'إنت بين ' + [r.size, r.between].sort(function (a, b) { return S.SIZES.indexOf(a) - S.SIZES.indexOf(b); }).join(' و') +
+              ' — الأصغر أقرب للجسم، والأكبر هيديك وسع زيادة. بنرشحلك ' + r.size + '.'
+            : 'مقاسك الأقرب ' + r.size + ' على القصة الـ oversized دي.') + '</p>' +
+          (r.inStock ? '' : '<p class="adv-sub">مقاس ' + r.size + ' خلصان حالياً.' + (r.nearest ? ' أقرب مقاس متوفر ' + r.nearest + '.' : ' كل المقاسات خلصانة حالياً.') + '</p>') +
+          '<p class="adv-note">ده ترشيح تقريبي مش ضمان — الاستبدال خلال ١٤ يوم لو ما ظبطش.</p>' +
+          (applySize ? '<button type="button" class="adv-next adv-add" id="advAdd">ضيف للسلة — مقاس ' + applySize + '</button>' : '') +
+          advNav('ابدأ من الأول', 'اقفل');
+        var add = q('#advAdd');
+        if (add) add.addEventListener('click', function () {
+          var btn = q('.pd__size[data-size="' + applySize + '"]');
+          if (btn && !btn.disabled) btn.click();
+          advOpen(false);
+          S.addToCart(p.id, applySize, 1);
+          toast('اتضاف للسلة — مقاس ' + applySize);
+          openCart();
+        });
+      }
+      qa('.pd__adv-opts', advBody).forEach(function (group) {
+        group.addEventListener('click', function (e) {
+          var b = e.target.closest('button');
+          if (!b) return;
+          advState[group.getAttribute('data-adv')] = Number(b.getAttribute('data-val'));
+          group.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        });
+      });
+      var back = q('#advBack');
+      if (back) back.addEventListener('click', function () {
+        advState.step = advState.step >= 4 ? 0 : Math.max(0, advState.step - 1);
+        advRender();
+      });
+      q('#advNext').addEventListener('click', function () {
+        if (advState.step >= 4) { advOpen(false); return; }
+        advState.step += 1;
+        advRender();
+      });
+    }
+
     qa('[data-svc]').forEach(function (b) {
       b.addEventListener('click', function () { b.closest('.pd__svc-item').classList.toggle('is-open'); });
     });

@@ -620,6 +620,32 @@ main.wrap { padding: 0; }
   color: var(--r-ink);
 }
 
+/* find my size */
+.pd__find { width: 100%; background: none; cursor: pointer; font-family: inherit; text-align: left; }
+.pd__advisor { border: 1px solid var(--r-line); border-top: 0; padding: 14px 12px; }
+.pd__adv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pd__adv-field { display: block; font-size: 12px; color: var(--r-mute); }
+.pd__adv-field span { display: block; margin-bottom: 6px; }
+.pd__adv-field input {
+  width: 100%; height: 44px; padding: 0 10px; box-sizing: border-box;
+  border: 1px solid var(--r-line); border-radius: 0; background: #fff;
+  font-family: inherit; font-size: 14px; color: var(--r-ink);
+}
+.pd__adv-lbl { font-size: 12px; color: var(--r-mute); margin: 14px 0 6px; }
+.pd__adv-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.pd__adv-opts button {
+  height: 40px; background: var(--r-tile); border: 1px solid transparent; border-radius: 2px;
+  font-family: inherit; font-size: 12px; color: var(--r-ink); cursor: pointer;
+}
+.pd__adv-opts button.is-on { border-color: var(--r-ink); background: #fff; }
+.pd__adv-go, .pd__adv-apply {
+  width: 100%; height: 44px; margin-top: 14px; background: var(--r-ink); color: #fff;
+  border: 0; border-radius: 0; font-family: inherit; font-size: 12px; cursor: pointer;
+}
+.pd__adv-out { margin-top: 14px; border-top: 1px solid var(--r-line); padding-top: 12px; font-size: 12px; line-height: 18px; color: var(--r-mute); }
+.pd__adv-size { font-size: 22px; line-height: 1; color: var(--r-ink); margin-bottom: 8px; }
+.pd__adv-note { font-size: 12px; line-height: 18px; }
+
 .pd__add {
   width: 100%;
   height: 52px;
@@ -1504,3 +1530,32 @@ body.is-locked .pd-bar { display: none !important; }
 @media (max-width: 860px) {
   .toolbar select.select.select--size { display: inline-block; }
 }
+
+/* size advisor sheet — HOMEN identity: white, ink, hairlines, no radius/shadow */
+.adv-sheet { position: fixed; inset: 0; background: rgba(17,17,17,.45); z-index: 90; display: flex; align-items: flex-end; justify-content: center; }
+.adv-sheet[hidden] { display: none; }
+.adv-sheet__panel { background: #fff; color: var(--r-ink); width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; padding: 18px 18px 22px; box-sizing: border-box; }
+@media (min-width: 768px) { .adv-sheet { align-items: center; } .adv-sheet__panel { border: 1px solid var(--r-line); } }
+.adv-sheet__head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.adv-sheet__head button { background: none; border: 0; font-size: 16px; cursor: pointer; color: var(--r-ink); padding: 6px; }
+.adv-steps { display: flex; gap: 4px; margin: 14px 0 18px; }
+.adv-steps span { flex: 1; height: 2px; background: var(--r-line); }
+.adv-steps span.is-on { background: var(--r-ink); }
+.adv-title { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+.adv-sub { font-size: 13px; line-height: 20px; color: var(--r-mute); margin: 0 0 16px; }
+.adv-note { font-size: 11.5px; line-height: 17px; color: var(--r-mute); margin: 12px 0 0; }
+.adv-chart { overflow-x: auto; border: 1px solid var(--r-line); }
+.adv-chart table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.adv-chart th, .adv-chart td { padding: 9px 8px; border-bottom: 1px solid var(--r-line); text-align: center; white-space: nowrap; }
+.adv-chart th { font-weight: 700; background: var(--r-tile); }
+.adv-chart td:first-child { text-align: right; color: var(--r-mute); }
+.adv-chart tr:last-child td { border-bottom: 0; }
+.adv-sheet .pd__adv-field { margin-bottom: 18px; font-size: 13px; color: var(--r-ink); }
+.adv-sheet input[type="range"] { width: 100%; accent-color: var(--r-ink); height: 32px; }
+.adv-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 22px; }
+.adv-back { background: none; border: 0; font-family: inherit; font-size: 12px; color: var(--r-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 10px 0; }
+.adv-next { height: 48px; padding: 0 22px; background: var(--r-ink); color: #fff; border: 0; border-radius: 0; font-family: inherit; font-size: 12.5px; cursor: pointer; }
+.adv-add { width: 100%; margin-top: 18px; }
+.adv-kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--r-mute); }
+.adv-result { font-size: 56px; line-height: 1.05; font-weight: 600; margin: 6px 0 4px; }
+.adv-match { font-size: 13px; margin-bottom: 14px; }
