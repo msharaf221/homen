@@ -910,6 +910,27 @@
     return setCart(items);
   }
 
+  /* move a cart line to another size: merges into an existing line of that
+     size, quantity capped at that size's stock */
+  function changeCartSize(id, fromSize, toSize) {
+    var prod = product(id);
+    if (!prod || fromSize === toSize) return cart();
+    var cap = (prod.sizes && typeof prod.sizes[toSize] === 'number') ? prod.sizes[toSize] : Infinity;
+    if (cap <= 0) return cart();
+    var items = cart();
+    var line = items.filter(function (l) { return l.id === id && l.size === fromSize; })[0];
+    if (!line) return cart();
+    var target = items.filter(function (l) { return l.id === id && l.size === toSize; })[0];
+    if (target) {
+      target.qty = Math.min(cap, target.qty + line.qty);
+      items = items.filter(function (l) { return l !== line; });
+    } else {
+      line.size = toSize;
+      line.qty = Math.min(cap, line.qty);
+    }
+    return setCart(items);
+  }
+
   function removeLine(id, size) {
     return setCart(cart().filter(function (l) { return !(l.id === id && l.size === size); }));
   }
@@ -1154,6 +1175,7 @@
     hasModel: hasModel,
     ROLES: ROLES,
     updateQty: updateQty,
+    changeCartSize: changeCartSize,
     removeLine: removeLine,
     clearCart: clearCart,
     cartDetailed: cartDetailed,
