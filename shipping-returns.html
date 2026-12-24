@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shipping and returns — HOMEN</title>
-<meta name="description" content="Shipping across Egypt, 80 EGP and free over 2,500. Exchange within 14 days, no refunds on cut-once pieces.">
+<meta name="description" content="Shipping across Egypt, exchange within 14 days, and where to track an order.">
 <link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ref-ui.css">
@@ -58,7 +58,7 @@
         <div class="ed-row">
           <div class="ed-row__num mono">01</div>
           <div><h3>Shipping</h3><div class="ar">الشحن</div></div>
-          <div><p>Shipping to every governorate in Egypt. 80 EGP, free on orders over 2,500 EGP. Delivery takes 2 to 5 working days; Cairo and Alexandria are usually next day.</p></div>
+          <div><p id="shipLine">Shipping to every governorate in Egypt. Delivery takes 2 to 5 working days.</p></div>
         </div>
         <div class="ed-row">
           <div class="ed-row__num mono">02</div>
@@ -68,16 +68,11 @@
         <div class="ed-row">
           <div class="ed-row__num mono">03</div>
           <div><h3>Exchange</h3><div class="ar">الاستبدال</div></div>
-          <div><p>Exchange within 14 days of delivery, as long as the piece has not been used or washed and the tag is still on. Message us with the order number and the size you want; if it is in stock we send it with the courier and take the first piece back.</p>
+          <div><p>Exchange within 14 days, as long as the piece has not been used or washed and the tag is still on. A size exchange is on the customer for the shipping. Message us with the order number and the size you want.</p>
             <a class="ed-link" data-setting="whatsapp" href="https://wa.me/201064924939" target="_blank" rel="noopener">Start an exchange</a></div>
         </div>
         <div class="ed-row">
           <div class="ed-row__num mono">04</div>
-          <div><h3>No returns on cut-once pieces</h3><div class="ar">مفيش استرجاع</div></div>
-          <div><p>Every drop is small and cut once, so we exchange size but do not take pieces back for a refund. If something arrives wrong or damaged, send a photo the day it arrives and we sort it out.</p></div>
-        </div>
-        <div class="ed-row">
-          <div class="ed-row__num mono">05</div>
           <div><h3>Where is my order</h3><div class="ar">الأوردر فين</div></div>
           <div><p>Put your order number and the last four digits of your phone into <a class="ed-link" href="track.html">track an order</a>. If you ordered from a different phone, message us on WhatsApp with the number and we will tell you where it is.</p></div>
         </div>
@@ -158,6 +153,26 @@
 
   function paint() {
     var s = (S.data() && S.data().settings) || {};
+
+    /* the shipping numbers are the shop's, read from the same settings the
+       checkout charges from: if the owner changes them, this sentence changes */
+    var shipLine = document.getElementById('shipLine');
+    if (shipLine) {
+      var ship = Number(s.shipping);
+      var free = Number(s.freeShippingOver);
+      var money = function (n) { return Number(n).toLocaleString('en-US') + ' EGP'; };
+      var text = 'Shipping to every governorate in Egypt. ';
+      if (!ship) {
+        text += 'Shipping is free. ';
+      } else if (free > 0) {
+        text += money(ship) + ', free on orders over ' + money(free) + '. ';
+      } else {
+        text += money(ship) + '. ';
+      }
+      text += 'Delivery takes 2 to 5 working days.';
+      shipLine.textContent = text;
+    }
+
     var link = String(s.instapayLink || '').trim();
     if (!/^https:\/\/[^ ]+$/i.test(link)) link = '';
     var instapay = String(s.instapayHandle || '').trim() || link;
