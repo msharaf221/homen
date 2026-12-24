@@ -17,6 +17,6 @@
  * security policies in supabase/schema.sql.
  */
 window.HOMEN_SUPABASE = {
-  url: '',
-  anonKey: ''
+  url: 'https://krhqolowrjiegskxgwlu.supabase.co',
+  anonKey: 'sb_publishable_HIWMgKYIAK9o11cHDLgIIg_HhqD2uBb'
 };
