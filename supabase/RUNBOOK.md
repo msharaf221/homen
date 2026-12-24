@@ -13,6 +13,7 @@ For a real shop, the admin needs somewhere to save products and photos that ever
 4b. Still in that panel, press **ارفع بيانات الجهاز**. It names how many products, orders and customers are about to move before it moves anything, and it leaves the copy on the device alone.
 5. Open **Authentication → Users → Add user**. Enter the owner's email and a password, and tick **Auto confirm user**. That is the login the panel asks for. Repeat for anyone else who should be able to edit.
 6. Open **Authentication → Providers → Email** and turn **Enable sign-ups** off. Without this, anyone who finds the URL can create an account. Existing users can still sign in.
+   If sign-ups have to stay on, name the owner's account instead: in the SQL editor run `insert into public.shop_owner (email) values ('owner@example.com');`. From then on that email is the only account that owns the shop, and the "first account in the project" rule stops applying.
 7. Sign in with that email and password and add the first product. Sign-in is the Supabase user from step 5; the development password no longer opens the panel once a project is connected.
 
 ## What the buyer must never do
@@ -26,13 +27,13 @@ For a real shop, the admin needs somewhere to save products and photos that ever
 - The storefront reads products through `store.js`; with a config it fetches rows from `/rest/v1/products`, without one it reads localStorage. No page knows the difference.
 - The admin signs in through Supabase auth. There is no password in the shipped JavaScript.
 - Products are rows in `products`; photos are rows in `product_images` with a `role` of `flat`, `model` or `flip`.
-- Settings, page copy, orders and customers are one JSON row in `shop_state`, so the panel keeps working exactly as it does today.
+- Two rows with two audiences: `shop_public` holds the settings a storefront paints with and the page copy, and anyone may read it; `shop_state` holds the orders, the customers and the admin password, and only the shop's owner may read it. A save from the panel is merged into the shop's row by `save_shop_state()`, so it replaces the keys it carries and keeps the orders that arrived while the panel was open.
 
 ## What is enforced in the database
 
 - Anyone, signed in or not, can read products where `visible` is true. That is the shop.
 - Only a signed-in user can read hidden products, and only their own.
-- Only the owner of a row can insert, update or delete it.
+- Only the owner of a row can insert, update or delete it, and only if that account is the shop's owner: one account owns the shop — the first one in the project, i.e. the login created by hand in step 5. A second account that signs itself up can read the shop's public row, place an order, and nothing else: it cannot claim the shop, write the shop's row, publish a product or touch an order.
 - Photos inherit their product's visibility and ownership.
 
 ## What connecting the database does and does not change

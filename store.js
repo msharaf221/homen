@@ -660,10 +660,14 @@
         method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
         body: [{ id: 'default', data: pub }]
       }),
-      api('/shop_state?on_conflict=id', {
-        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
-        body: [{ id: 'default', data: priv }]
-      })
+      /* the shop's row is merged by the database, key by key: this write
+         carries the settings and the customers, and cannot drop an order that
+         arrived while the panel was open */
+      api('/rpc/save_shop_state', { method: 'POST', auth: true, body: { p_data: priv } })
+        .then(function (res) {
+          if (res && res.status === 'refused') throw new Error('save_shop_state: refused');
+          return res;
+        })
     ]).then(function () { return true; });
   }
 
@@ -725,10 +729,11 @@
         body: [{ id: 'default', data: pub }]
       });
     }).then(function () {
-      return api('/shop_state?on_conflict=id', {
-        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
-        body: [{ id: 'default', data: priv }]
-      });
+      return api('/rpc/save_shop_state', { method: 'POST', auth: true, body: { p_data: priv } })
+        .then(function (res) {
+          if (res && res.status === 'refused') throw new Error('save_shop_state: refused');
+          return res;
+        });
     });
   }
 
