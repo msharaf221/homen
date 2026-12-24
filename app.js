@@ -143,6 +143,20 @@
     if (!items.length) { toast('السلة فاضية'); return; }
     var t = S.totals(items);
     var st = q('#checkoutStage');
+
+    /* A transfer is offered only when the shop has said where to send it. A
+       method with nothing behind it is not shown at all, so nobody is ever
+       handed a payment option they cannot complete. */
+    var paySet = S.data().settings;
+    var payMethods = [{ id: 'cod', label: 'كاش عند الاستلام' }];
+    var instaHandle = String(paySet.instapayHandle || '').trim();
+    var instaLink = String(paySet.instapayLink || '').trim();
+    var vodaNumber = String(paySet.vodafoneNumber || '').trim();
+    var payNote = String(paySet.paymentNote || '').trim();
+    if (instaHandle || instaLink) {
+      payMethods.push({ id: 'instapay', label: 'إنستا باي (تحويل)', dest: instaHandle || instaLink, href: instaLink });
+    }
+    if (vodaNumber) payMethods.push({ id: 'vodafone', label: 'فودافون كاش', dest: vodaNumber, href: '' });
     st.innerHTML = [
       '<div class="mono" dir="ltr" style="color:var(--mute);margin-bottom:8px">Checkout / إتمام الطلب</div>',
       '<h3>بيانات التوصيل</h3>',
@@ -157,10 +171,14 @@
       '  <div class="field" data-f="address"><label>العنوان بالتفصيل *</label><textarea name="address" required placeholder="الشارع، رقم العمارة، الدور، علامة مميزة"></textarea><div class="field__err"></div></div>',
       '  <div class="field"><label>ملاحظات (اختياري)</label><textarea name="notes" placeholder="وقت التوصيل المناسب، مقاس بديل..."></textarea></div>',
       '  <div class="mono" style="color:var(--mute);margin:6px 0 8px">طريقة الدفع</div>',
-      '  <div class="pay-opts">',
-      '    <label class="pay-opt is-on"><input type="radio" name="payment" value="cod" checked> كاش عند الاستلام</label>',
-      '    <label class="pay-opt"><input type="radio" name="payment" value="instapay"> إنستا باي (تحويل)</label>',
-      '    <label class="pay-opt"><input type="radio" name="payment" value="vodafone"> فودافون كاش</label>',
+      '  <div class="pay-opts">' + payMethods.map(function (m, i) {
+        return '<label class="pay-opt' + (i === 0 ? ' is-on' : '') + '"><input type="radio" name="payment" value="' + m.id + '"' +
+          (i === 0 ? ' checked' : '') + '> ' + m.label + '</label>';
+      }).join('') + '</div>',
+      '  <div id="payDest" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">',
+      '    <div class="mono" style="font-size:10.5px;color:var(--mute);letter-spacing:.08em">// TRANSFER TO</div>',
+      '    <div id="payDestVal" style="font-size:14.5px;margin-top:5px;line-height:1.5"></div>',
+      '    <div id="payNote" style="font-size:11.5px;color:var(--mute);margin-top:6px;line-height:1.6"></div>',
       '  </div>',
       '  <div class="sum"><span>الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
       '  <div class="sum"><span>الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
@@ -176,12 +194,35 @@
     if (t0) t0.classList.remove('is-on');
     closeCart();
 
+    /* the destination of the method being chosen, or nothing at all */
+    function paintDest() {
+      var picked = qa('.pay-opt input', st).filter(function (r) { return r.checked; })[0];
+      var m = payMethods.filter(function (x) { return picked && x.id === picked.value; })[0];
+      var box = q('#payDest', st);
+      var val = q('#payDestVal', st);
+      var note = q('#payNote', st);
+      if (!box || !val || !note) return;
+      if (!m || !m.dest) {
+        box.style.display = 'none';
+        val.innerHTML = '';
+        note.textContent = '';
+        return;
+      }
+      box.style.display = 'block';
+      val.innerHTML = m.href
+        ? '<a href="' + esc(m.href) + '" target="_blank" rel="noopener" dir="ltr" style="text-decoration:underline">' + esc(m.dest) + '</a>'
+        : '<span class="mono" dir="ltr">' + esc(m.dest) + '</span>';
+      note.textContent = payNote;
+    }
+
     qa('.pay-opt input', st).forEach(function (r) {
       r.addEventListener('change', function () {
         qa('.pay-opt', st).forEach(function (p) { p.classList.remove('is-on'); });
         r.closest('.pay-opt').classList.add('is-on');
+        paintDest();
       });
     });
+    paintDest();
 
     q('#checkoutForm').addEventListener('submit', submitOrder);
   }

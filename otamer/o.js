@@ -1376,6 +1376,19 @@
       '  <div class="f"><label>سعر الشحن (جنيه)</label><input name="shipping" type="number" min="0" step="1" value="' + (s.shipping || 0) + '"></div>',
       '  <div class="f"><label>شحن مجاني فوق (جنيه)</label><input name="freeShippingOver" type="number" min="0" step="1" value="' + (s.freeShippingOver || 0) + '"></div>',
       '</form></div>',
+
+      /* Payment: the shop fills this in itself. Nothing is defaulted, nothing
+         is invented, and an empty field means that method is not offered to a
+         customer at all. */
+      '<div class="panel"><div class="panel__head"><h3>الدفع</h3><button class="b b--md b--primary" id="savePayment">حفظ</button></div>',
+      '<form id="paymentForm" class="form-grid">',
+      '  <div class="f"><label>إنستا باي — يوزر أو رقم</label><input name="instapayHandle" value="' + esc(s.instapayHandle || '') + '" autocomplete="off"></div>',
+      '  <div class="f"><label>لينك إنستا باي (اختياري)</label><input name="instapayLink" value="' + esc(s.instapayLink || '') + '" spellcheck="false" autocomplete="off"></div>',
+      '  <div class="f"><label>فودافون كاش — رقم</label><input name="vodafoneNumber" value="' + esc(s.vodafoneNumber || '') + '" inputmode="tel" autocomplete="off"></div>',
+      '  <div class="f"><label>تعليمات للعميل (سطر واحد، اختياري)</label><input name="paymentNote" value="' + esc(s.paymentNote || '') + '" autocomplete="off"></div>',
+      '  <div class="f f--full"><p style="font-size:12.5px;color:#6f6d68;margin:0;line-height:1.7">الطريقة اللي من غير بيانات مش هتظهر للعميل في الـ checkout.</p></div>',
+      '</form></div>',
+
       '<div class="panel"><div class="panel__head"><h3>كلمة سر الإدارة</h3></div>',
       '<form id="passForm" class="form-grid">',
       '  <div class="f"><label>كلمة السر الحالية</label><input name="old" type="password" required></div>',
@@ -1406,6 +1419,17 @@
       ['storeName', 'whatsapp', 'whatsappDisplay', 'instagram'].forEach(function (k) { d.settings[k] = (fd.get(k) || '').trim(); });
       d.settings.shipping = Number(fd.get('shipping')) || 0;
       d.settings.freeShippingOver = Number(fd.get('freeShippingOver')) || 0;
+      S.save(d);
+      toast('اتحفظ');
+      render();
+    });
+
+    $('#savePayment').addEventListener('click', function () {
+      var fd = new FormData($('#paymentForm'));
+      var d = S.data();
+      ['instapayHandle', 'instapayLink', 'vodafoneNumber', 'paymentNote'].forEach(function (k) {
+        d.settings[k] = String(fd.get(k) || '').trim();
+      });
       S.save(d);
       toast('اتحفظ');
       render();

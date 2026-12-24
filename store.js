@@ -125,6 +125,12 @@
       shipping: 80,
       freeShippingOver: 2500,
       codEnabled: true,
+      /* the shop's own payment details, empty until the owner fills them in.
+         A method with nothing here is not offered at checkout at all. */
+      instapayHandle: '',
+      instapayLink: '',
+      vodafoneNumber: '',
+      paymentNote: '',
       instapayEnabled: true,
       vodafoneEnabled: true,
       adminUser: 'homen',
@@ -1021,7 +1027,17 @@
     if (order.customer.governorate) lines.push('المحافظة: ' + order.customer.governorate);
     lines.push('العنوان: ' + order.customer.address);
     if (order.customer.notes) lines.push('ملاحظات: ' + order.customer.notes);
-    lines.push('الدفع: ' + ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي', vodafone: 'فودافون كاش' }[order.payment] || order.payment));
+    var payLabel = ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي (تحويل)', vodafone: 'فودافون كاش' }[order.payment] || order.payment);
+    lines.push('الدفع: ' + payLabel);
+    /* where to send the money, when the shop has set a destination for it */
+    var dest = String((order.payment === 'instapay' ? (s.instapayHandle || s.instapayLink)
+                    : order.payment === 'vodafone' ? s.vodafoneNumber
+                    : '') || '').trim();
+    if (dest) lines.push('حوّل على: ' + dest);
+    if (dest && order.payment === 'instapay' && String(s.instapayLink || '').trim()) {
+      lines.push('لينك إنستا باي: ' + String(s.instapayLink).trim());
+    }
+    if (dest && String(s.paymentNote || '').trim()) lines.push(String(s.paymentNote).trim());
     return lines.join('\n');
   }
 
