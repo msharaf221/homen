@@ -7,15 +7,14 @@ For a real shop, the admin needs somewhere to save products and photos that ever
 ## What the buyer does, once
 
 1. Create a free account at supabase.com and a new project. Any region close to the shop; the database password can be anything, the site does not use it.
-2. Open **SQL Editor**, paste the whole of `supabase/schema.sql`, press **Run**. It creates the tables, the functions and the security policies. Running it twice is safe, and running it again over an older version is how an existing project picks up a fix.
-3. Open **Project settings → API**. Copy **Project URL** and the **anon public** key.
-4. Put both into `supabase/config.js` (`url` and `anonKey`), commit, and let the site deploy. This is the step that connects the shop: every visitor's browser reads that file, so that is where the two values have to be. Nothing is published until that file is deployed.
-5. Open the site's `/otamer/` page and sign in. Under **الإعدادات → قاعدة بيانات المحل** the line says which database is in force: متوصلة من supabase/config.js means every device uses it. The two fields on that panel are a fallback for a device that has no `config.js`; they do not connect anyone else, and the line says so when they are what is in use.
+2. **Before anything else, name the owner and close the door.** Open **Authentication → Users → Add user**, enter the owner's email and a password, tick **Auto confirm user**. Then open **Authentication → Providers → Email** and turn **Enable sign-ups** off.
+   Why this comes first: until an owner is recorded, the shop belongs to the oldest account in the project, and the anon key that ships in the page is enough for anyone to call the sign-up API with it. An account registered before the owner's would be the shop's owner — its orders, its customers, its settings. Doing this before the site is public closes that window; there is no order in this list that matters more.
+   If sign-ups have to stay on, say who the owner is instead: in the SQL editor run `insert into public.shop_owner (email) values ('owner@example.com');`. From then on that email is the only account that owns the shop, and the "oldest account" rule stops applying.
+3. Open **SQL Editor**, paste the whole of `supabase/schema.sql`, press **Run**. It creates the tables, the functions and the security policies. Running it twice is safe, and running it again over an older version is how an existing project picks up a fix.
+4. Open **Project settings → API**. Copy **Project URL** and the **anon public** key, put both into `supabase/config.js` (`url` and `anonKey`), commit, and let the site deploy. This is the step that connects the shop: every visitor's browser reads that file, so that is where the two values have to be. Nothing is published until that file is deployed.
+5. Open the site's `/otamer/` page and sign in with the account from step 2. Under **الإعدادات → قاعدة بيانات المحل** the line says which database is in force: متوصلة من supabase/config.js means every device uses it. The two fields on that panel are a fallback for a device that has no `config.js`; they do not connect anyone else, and the line says so when they are what is in use.
 5b. In that same panel, press **ارفع بيانات الجهاز**. It names how many products, orders and customers are about to move before it moves anything, and it leaves the copy on the device alone.
-6. Open **Authentication → Users → Add user**. Enter the owner's email and a password, and tick **Auto confirm user**. That is the login the panel asks for. Repeat for anyone else who should be able to edit.
-7. Open **Authentication → Providers → Email** and turn **Enable sign-ups** off. Without this, anyone who finds the URL can create an account. Existing users can still sign in.
-   If sign-ups have to stay on, name the owner's account instead: in the SQL editor run `insert into public.shop_owner (email) values ('owner@example.com');`. From then on that email is the only account that owns the shop, and the "first account in the project" rule stops applying.
-8. Sign in with that email and password and add the first product. Sign-in is the Supabase user from step 6; the development password no longer opens the panel once a project is connected.
+6. Add the first product. Sign-in is the Supabase user from step 2; the development password no longer opens the panel once a project is connected.
 
 ## What the buyer must never do
 
@@ -34,7 +33,7 @@ For a real shop, the admin needs somewhere to save products and photos that ever
 
 - Anyone, signed in or not, can read products where `visible` is true. That is the shop.
 - Only a signed-in user can read hidden products, and only their own.
-- Only the owner of a row can insert, update or delete it, and only if that account is the shop's owner: one account owns the shop — the first one in the project, i.e. the login created by hand in step 6. A second account that signs itself up can read the shop's public row, place an order, and nothing else: it cannot claim the shop, write the shop's row, publish a product or touch an order.
+- Only the owner of a row can insert, update or delete it, and only if that account is the shop's owner: one account owns the shop — the first one in the project, i.e. the login created by hand in step 2. A second account that signs itself up can read the shop's public row, place an order, and nothing else: it cannot claim the shop, write the shop's row, publish a product or touch an order.
 - Photos inherit their product's visibility and ownership.
 
 ## What connecting the database does and does not change
