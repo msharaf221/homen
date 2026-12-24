@@ -63,7 +63,7 @@
         <div class="ed-row">
           <div class="ed-row__num mono">02</div>
           <div><h3>Payment</h3><div class="ar">الدفع</div></div>
-          <div><p>Cash on delivery, InstaPay or Vodafone Cash. Nothing is charged before the order is confirmed with you on WhatsApp.</p></div>
+          <div><p id="payMethods">Cash on delivery. Nothing is charged before the order is confirmed with you on WhatsApp.</p></div>
         </div>
         <div class="ed-row">
           <div class="ed-row__num mono">03</div>
@@ -144,5 +144,39 @@
 <script src="supabase/config.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
+
+<script>
+/* The payment row says what the checkout actually offers, not what the shop
+   might one day offer. It reads the same settings the checkout reads and
+   applies the same rule: a transfer method is mentioned only when it has a
+   destination, so the sentence stays true whether the owner has filled those
+   fields in or not. */
+(function () {
+  var S = window.HOMEN;
+  var el = document.getElementById('payMethods');
+  if (!S || !el) return;
+
+  function paint() {
+    var s = (S.data() && S.data().settings) || {};
+    var link = String(s.instapayLink || '').trim();
+    if (!/^https:\/\/[^ ]+$/i.test(link)) link = '';
+    var instapay = String(s.instapayHandle || '').trim() || link;
+    var vodafone = String(s.vodafoneNumber || '').trim();
+
+    var methods = ['cash on delivery'];
+    if (instapay) methods.push('InstaPay');
+    if (vodafone) methods.push('Vodafone Cash');
+
+    var list = methods.length === 1
+      ? methods[0]
+      : methods.slice(0, -1).join(', ') + ' or ' + methods[methods.length - 1];
+    el.textContent = list.charAt(0).toUpperCase() + list.slice(1) +
+      '. Nothing is charged before the order is confirmed with you on WhatsApp.';
+  }
+
+  paint();
+  if (S.load) { S.load().then(paint).catch(paint); }
+})();
+</script>
 </body>
 </html>
