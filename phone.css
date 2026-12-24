@@ -392,3 +392,26 @@
   .hero__cta { flex-direction: row; align-items: stretch; }
   .hero__cta .btn, .hero__cta .b { flex: 1 1 0; width: auto; height: 44px; padding: 0 6px; font-size: 10px; white-space: nowrap; }
 }
+
+/* reference header order on phones: menu + search left, emblem centre, bag right */
+@media (max-width: 860px) {
+  .head__in { padding: 0 12px; }
+  .head .burger { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); margin: 0; }
+  .head__actions [data-open-search] { position: absolute; left: 40px; top: 50%; transform: translateY(-50%); margin: 0; }
+  .head__actions [data-open-cart] { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); margin: 0; }
+  .caps { gap: 2px; }
+  .caps__tile { flex-basis: 72%; height: 272px; }
+  .caps-rail { padding: 8px 12px 0; gap: 2px; }
+  .caps-rail i { flex: 1 1 0; width: auto; height: 2px; }
+}
+
+/* plain Filter & Sort text, no box (reference toolbar) */
+@media (max-width: 860px) {
+  .sortbtn { height: auto; padding: 8px 0; font-size: 12px; letter-spacing: .1333px; text-transform: none; border: 0; background: none; }
+  .toolbar { height: 44px; }
+}
+@media (max-width: 860px) { .toolbar__left .density { display: inline-flex; } }
+@media (pointer: coarse) {
+  .card__sw { width: 22px; height: 22px; }
+  .card__sw::before { inset: 5px; }
+}

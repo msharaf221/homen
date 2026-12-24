@@ -78,7 +78,8 @@
         <option value="XL">XL</option>
         <option value="XXL">XXL</option>
       </select>
-      <button class="viewswitch viewswitch--pill" dir="rtl" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="على موديل"><span class="ms__thumb" aria-hidden="true"></span><span class="ms__opt" data-view="flat">بدون موديل</span><span class="ms__opt" data-view="model">على موديل</span></button>
+      <div class="density" role="group" aria-label="Grid density"><button type="button" class="is-on" data-density="2" aria-label="Two columns" aria-pressed="true"><i></i><i></i></button><button type="button" data-density="3" aria-label="Three columns" aria-pressed="false"><i></i><i></i><i></i></button></div>
+      <button class="model-switch" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="على موديل"><span>Model</span><span class="ms-track" aria-hidden="true"><span class="ms-thumb"></span></span></button>
       <span class="toolbar__count" id="toolbarCount">0</span>
       <span class="toolbar__label">Filter &amp; Sort</span>
       <select class="select" id="sortSelect" aria-label="Filter and sort">
@@ -87,7 +88,7 @@
         <option value="price-desc">Price ↓</option>
         <option value="name">A–Z</option>
       </select>
-      <button class="sortbtn b b--md b--secondary" id="sortBtn" type="button" aria-haspopup="dialog">Filter &amp; Sort <b id="sortLabel">Newest</b></button>
+      <button class="sortbtn" id="sortBtn" type="button" aria-haspopup="dialog">Filter &amp; Sort <b id="sortLabel">Newest</b></button>
     </div>
   </div>
 

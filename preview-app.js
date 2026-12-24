@@ -327,7 +327,8 @@
     var lead = leadsWithModel ? im.model : flat;
     if (leadsWithModel) flip = flat;
     var soldOut = !Object.keys(p.sizes || {}).some(function (k) { return p.sizes[k] > 0; });
-    var labels = soldOut ? '<span class="card__label">SOLD OUT</span>' : '';
+    var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
+    var labels = soldOut ? '<span class="card__label">SOLD OUT</span>' : (off ? '<span class="card__label">SALE</span>' : '');
     var sibs = styleSiblings(p);
     var colors = sibs.length;
     var href = 'preview-product.html?id=' + encodeURIComponent(p.id);
@@ -346,6 +347,7 @@
       '    <img class="card__shot card__shot--flat" src="' + esc(lead) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
       flip ? '    <img class="card__shot card__shot--flip" src="' + esc(flip) + '" alt="" loading="lazy">' : '',
       flip ? '    <span class="card__dots" aria-hidden="true"><i></i><i></i></span>' : '',
+      off ? '    <span class="card__off">' + off + '% OFF</span>' : '',
       '  </a>',
       '  <button class="card__quick" type="button" data-quick="' + esc(p.id) + '" aria-label="Choose a size for ' + esc(p.name + ' ' + p.color) + '"' + (soldOut ? ' aria-disabled="true"' : '') + '>',
       '    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
@@ -750,9 +752,25 @@
     var toolbarCount = q('#toolbarCount');
     if (toolbarCount) toolbarCount.textContent = count ? count.textContent : '';
 
-    /* the grid is fixed: four across on a desktop, two on a phone. The old
-       density control was three 15px squares with no word and no visible
-       selected state; on a store with this many pieces it earned nothing. */
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('homen.cols'); } catch (e) {}
+      var apply = function (cols) {
+        grid.setAttribute('data-cols', cols);
+        qa('[data-density]').forEach(function (b) {
+          var on = b.getAttribute('data-density') === String(cols);
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      };
+      if (saved === '2' || saved === '3') apply(saved);
+      qa('[data-density]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          apply(b.getAttribute('data-density'));
+          try { localStorage.setItem('homen.cols', b.getAttribute('data-density')); } catch (e) {}
+        });
+      });
+    })();
     // the flat view keeps the card's label and bookmark visible; the model
     // switch decides which photograph leads, and it is always there.
     document.body.classList.add('view-flat');

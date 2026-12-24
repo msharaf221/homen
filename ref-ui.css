@@ -1625,3 +1625,78 @@ body.is-locked .pd-bar { display: none !important; }
 }
 .pd__find { border: 1px solid var(--r-ink); padding: 0 14px; margin-top: 12px; background: #fff; }
 .pd__find b { font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+
+/* ---------- closer to the reference collection page (2026-12-24) ----------
+   Toolbar anatomy from the recording: density squares, a small Model
+   switch, plain Filter & Sort text. Cards sit on a light grey tile with a
+   quiet + and small colour dots. HOMEN content, logo and photos only. */
+.toolbar { height: 44px; padding: 0 var(--r-pad); }
+.toolbar__left { display: flex; align-items: center; gap: 18px; overflow: visible; }
+.toolbar__right { gap: 10px; }
+.density { display: inline-flex; align-items: center; gap: 10px; }
+.density button {
+  display: inline-flex; gap: 2px; align-items: center;
+  padding: 8px 2px; border: 0; background: none; cursor: pointer;
+}
+.density button i { width: 7px; height: 7px; background: #c9c9c9; display: block; }
+.density button.is-on i { background: var(--r-ink); }
+.model-switch {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 0; border: 0; background: none; cursor: pointer;
+  font-size: 12px; letter-spacing: .1333px; color: var(--r-ink);
+}
+.ms-track {
+  width: 26px; height: 15px; flex: 0 0 auto; position: relative;
+  border: 1px solid var(--r-ink); background: #fff; transition: background .18s ease;
+}
+.ms-thumb {
+  position: absolute; top: 2px; inset-inline-start: 2px;
+  width: 9px; height: 9px; background: var(--r-ink); transition: inset-inline-start .18s ease, background .18s ease;
+}
+.model-switch[aria-checked="true"] .ms-track { background: var(--r-ink); }
+.model-switch[aria-checked="true"] .ms-thumb { inset-inline-start: 13px; background: #fff; }
+.sortbtn {
+  display: none; align-items: center; gap: 6px;
+  padding: 8px 0; border: 0; background: none; cursor: pointer;
+  font-size: 12px; letter-spacing: .1333px; color: var(--r-ink); text-transform: none;
+}
+.sortbtn b { font-weight: 400; color: var(--r-mute); }
+.sortbtn.has-filter::after {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--r-ink);
+}
+@media (max-width: 860px) {
+  .sortbtn { display: inline-flex; }
+  .toolbar__right .select, .toolbar__right .toolbar__label, .toolbar__count { display: none; }
+  .toolbar__left { gap: 14px; }
+}
+/* grey tile: multiply drops the white photo ground into the tile */
+.grid-products .card__media { background: #f4f4f4; }
+.grid-products .card__media img { mix-blend-mode: multiply; }
+.card__off {
+  position: absolute; left: 10px; bottom: 10px; z-index: 2;
+  font-size: 11px; letter-spacing: .06em; color: var(--r-ink);
+}
+.card__quick {
+  width: 32px; height: 32px; right: 4px; bottom: 4px;
+  border: 0; border-radius: 0; background: none; color: var(--r-ink);
+}
+.card__quick:hover { background: none; color: var(--r-ink); border: 0; }
+.card__body { padding: 10px 10px 16px; gap: 3px; }
+.card__desc { -webkit-line-clamp: 2; }
+.card__sw { width: 22px; height: 22px; }
+.card__sw::before { inset: 5px; }
+@media (max-width: 767px) { .card__sw::before { inset: 5px; } }
+.card__swatches { gap: 2px; min-height: 22px; }
+.sheet__group {
+  padding: 16px 20px 4px; font-size: 11px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--r-mute);
+}
+.sheet__sizes { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 20px 4px; }
+.sheet__sizes button {
+  min-width: 44px; height: 38px; padding: 0 12px; cursor: pointer;
+  border: 1px solid var(--r-line); background: #fff; font-size: 12px; color: var(--r-ink);
+}
+.sheet__sizes button.is-on { background: var(--r-ink); color: #fff; border-color: var(--r-ink); }
+.density { width: auto; height: auto; grid-template-columns: none; }
+.card__label { border: 0; background: none; color: var(--r-sale); padding: 0; }
+.card__quick { color: #fff; mix-blend-mode: difference; }
