@@ -1095,13 +1095,17 @@
     if (order.customer.notes) lines.push('ملاحظات: ' + order.customer.notes);
     var payLabel = ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي (تحويل)', vodafone: 'فودافون كاش' }[order.payment] || order.payment);
     lines.push('الدفع: ' + payLabel);
-    /* where to send the money, when the shop has set a destination for it */
-    var dest = String((order.payment === 'instapay' ? (s.instapayHandle || s.instapayLink)
+    /* where to send the money, when the shop has set a destination for it.
+       An InstaPay link counts only over https — a plain-http or half-written
+       address is never put in a message for a customer to pay into. */
+    var link = String(s.instapayLink || '').trim();
+    if (!/^https:\/\/[^ ]+$/i.test(link)) link = '';
+    var dest = String((order.payment === 'instapay' ? (String(s.instapayHandle || '').trim() || link)
                     : order.payment === 'vodafone' ? s.vodafoneNumber
                     : '') || '').trim();
     if (dest) lines.push('حوّل على: ' + dest);
-    if (dest && order.payment === 'instapay' && String(s.instapayLink || '').trim()) {
-      lines.push('لينك إنستا باي: ' + String(s.instapayLink).trim());
+    if (dest && order.payment === 'instapay' && link) {
+      lines.push('لينك إنستا باي: ' + link);
     }
     if (dest && String(s.paymentNote || '').trim()) lines.push(String(s.paymentNote).trim());
     return lines.join('\n');
@@ -1115,6 +1119,9 @@
     if (reason === 'total') return 'السعر اتغير من وقت ما فتحت الصفحة، فالإجمالي اللي في طلبك مش مطابق. حدّث الصفحة وجرّب تاني — طلبك ما اتسجّلش.';
     if (reason === 'product') return 'في قطعة في طلبك مش موجودة دلوقتي. حدّث الصفحة وشوف المتاح — طلبك ما اتسجّلش.';
     if (reason === 'items') return 'في حاجة في طلبك مش مظبوطة. حدّث الصفحة وجرّب تاني — طلبك ما اتسجّلش.';
+    if (reason === 'stock') return 'الكمية اللي طلبتها من قطعة في طلبك مش متوفرة. حدّث الصفحة وشوف المتاح — طلبك ما اتسجّلش.';
+    if (reason === 'size') return 'في مقاس في طلبك مش موجود للقطعة دي. حدّث الصفحة واختار مقاس تاني — طلبك ما اتسجّلش.';
+    if (reason === 'payment') return 'طريقة الدفع دي مش متاحة دلوقتي. اختار طريقة تانية — طلبك ما اتسجّلش.';
     if (reason === 'missing id') return 'حصلت مشكلة في الطلب. جرّب تاني — طلبك ما اتسجّلش.';
     return 'الطلب ما اتسجّلش عند المحل. جرّب تاني أو ابعتلنا على واتساب.';
   }

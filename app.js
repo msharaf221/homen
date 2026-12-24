@@ -155,6 +155,9 @@
     var instaLink = String(paySet.instapayLink || '').trim();
     var vodaNumber = String(paySet.vodafoneNumber || '').trim();
     var payNote = String(paySet.paymentNote || '').trim();
+    /* a link counts only over https: a plain-http or half-written address is
+       not a place to send money, so it is not offered and not printed */
+    if (!/^https:\/\/[^ ]+$/i.test(instaLink)) instaLink = '';
     if (instaHandle || instaLink) {
       payMethods.push({ id: 'instapay', label: 'إنستا باي (تحويل)', dest: instaHandle || instaLink, href: instaLink });
     }

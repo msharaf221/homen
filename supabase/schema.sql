@@ -337,9 +337,16 @@ declare
   v_name text;
   v_color text;
   v_qty integer;
+  v_avail integer;
+  v_visible boolean;
   v_subtotal integer := 0;
   v_ship integer := 0;
   v_pub jsonb;
+  v_have_pub boolean := false;
+  v_pay text;
+  v_tally jsonb := '{}'::jsonb;
+  v_key text;
+  v_want integer;
 begin
   if p_order is null or coalesce(p_order->>'id', '') = '' then
     return jsonb_build_object('status', 'rejected', 'reason', 'missing id');
@@ -383,6 +390,12 @@ begin
     ));
   end if;
 
+  -- the shop's public settings decide the shipping rule and which payment
+  -- methods exist at all; read once, used by both
+  select data->'settings' into v_pub from public.shop_public where id = 'default';
+  v_have_pub := v_pub is not null;
+  v_pub := coalesce(v_pub, '{}'::jsonb);
+
   -- The price and the shipping are the shop's, not the browser's. Every line is
   -- priced from the products table, so a page someone has tampered with cannot
   -- decide what it pays, and an order whose numbers do not match is refused
@@ -392,11 +405,25 @@ begin
     if v_qty < 1 or v_qty > 99 then
       return jsonb_build_object('status', 'rejected', 'reason', 'items');
     end if;
-    select p.price, p.name, p.color into v_price, v_name, v_color
+    select p.price, p.name, p.color, p.visible,
+           coalesce((p.sizes->>(line->>'size'))::int, -1)
+      into v_price, v_name, v_color, v_visible, v_avail
       from public.products p where p.id = line->>'id';
-    if v_price is null then
+    -- a piece that is not there, or that the shop has hidden, cannot be sold
+    if v_price is null or (not coalesce(v_visible, true) and not public.is_shop_owner()) then
       return jsonb_build_object('status', 'rejected', 'reason', 'product');
     end if;
+    -- the size has to be one the product has, and the stock has to cover what
+    -- is asked, counting the other lines of the same size in this order
+    if v_avail < 0 then
+      return jsonb_build_object('status', 'rejected', 'reason', 'size');
+    end if;
+    v_key := (line->>'id') || '|' || coalesce(line->>'size', '');
+    v_want := coalesce((v_tally->>v_key)::int, 0) + v_qty;
+    if v_want > v_avail then
+      return jsonb_build_object('status', 'rejected', 'reason', 'stock');
+    end if;
+    v_tally := jsonb_set(v_tally, array[v_key], to_jsonb(v_want), true);
     v_items := v_items || jsonb_build_object(
       'id',        line->>'id',
       'size',      coalesce(line->>'size', ''),
@@ -411,8 +438,7 @@ begin
 
   if auth.uid() is null then
     -- a visitor pays the shop's shipping rule, read from the shop's own settings
-    select data->'settings' into v_pub from public.shop_public where id = 'default';
-    if v_pub is null then
+    if not v_have_pub then
       -- the shop has not saved its settings yet: nothing to measure against
       v_ship := coalesce((p_order->>'shipping')::int, 0);
     elsif v_subtotal = 0 then
@@ -436,6 +462,32 @@ begin
       'reason', 'total',
       'expected', jsonb_build_object('subtotal', v_subtotal, 'shipping', v_ship, 'total', v_subtotal + v_ship)
     );
+  end if;
+
+  -- The method has to be one the shop can actually take. A customer's order
+  -- naming a transfer with no destination set is refused here, not only hidden
+  -- in the checkout: hiding it in the page is a courtesy, this is the rule. An
+  -- InstaPay link counts as a destination only over https.
+  v_pay := coalesce(nullif(p_order->>'payment', ''), 'cod');
+  if auth.uid() is null then
+    if v_pay = 'cod' then
+      if coalesce(v_pub->>'codEnabled', 'true') = 'false' then
+        return jsonb_build_object('status', 'rejected', 'reason', 'payment');
+      end if;
+    elsif v_pay = 'instapay' then
+      if coalesce(v_pub->>'instapayEnabled', 'true') = 'false'
+         or (coalesce(v_pub->>'instapayHandle', '') = ''
+             and coalesce(v_pub->>'instapayLink', '') !~* '^https://[^ ]+') then
+        return jsonb_build_object('status', 'rejected', 'reason', 'payment');
+      end if;
+    elsif v_pay = 'vodafone' then
+      if coalesce(v_pub->>'vodafoneEnabled', 'true') = 'false'
+         or coalesce(v_pub->>'vodafoneNumber', '') = '' then
+        return jsonb_build_object('status', 'rejected', 'reason', 'payment');
+      end if;
+    else
+      return jsonb_build_object('status', 'rejected', 'reason', 'payment');
+    end if;
   end if;
 
   -- built here, not copied from the caller: a submitted order cannot arrive
@@ -462,7 +514,7 @@ begin
     'shipping', v_ship,
     'total',    v_subtotal + v_ship,
     'customer', coalesce(p_order->'customer', '{}'::jsonb),
-    'payment',  coalesce(p_order->>'payment', 'cod'),
+    'payment',  v_pay,
     'source',   v_source
   );
 
