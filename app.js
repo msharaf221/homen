@@ -232,7 +232,7 @@
         advNav('', 'Find my size');
     } else if (step === 1) {
       advBodyEl().innerHTML =
-        '<h3 class="adv-title">Find my size</h3><p class="adv-sub">Let’s find your fit.</p>' +
+         '<h3 class="adv-title">Find my size</h3><p class="adv-sub">Let’s find your fit. Your answers stay on this device — nothing is sent or saved.</p>' +
         '<label class="pd__adv-field"><span>Height — <b id="advHeightVal">' + advState.height + '</b> cm</span>' +
         '<input id="advHeight" type="range" min="140" max="210" value="' + advState.height + '"></label>' +
         '<label class="pd__adv-field"><span>Weight — <b id="advWeightVal">' + advState.weight + '</b> kg</span>' +

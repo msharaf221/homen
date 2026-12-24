@@ -379,3 +379,16 @@
 @media (min-width: 720px) {
   .split__btns { flex-direction: row; gap: var(--b-gap); }
 }
+
+/* compact reference chrome on phones: small emblem, icon-like view pill */
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  .head__tag { display: none; }
+  .head__in { padding: 0 6px 0 10px; }
+  .head .logo__emblem { height: 18px; width: auto; }
+  .toolbar { height: 52px; padding: 0 12px; }
+  .viewswitch.viewswitch--pill { width: 118px; height: 36px; padding: 3px; }
+  .viewswitch--pill .ms__opt { height: 28px; padding: 0 4px; font-size: 8.5px; letter-spacing: .08em; }
+  .sortbtn { height: 36px; padding: 0 12px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .hero__cta { flex-direction: row; align-items: stretch; }
+  .hero__cta .btn, .hero__cta .b { flex: 1 1 0; width: auto; height: 44px; padding: 0 6px; font-size: 10px; white-space: nowrap; }
+}
