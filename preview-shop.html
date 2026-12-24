@@ -45,7 +45,7 @@
 <main class="wrap">
   <div class="launch-head">
     <h1>Launches</h1><span class="launch-head__count" id="shopCount">0</span>
-    <span class="launch-head__ar">الإصدارات</span>
+    <span class="launch-head__ar" lang="ar" dir="rtl">الإصدارات</span>
   </div>
 
 
@@ -78,28 +78,29 @@
         <option value="XL">XL</option>
         <option value="XXL">XXL</option>
       </select>
-      <button class="viewswitch viewswitch--pill" dir="rtl" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="على موديل"><span class="ms__thumb" aria-hidden="true"></span><span class="ms__opt" data-view="flat">بدون موديل</span><span class="ms__opt" data-view="model">على موديل</span></button>
+      <div class="density" role="group" aria-label="Grid density"><button type="button" class="is-on" data-density="2" aria-label="Two columns" aria-pressed="true"><i></i><i></i></button><button type="button" data-density="3" aria-label="Three columns" aria-pressed="false"><i></i><i></i><i></i></button></div>
+      <button class="model-switch" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="على موديل"><span>Model</span><span class="ms-track" aria-hidden="true"><span class="ms-thumb"></span></span></button>
       <span class="toolbar__count" id="toolbarCount">0</span>
-      <span class="toolbar__label">Sort</span>
-      <select class="select" id="sortSelect" aria-label="Sort">
+      <span class="toolbar__label">Filter &amp; Sort</span>
+      <select class="select" id="sortSelect" aria-label="Filter and sort">
         <option value="new">Newest</option>
         <option value="price-asc">Price ↑</option>
         <option value="price-desc">Price ↓</option>
         <option value="name">A–Z</option>
       </select>
-      <button class="sortbtn b b--md b--secondary" id="sortBtn" type="button" aria-haspopup="dialog">Sort <b id="sortLabel">Newest</b></button>
+      <button class="sortbtn" id="sortBtn" type="button" aria-haspopup="dialog">Filter &amp; Sort <b id="sortLabel">Newest</b></button>
     </div>
   </div>
 
-  <p class="model-note">مفيش قطعة عندها صورة على موديل لحد دلوقتي — الكروت بتفضل على الصورة المسطحة.</p>
+  <p class="model-note" lang="ar" dir="rtl">مفيش قطعة عندها صورة على موديل لحد دلوقتي — الكروت بتفضل على الصورة المسطحة.</p>
 
   <div class="grid-products" id="shopGrid" data-cols="4"></div>
 
   <div class="sheet" id="sortSheet" aria-hidden="true">
     <div class="sheet__veil" data-close-sort></div>
-    <div class="sheet__panel" role="dialog" aria-modal="true" aria-label="Sort">
+    <div class="sheet__panel" role="dialog" aria-modal="true" aria-label="Filter and sort">
       <div class="sheet__head">
-        <b>Sort</b>
+        <b>Filter &amp; Sort</b>
         <button class="sheet__x" type="button" data-close-sort aria-label="Close">✕</button>
       </div>
       <button class="sheet__opt is-on" type="button" data-sort-opt="new">Newest<i></i></button>
@@ -153,7 +154,7 @@
         <ul class="foot__direct">
           <li><a data-setting="whatsappDisplay" href="https://wa.me/201064924939" target="_blank" rel="noopener">01064924939</a></li>
           <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
-          <li><span class="ar">القاهرة، مصر</span></li>
+          <li><span class="ar" lang="ar" dir="rtl">القاهرة، مصر</span></li>
         </ul>
       </div>
     </div>

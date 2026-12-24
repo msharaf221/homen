@@ -55,7 +55,7 @@
   .hero__in { left: 0; right: 0; bottom: 0; padding: 0 16px 28px; gap: 10px; }
   .hero__kicker { font-size: 11px; }
   .hero h1 { font-size: 30px; line-height: 34px; letter-spacing: -.6px; }
-  .hero__ar { font-size: 15px; line-height: 24px; }
+  .hero__ar { font-size: clamp(34px, 9vw, 40px); line-height: 1.55; }
   .hero__sub { font-size: 13px; line-height: 20px; max-width: 32ch; }
   .hero__cta { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 6px; }
   .hero__cta .btn { flex: 0 0 auto; width: 100%; height: 48px; justify-content: center; }
@@ -313,7 +313,7 @@
 
   .modal__box { width: 100%; height: 100%; max-height: none; border: 0; overflow-y: auto; }
   .field input, .field select, .field textarea { height: 48px; font-size: 16px; }
-  .field label { font-size: 12px; }
+  [lang="ar"] .field label { font-size: 17px; line-height: 1.65; }
 
   .sizesheet__panel { width: 100%; max-width: none; border-radius: 0; }
   .sizesheet__head { min-height: 56px; padding: 0 16px; }
@@ -361,4 +361,36 @@
    768 and 1023 only a coarse pointer keeps the sheet. */
 @media (min-width: 768px) and (pointer: fine), (min-width: 1024px) {
   .sortbtn, .sheet, .pd__dots { display: none !important; }
+}
+
+/* compact reference chrome on phones: small emblem, icon-like view pill */
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  .head__tag { display: none; }
+  .head__in { padding: 0 6px 0 10px; }
+  .head .logo__emblem { height: 18px; width: auto; }
+  .toolbar { height: 52px; padding: 0 12px; }
+  .viewswitch.viewswitch--pill { width: 118px; height: 36px; padding: 3px; }
+  .viewswitch--pill .ms__opt { height: 28px; padding: 0 4px; font-size: 8.5px; letter-spacing: .08em; }
+  .sortbtn { height: 36px; padding: 0 12px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .hero__cta { flex-direction: row; align-items: stretch; }
+  .hero__cta .btn, .hero__cta .b { flex: 1 1 0; width: auto; height: 44px; padding: 0 6px; font-size: 10px; white-space: nowrap; }
+}
+
+/* plain Filter & Sort text, no box (reference toolbar) */
+@media (max-width: 860px) {
+  .sortbtn { height: auto; padding: 8px 0; font-size: 12px; letter-spacing: .1333px; text-transform: none; border: 0; background: none; }
+  .toolbar { height: 44px; }
+}
+@media (max-width: 860px) {
+  .head__in { padding: 0 12px; }
+  .head .burger { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); margin: 0; }
+  .head__actions [data-open-search] { position: absolute; left: 40px; top: 50%; transform: translateY(-50%); margin: 0; }
+  .head__actions [data-open-cart] { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); margin: 0; }
+  .caps { gap: 2px; }
+  .caps__tile { flex-basis: 72%; height: 272px; }
+}
+@media (max-width: 860px) { .toolbar__left .density { display: inline-flex; } }
+@media (pointer: coarse) {
+  .card__sw { width: 22px; height: 22px; }
+  .card__sw::before { inset: 5px; }
 }

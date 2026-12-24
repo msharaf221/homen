@@ -17,6 +17,7 @@
     var t = q('.toast');
     if (!t) return;
     t.textContent = msg;
+    if (/[\u0600-\u06FF]/.test(msg)) { t.lang = 'ar'; t.dir = 'rtl'; } else { t.removeAttribute('lang'); t.removeAttribute('dir'); }
     t.classList.add('is-on');
     clearTimeout(t._t);
     t._t = setTimeout(function () { t.classList.remove('is-on'); }, 2400);
@@ -32,7 +33,7 @@
       '  <div class="drawer__veil" data-close-cart></div>',
       '  <aside class="drawer__panel" role="dialog" aria-label="Cart" dir="rtl">',
       '    <div class="drawer__head">',
-      '      <h3 dir="ltr">Cart / <span class="ar">السلة</span></h3>',
+      '      <h3 dir="ltr">Cart / <span class="ar" lang="ar" dir="rtl">السلة</span></h3>',
       '      <button data-close-cart aria-label="Close" style="font-size:20px">✕</button>',
       '    </div>',
       '    <div class="drawer__body" id="cartBody"></div>',
@@ -58,10 +59,10 @@
       /* mobile menu */
       '<div class="mobile-menu" id="mobileMenu">',
       '  <button class="mobile-menu__close" data-close-menu aria-label="Close">✕</button>',
-      '  <a href="preview-shop.html">Shop / المتجر</a>',
+      '  <a href="preview-shop.html">Shop / <span class="ar-inline" lang="ar" dir="rtl">المتجر</span></a>',
       '  <a href="preview-shop.html?drop=winter">Winter 27</a>',
-      '  <a href="preview-about.html">About / عننا</a>',
-      '  <a href="preview-contact.html">Contact / تواصل</a>',
+      '  <a href="preview-about.html">About / <span class="ar-inline" lang="ar" dir="rtl">عننا</span></a>',
+      '  <a href="preview-contact.html">Contact / <span class="ar-inline" lang="ar" dir="rtl">تواصل</span></a>',
       '</div>',
       '<div class="toast" id="toast"></div>'
     ].join('\n');
@@ -77,7 +78,7 @@
     if (!body) return;
 
     if (!items.length) {
-      body.innerHTML = '<div class="empty">السلة فاضية.<br><span class="mono" style="opacity:.6">Nothing in the bag yet.</span></div>';
+      body.innerHTML = '<div class="empty"><span class="ar-inline" lang="ar" dir="rtl">السلة فاضية</span>.<br><span class="mono" style="opacity:.6">Nothing in the bag yet.</span></div>';
       foot.innerHTML = '<a class="b b--md b--primary b--block" href="preview-shop.html"><span>Shop the drop</span></a>';
     } else {
       body.innerHTML = items.map(function (l) {
@@ -101,10 +102,10 @@
 
       var t = S.totals(items);
       foot.innerHTML = [
-        '<div class="sum"><span dir="ltr">Subtotal / الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
-        '<div class="sum"><span dir="ltr">Shipping / الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
+        '<div class="sum"><span dir="ltr">Subtotal / <span class="ar-inline" lang="ar" dir="rtl">الإجمالي</span></span><span>' + S.money(t.subtotal) + '</span></div>',
+        '<div class="sum"><span dir="ltr">Shipping / <span class="ar-inline" lang="ar" dir="rtl">الشحن</span></span><span>' + (t.shipping ? S.money(t.shipping) : '<span class="ar-inline" lang="ar" dir="rtl">مجاني</span>') + '</span></div>',
         '<div class="sum sum--total"><span>Total</span><span>' + S.money(t.total) + '</span></div>',
-        '<button class="b b--md b--primary b--block" id="goCheckout" style="margin-top:14px"><span dir="ltr">Checkout / إتمام الطلب</span></button>'
+        '<button class="b b--md b--primary b--block" id="goCheckout" style="margin-top:14px"><span dir="ltr">Checkout / <span class="ar-inline" lang="ar" dir="rtl">إتمام الطلب</span></span></button>'
       ].join('');
     }
 
@@ -144,9 +145,9 @@
     var t = S.totals(items);
     var st = q('#checkoutStage');
     st.innerHTML = [
-      '<div class="mono" dir="ltr" style="color:var(--mute);margin-bottom:8px">Checkout / إتمام الطلب</div>',
-      '<h3>بيانات التوصيل</h3>',
-      '<form id="checkoutForm" novalidate>',
+      '<div class="mono" dir="ltr" style="color:var(--mute);margin-bottom:8px">Checkout / <span class="ar-inline" lang="ar" dir="rtl">إتمام الطلب</span></div>',
+      '<h3 lang="ar" dir="rtl">بيانات التوصيل</h3>',
+      '<form id="checkoutForm" lang="ar" dir="rtl" novalidate>',
       '  <div class="field" data-f="name"><label>الاسم بالكامل *</label><input name="name" required autocomplete="name"><div class="field__err"></div></div>',
       '  <div class="row2">',
       '    <div class="field" data-f="phone"><label>رقم الموبايل *</label><input name="phone" inputmode="tel" placeholder="01xxxxxxxxx" required><div class="field__err"></div></div>',
@@ -156,14 +157,14 @@
         GOVS.map(function (g) { return '<option>' + g + '</option>'; }).join('') + '</select><div class="field__err"></div></div>',
       '  <div class="field" data-f="address"><label>العنوان بالتفصيل *</label><textarea name="address" required placeholder="الشارع، رقم العمارة، الدور، علامة مميزة"></textarea><div class="field__err"></div></div>',
       '  <div class="field"><label>ملاحظات (اختياري)</label><textarea name="notes" placeholder="وقت التوصيل المناسب، مقاس بديل..."></textarea></div>',
-      '  <div class="mono" style="color:var(--mute);margin:6px 0 8px">طريقة الدفع</div>',
+      '  <div class="mono" lang="ar" dir="rtl" style="color:var(--mute);margin:6px 0 8px">طريقة الدفع</div>',
       '  <div class="pay-opts">',
       '    <label class="pay-opt is-on"><input type="radio" name="payment" value="cod" checked> كاش عند الاستلام</label>',
       '    <label class="pay-opt"><input type="radio" name="payment" value="instapay"> إنستا باي (تحويل)</label>',
       '    <label class="pay-opt"><input type="radio" name="payment" value="vodafone"> فودافون كاش</label>',
       '  </div>',
       '  <div class="sum"><span>الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
-      '  <div class="sum"><span>الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
+      '  <div class="sum"><span>الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : '<span class="ar-inline" lang="ar" dir="rtl">مجاني</span>') + '</span></div>',
       '  <div class="sum sum--total"><span>المطلوب</span><span>' + S.money(t.total) + '</span></div>',
       '  <button type="submit" class="b b--md b--primary b--block" style="margin-top:16px"><span>جهّز الطلب للإرسال واتساب</span></button>',
       '  <p style="font-size:11.5px;color:var(--mute);margin:12px 0 0;line-height:1.6">الطلب بيتبعت على واتساب ' + esc(S.data().settings.whatsappDisplay) + ' في الخطوة الجاية — اضغط زرار الإرسال هناك عشان الطلب يوصلنا ويتأكد. من غير الخطوة دي الطلب مش هيوصل.</p>',
@@ -232,13 +233,13 @@
     var wa = S.waLink(S.orderMessage(o));
 
     q('#checkoutStage').innerHTML = [
-      '<div class="mono" style="color:var(--mute)">One step left / خطوة أخيرة</div>',
-      '<h3>طلبك جاهز — ابعته واتساب عشان يتأكد</h3>',
-      '<p style="font-size:14px;line-height:1.7;color:#444">رقمك المرجعي <b class="order-no">' + esc(o.ref || o.no) + '</b><br>',
+      '<div class="mono" style="color:var(--mute)">One step left / <span class="ar-inline" lang="ar" dir="rtl">خطوة أخيرة</span></div>',
+      '<h3 lang="ar" dir="rtl">طلبك جاهز — ابعته واتساب عشان يتأكد</h3>',
+      '<p lang="ar" dir="rtl" style="font-size:14px;line-height:1.7;color:#444">رقمك المرجعي <b class="order-no">' + esc(o.ref || o.no) + '</b><br>',
       'الإجمالي ' + S.money(o.total) + ' — ' + ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي', vodafone: 'فودافون كاش' }[o.payment] || o.payment) + '</p>',
-      '<p style="font-size:13px;color:#666;line-height:1.7">لسه الطلب ما وصلناش. اضغط الزرار تحت، هيفتح واتساب برسالة الطلب كاملة جاهزة — اضغط إرسال هناك، وبكده الطلب يوصلنا ونأكده ونحدد ميعاد التوصيل. المحل بيدّي الأوردر رقم بتاعه لما يأكده معاك.</p>',
-      '<a class="b b--md b--primary b--block" href="' + wa + '" target="_blank" rel="noopener" style="margin-top:8px"><span>ابعت الطلب على واتساب</span></a>',
-      '<button class="b b--md b--secondary b--block" data-close-checkout style="margin-top:10px;border-color:#0b0b0b;color:#0b0b0b;background:transparent"><span>قفل</span></button>'
+      '<p lang="ar" dir="rtl" style="font-size:13px;color:#666;line-height:1.7">لسه الطلب ما وصلناش. اضغط الزرار تحت، هيفتح واتساب برسالة الطلب كاملة جاهزة — اضغط إرسال هناك، وبكده الطلب يوصلنا ونأكده ونحدد ميعاد التوصيل. المحل بيدّي الأوردر رقم بتاعه لما يأكده معاك.</p>',
+      '<a class="b b--md b--primary b--block" href="' + wa + '" target="_blank" rel="noopener" style="margin-top:8px"><span class="ar-inline" lang="ar" dir="rtl">ابعت الطلب على واتساب</span></a>',
+      '<button class="b b--md b--secondary b--block" data-close-checkout style="margin-top:10px;border-color:#0b0b0b;color:#0b0b0b;background:transparent"><span class="ar-inline" lang="ar" dir="rtl">قفل</span></button>'
     ].join('');
 
     renderCart();
@@ -327,7 +328,8 @@
     var lead = leadsWithModel ? im.model : flat;
     if (leadsWithModel) flip = flat;
     var soldOut = !Object.keys(p.sizes || {}).some(function (k) { return p.sizes[k] > 0; });
-    var labels = soldOut ? '<span class="card__label">SOLD OUT</span>' : '';
+    var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
+    var labels = soldOut ? '<span class="card__label">SOLD OUT</span>' : (off ? '<span class="card__label">SALE</span>' : '');
     var sibs = styleSiblings(p);
     var colors = sibs.length;
     var href = 'preview-product.html?id=' + encodeURIComponent(p.id);
@@ -346,6 +348,7 @@
       '    <img class="card__shot card__shot--flat" src="' + esc(lead) + '" alt="' + esc(p.name + ' ' + p.color) + '" loading="lazy">',
       flip ? '    <img class="card__shot card__shot--flip" src="' + esc(flip) + '" alt="" loading="lazy">' : '',
       flip ? '    <span class="card__dots" aria-hidden="true"><i></i><i></i></span>' : '',
+      off ? '    <span class="card__off">' + off + '% OFF</span>' : '',
       '  </a>',
       '  <button class="card__quick" type="button" data-quick="' + esc(p.id) + '" aria-label="Choose a size for ' + esc(p.name + ' ' + p.color) + '"' + (soldOut ? ' aria-disabled="true"' : '') + '>',
       '    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
@@ -354,12 +357,12 @@
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
       variantLabel(p) ? '    <span class="card__variant">' + esc(variantLabel(p)) + '</span>' : '',
       '    <div class="card__swatches">' + swatches + '<span class="card__cname">' + esc(p.color) + '</span>' + (colors > 4 ? '<span class="card__more">+' + (colors - 4) + '</span>' : (colors > 1 ? '<span class="card__more">' + colors + ' Colours</span>' : '')) + '</div>',
-      '    <p class="card__desc">' + esc(p.desc || '') + '</p>',
+      '    <p class="card__desc">' + esc(p.desc || '').replace(/([\u0600-\u06FF]+(?: [\u0600-\u06FF]+)*)/g, '<span class="ar-inline" lang="ar" dir="rtl">$1</span>') + '</p>',
       '    <div class="card__price">' + (p.compareAt > p.price ? '<s>' + S.money(p.compareAt) + '</s>' : '') + '<span>' + S.money(p.price) + '</span></div>',
       /* the mark only means something when the catalogue is mixed: some pieces
          switched to an on-model shot and this one could not. When nothing has
          one, the single line under the toolbar carries the fact alone. */
-      (modelOn() && !im.model && anyModel()) ? '    <span class="card__nomodel">مفيش صورة على موديل</span>' : '',
+      (modelOn() && !im.model && anyModel()) ? '    <span class="card__nomodel" lang="ar" dir="rtl">مفيش صورة على موديل</span>' : '',
       '  </div>',
       '</article>'
     ].join('\n');
@@ -383,7 +386,7 @@
         '      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.2"/></svg>',
         '    </button>',
         '  </div>',
-        '  <p class="sizesheet__hint">اختار المقاس</p>',
+        '  <p class="sizesheet__hint" lang="ar" dir="rtl">اختار المقاس</p>',
         '  <div class="sizesheet__grid" id="sizeSheetGrid"></div>',
         '</div>'
       ].join('\n');
@@ -455,7 +458,7 @@
     });
     box.innerHTML = hits.length ? hits.map(function (p) {
       return '<a class="search__row" href="preview-product.html?id=' + encodeURIComponent(p.id) + '"><span>' + esc(p.name) + ' — ' + esc(p.color) + '</span><span>' + S.money(p.price) + '</span></a>';
-    }).join('') : '<div class="search__row"><span>مفيش نتائج</span><span></span></div>';
+    }).join('') : '<div class="search__row"><span class="ar-inline" lang="ar" dir="rtl">مفيش نتائج</span><span></span></div>';
   }
 
   /* ---------------- reveal ---------------- */
@@ -750,9 +753,25 @@
     var toolbarCount = q('#toolbarCount');
     if (toolbarCount) toolbarCount.textContent = count ? count.textContent : '';
 
-    /* the grid is fixed: four across on a desktop, two on a phone. The old
-       density control was three 15px squares with no word and no visible
-       selected state; on a store with this many pieces it earned nothing. */
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('homen.cols'); } catch (e) {}
+      var apply = function (cols) {
+        grid.setAttribute('data-cols', cols);
+        qa('[data-density]').forEach(function (b) {
+          var on = b.getAttribute('data-density') === String(cols);
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      };
+      if (saved === '2' || saved === '3') apply(saved);
+      qa('[data-density]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          apply(b.getAttribute('data-density'));
+          try { localStorage.setItem('homen.cols', b.getAttribute('data-density')); } catch (e) {}
+        });
+      });
+    })();
     // the flat view keeps the card's label and bookmark visible; the model
     // switch decides which photograph leads, and it is always there.
     document.body.classList.add('view-flat');
@@ -835,7 +854,7 @@
     var p = S.product(id);
     var host = q('#pdp');
     if (!p) {
-      host.innerHTML = '<div class="empty">المنتج مش موجود. <a href="preview-shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
+      host.innerHTML = '<div class="empty" lang="ar" dir="rtl">المنتج مش موجود. <a href="preview-shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
       return;
     }
     document.title = p.name + ' — ' + p.color + ' | HOMEN';
@@ -906,7 +925,7 @@
       '  <button class="pd__sizing" id="pdFit">' + ic.fit + '<span>Oversized, drops at the shoulder</span></button>',
 
       '  <div class="pd__row">',
-      '    <span class="pd__lbl">Colour</span><span class="pd__val">' + esc(p.color) + (p.colorAr ? ' — ' + esc(p.colorAr) : '') + '</span>',
+      '    <span class="pd__lbl">Colour</span><span class="pd__val">' + esc(p.color) + (p.colorAr ? ' — <span class="ar-inline" lang="ar" dir="rtl">' + esc(p.colorAr) + '</span>' : '') + '</span>',
       '    <button class="pd__wish' + (saved.indexOf(p.id) > -1 ? ' is-on' : '') + '" id="pdWish">' + ic.book + '<span>' + (saved.indexOf(p.id) > -1 ? 'Saved' : 'Add to wishlist') + '</span></button>',
       '  </div>',
       '  <div class="pd__colors">' + siblings.slice(0, 6).map(function (x) {
@@ -921,10 +940,10 @@
         var n = (p.sizes && p.sizes[s]) || 0;
         return '<button class="pd__size" data-size="' + s + '"' + (n ? '' : ' disabled') + '>' + s + '</button>';
       }).join('') + '</div>',
-      '  <div class="pd__fitpanel" id="pdFitPanel">القصة oversized. لو بين مقاسين خد الأصغر لو عايز قصة عادية، والأكبر لو عايزها واسعة زيادة.</div>',
+      '  <div class="pd__fitpanel" id="pdFitPanel" lang="ar" dir="rtl">القصة oversized. لو بين مقاسين خد الأصغر لو عايز قصة عادية، والأكبر لو عايزها واسعة زيادة.</div>',
 
       '  <a class="pd__ask" href="' + S.waLink('مش عارف مقاسي في ' + p.name + ' — ممكن مساعدة؟') + '" target="_blank" rel="noopener">',
-      '    <span>مش عارف مقاسك؟ اسألنا على واتساب</span>' + ic.chev,
+      '    <span class="ar-inline" lang="ar" dir="rtl">مش عارف مقاسك؟ اسألنا على واتساب</span>' + ic.chev,
       '  </a>',
 
       '  <button class="pd__add" id="addToCart">Add to cart</button>',
@@ -933,7 +952,7 @@
       '  <div class="pd__svc">' + svc.map(function (r, i) {
         var inner = r.icon + '<span>' + esc(r.label) + '</span>' + ic.chev;
         if (r.href) return '<div class="pd__svc-item"><a class="pd__svc-row" href="' + r.href + '" target="_blank" rel="noopener">' + inner + '</a></div>';
-        return '<div class="pd__svc-item"><button class="pd__svc-row" data-svc="' + i + '">' + inner + '</button><div class="pd__svc-body">' + esc(r.body) + '</div></div>';
+        return '<div class="pd__svc-item"><button class="pd__svc-row" data-svc="' + i + '">' + inner + '</button><div class="pd__svc-body"' + (/[\u0600-\u06FF]/.test(r.body) ? ' lang="ar" dir="rtl"' : '') + '>' + esc(r.body).replace(/([\u0600-\u06FF]+(?: [\u0600-\u06FF]+)*)/g, '<span class="ar-inline" lang="ar" dir="rtl">$1</span>') + '</div></div>';
       }).join('') + '</div>',
       '</section>',
 

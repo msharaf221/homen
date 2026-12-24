@@ -45,7 +45,7 @@
 <main class="wrap">
   <div class="launch-head">
     <h1>Launches</h1><span class="launch-head__count" id="shopCount">0</span>
-    <span class="launch-head__ar">الإصدارات</span>
+    <span class="launch-head__ar" lang="ar" dir="rtl">الإصدارات</span>
   </div>
 
   <nav class="catline" id="catLine" aria-label="Categories"></nav>
@@ -68,18 +68,19 @@
 
   <div class="toolbar">
     <div class="toolbar__left">
-      <button class="viewswitch viewswitch--pill" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="On model"><span class="ms__thumb" aria-hidden="true"></span><span class="ms__opt" data-view="flat">Flat</span><span class="ms__opt" data-view="model">On model</span></button>
+      <div class="density" role="group" aria-label="Grid density"><button type="button" class="is-on" data-density="2" aria-label="Two columns" aria-pressed="true"><i></i><i></i></button><button type="button" data-density="3" aria-label="Three columns" aria-pressed="false"><i></i><i></i><i></i></button></div>
+      <button class="model-switch" id="modelSwitch" type="button" data-model-switch role="switch" aria-checked="false" aria-label="On model"><span>Model</span><span class="ms-track" aria-hidden="true"><span class="ms-thumb"></span></span></button>
     </div>
     <div class="toolbar__right">
       <span class="toolbar__count" id="toolbarCount">0</span>
-      <span class="toolbar__label">Sort</span>
-      <select class="select" id="sortSelect" aria-label="Sort">
+      <span class="toolbar__label">Filter &amp; Sort</span>
+      <select class="select" id="sortSelect" aria-label="Filter and sort">
         <option value="new">Newest</option>
         <option value="price-asc">Price ↑</option>
         <option value="price-desc">Price ↓</option>
         <option value="name">A–Z</option>
       </select>
-      <button class="sortbtn b b--md b--secondary" id="sortBtn" type="button" aria-haspopup="dialog">Sort <b id="sortLabel">Newest</b></button>
+      <button class="sortbtn" id="sortBtn" type="button" aria-haspopup="dialog">Filter &amp; Sort <b id="sortLabel">Newest</b></button>
     </div>
   </div>
 
@@ -89,11 +90,16 @@
 
   <div class="sheet" id="sortSheet" aria-hidden="true">
     <div class="sheet__veil" data-close-sort></div>
-    <div class="sheet__panel" role="dialog" aria-modal="true" aria-label="Sort">
+    <div class="sheet__panel" role="dialog" aria-modal="true" aria-label="Filter and sort">
       <div class="sheet__head">
-        <b>Sort</b>
+        <b>Filter &amp; Sort</b>
         <button class="sheet__x" type="button" data-close-sort aria-label="Close">✕</button>
       </div>
+      <div class="sheet__group">Size</div>
+      <div class="sheet__sizes" id="sizeChips">
+        <button type="button" data-size-opt="all" class="is-on">All</button><button type="button" data-size-opt="S">S</button><button type="button" data-size-opt="M">M</button><button type="button" data-size-opt="L">L</button><button type="button" data-size-opt="XL">XL</button><button type="button" data-size-opt="XXL">XXL</button>
+      </div>
+      <div class="sheet__group">Sort</div>
       <button class="sheet__opt is-on" type="button" data-sort-opt="new">Newest<i></i></button>
       <button class="sheet__opt" type="button" data-sort-opt="price-asc">Price ↑<i></i></button>
       <button class="sheet__opt" type="button" data-sort-opt="price-desc">Price ↓<i></i></button>
