@@ -1,8 +1,27 @@
 -- HOMEN — Supabase schema
 -- Run this once, in the Supabase dashboard: SQL Editor → New query → paste → Run.
--- Every line that matters carries a comment saying what it does.
+--
+-- Two rules decide every policy in this file:
+--
+--   1. What the storefront needs is readable by anyone, signed in or not:
+--      published products, their photos, the shop's public settings (name,
+--      contact, shipping) and the page copy.
+--
+--   2. What belongs to the shop and its customers is readable only by the
+--      shop's signed-in owner: orders, customer names, phones and addresses,
+--      the admin password, the order numbers, the database settings.
+--
+-- A visitor may still *place* an order (that is what a shop is for), but only
+-- through place_order(), which adds one order and can never read one back.
+--
+-- Sign-ups must be closed: Authentication → Providers → Email → turn off
+-- "Allow new users to sign up". The owner is the one user created by hand in
+-- Authentication → Users. Every "authenticated" policy below assumes that.
 
--- Products. One row per sellable product (a style in one colour).
+-- ===========================================================================
+-- Products
+-- ===========================================================================
+
 create table if not exists public.products (
   id            text primary key,              -- the id the site already uses, e.g. hd-black-arabic
   owner         uuid not null default auth.uid(),  -- the signed-in user who created the row
@@ -22,9 +41,15 @@ create table if not exists public.products (
   description   text,                          -- description, English
   description_ar text,                         -- description, Arabic
   sort          integer not null default 0,    -- manual order in the grid
+  version       integer not null default 1,    -- goes up on every write; a save from a stale copy is refused
+  last_write_id text,                          -- the id of the last write applied; a retry of it is a replay
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+
+-- Columns added after the first version of this file; safe to run again.
+alter table public.products add column if not exists version integer not null default 1;
+alter table public.products add column if not exists last_write_id text;
 
 -- Product photos. One row per photo, with its role.
 create table if not exists public.product_images (
@@ -35,99 +60,175 @@ create table if not exists public.product_images (
   position   integer not null default 0        -- order within the product
 );
 
--- Everything that is not a product: settings, page copy, orders, customers.
--- One row holds the lot as JSON so the site keeps working exactly as it does now.
-create table if not exists public.shop_state (
+-- ===========================================================================
+-- The shop's data, in two rows with two different audiences
+-- ===========================================================================
+
+-- What the storefront reads: the shop's public settings and the page copy.
+-- Nothing in this row belongs to a customer.
+create table if not exists public.shop_public (
   id         text primary key default 'default',
-  owner      uuid not null default auth.uid(),
-  data       jsonb not null default '{}',
+  owner      uuid not null default auth.uid(), -- the user who may edit it
+  data       jsonb not null default '{}',      -- { settings: {...public keys}, content: {...} }
   updated_at timestamptz not null default now()
 );
 
--- Turn row-level security on for all three tables. Nothing is readable or writable until a policy says so.
+-- The shop's own row: orders, customers, the admin password hash, the HM
+-- counter, the database settings. Owner only, in both directions.
+--
+-- owner is nullable on purpose: the very first order can arrive before the
+-- owner has ever opened the panel. That order is stored with owner null and
+-- adopted by claim_shop() the first time the owner signs in.
+create table if not exists public.shop_state (
+  id         text primary key default 'default',
+  owner      uuid,
+  data       jsonb not null default '{}',      -- { settings: {...private keys}, orders: [...], customers: [...] }
+  updated_at timestamptz not null default now()
+);
+
+alter table public.shop_state alter column owner drop not null;
+
+-- Who the shop is. A Supabase project can have more than one account: signing
+-- up is open unless it is turned off, and the anon key that ships in the page
+-- is enough to call the auth API with it. So "signed in" must not mean "the
+-- shop": one account owns it, and that is the account that existed before any
+-- other — the one created by hand during setup. If the owner wants a different
+-- account, they put its email in this table once, in the SQL editor. Clients
+-- can neither read it nor write it.
+create table if not exists public.shop_owner (
+  email text primary key
+);
+alter table public.shop_owner enable row level security;
+
+create or replace function public.is_shop_owner()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth
+as $$
+  select case
+    when auth.uid() is null then false
+    when exists (select 1 from public.shop_owner) then
+      exists (
+        select 1 from public.shop_owner o
+        join auth.users u on lower(u.email) = lower(o.email)
+        where u.id = auth.uid()
+      )
+    else
+      auth.uid() = (select u.id from auth.users u order by u.created_at asc, u.id asc limit 1)
+  end;
+$$;
+
+-- ===========================================================================
+-- Row-level security
+-- ===========================================================================
+
 alter table public.products       enable row level security;
 alter table public.product_images enable row level security;
+alter table public.shop_public    enable row level security;
 alter table public.shop_state     enable row level security;
 
--- Anyone, signed in or not, may read published products. This is what the shop needs.
+-- Anyone, signed in or not, may read published products. This is the shop.
+drop policy if exists "products: public read of published rows" on public.products;
 create policy "products: public read of published rows"
   on public.products for select
   to anon, authenticated
   using (visible = true);
 
 -- A signed-in user may read every row, including the ones they have hidden.
+drop policy if exists "products: owner reads all rows" on public.products;
 create policy "products: owner reads all rows"
   on public.products for select
   to authenticated
-  using (owner = auth.uid());
+  using (owner = auth.uid() and public.is_shop_owner());
 
 -- A signed-in user may create products, and only as themselves.
+drop policy if exists "products: owner inserts own rows" on public.products;
 create policy "products: owner inserts own rows"
   on public.products for insert
   to authenticated
-  with check (owner = auth.uid());
+  with check (owner = auth.uid() and public.is_shop_owner());
 
 -- A signed-in user may update their own products, and cannot hand them to someone else.
+drop policy if exists "products: owner updates own rows" on public.products;
 create policy "products: owner updates own rows"
   on public.products for update
   to authenticated
-  using (owner = auth.uid())
-  with check (owner = auth.uid());
+  using (owner = auth.uid() and public.is_shop_owner())
+  with check (owner = auth.uid() and public.is_shop_owner());
 
 -- A signed-in user may delete their own products.
+drop policy if exists "products: owner deletes own rows" on public.products;
 create policy "products: owner deletes own rows"
   on public.products for delete
   to authenticated
-  using (owner = auth.uid());
+  using (owner = auth.uid() and public.is_shop_owner());
 
 -- Photos follow their product: readable by anyone when the product is published.
+drop policy if exists "images: public read of published products" on public.product_images;
 create policy "images: public read of published products"
   on public.product_images for select
   to anon, authenticated
   using (exists (select 1 from public.products p where p.id = product_id and p.visible = true));
 
 -- Photos of a hidden product are readable by their owner.
+drop policy if exists "images: owner reads all photos" on public.product_images;
 create policy "images: owner reads all photos"
   on public.product_images for select
   to authenticated
-  using (exists (select 1 from public.products p where p.id = product_id and p.owner = auth.uid()));
+  using (exists (select 1 from public.products p where p.id = product_id and p.owner = auth.uid())
+         and public.is_shop_owner());
 
 -- Photos can be written only by the owner of the product they belong to.
+drop policy if exists "images: owner writes own photos" on public.product_images;
 create policy "images: owner writes own photos"
   on public.product_images for all
   to authenticated
-  using (exists (select 1 from public.products p where p.id = product_id and p.owner = auth.uid()))
-  with check (exists (select 1 from public.products p where p.id = product_id and p.owner = auth.uid()));
+  using (exists (select 1 from public.products p where p.id = product_id and p.owner = auth.uid())
+         and public.is_shop_owner())
+  with check (exists (select 1 from public.products p where p.id = product_id and p.owner = auth.uid())
+              and public.is_shop_owner());
 
--- The shop reads settings and page copy anonymously, because the public pages need them.
+-- The public row: anyone may read it, because the storefront cannot paint
+-- without it. It holds no customer data and no password.
+drop policy if exists "state: public read" on public.shop_public;
 create policy "state: public read"
-  on public.shop_state for select
+  on public.shop_public for select
   to anon, authenticated
   using (true);
 
--- Only the owner writes settings, orders and copy.
-create policy "state: owner writes own row"
+-- Only the owner writes the public row.
+drop policy if exists "public row: owner writes" on public.shop_public;
+create policy "public row: owner writes"
+  on public.shop_public for all
+  to authenticated
+  using (owner = auth.uid() and public.is_shop_owner())
+  with check (owner = auth.uid() and public.is_shop_owner());
+
+-- The shop's own row: no policy for anon at all, so a visitor asking for it
+-- gets nothing back — not the orders, not the customers, not the password.
+-- The two policies the previous version put on this table are dropped by name:
+-- one of them let anyone read this row, and leaving it in place would keep the
+-- hole open on a project that already ran the old file.
+drop policy if exists "state: public read" on public.shop_state;
+drop policy if exists "state: owner writes own row" on public.shop_state;
+drop policy if exists "shop row: owner reads" on public.shop_state;
+create policy "shop row: owner reads"
+  on public.shop_state for select
+  to authenticated
+  using (owner = auth.uid() and public.is_shop_owner());
+
+drop policy if exists "shop row: owner writes" on public.shop_state;
+create policy "shop row: owner writes"
   on public.shop_state for all
   to authenticated
-  using (owner = auth.uid())
-  with check (owner = auth.uid());
+  using (owner = auth.uid() and public.is_shop_owner())
+  with check (owner = auth.uid() and public.is_shop_owner());
 
 -- ===========================================================================
--- Concurrency, idempotency and storage
--- Two people can have the panel open at once, on a phone and a laptop, and a
--- save can be retried by an impatient thumb or a flaky connection. These rules
--- make both cases safe: nothing is overwritten silently, and nothing is
--- written twice.
+-- Functions
 -- ===========================================================================
-
--- Every editable row carries a version. It goes up by one on every write.
-alter table public.products add column if not exists version integer not null default 1;
--- The id of the last write applied to the row. A retry of that same write is a
--- replay, not a second edit.
-alter table public.products add column if not exists last_write_id text;
--- Settings, copy, orders and customers get the same two columns.
-alter table public.shop_state add column if not exists version integer not null default 1;
-alter table public.shop_state add column if not exists last_write_id text;
 
 -- save_product: compare-and-set on the version, replay-safe on the write id,
 -- and the row plus its photos are written together or not at all.
@@ -135,6 +236,7 @@ create or replace function public.save_product(p jsonb, base_version integer, wr
 returns jsonb
 language plpgsql
 security invoker
+set search_path = public
 as $$
 declare
   cur public.products;
@@ -199,35 +301,234 @@ begin
 end;
 $$;
 
--- place_order: the order row and the stock it consumes are one transaction.
--- The order carries its own id from the moment the customer submits, so a
--- retried submit returns the first order instead of making a second one.
+-- place_order: the only way an order gets into the shop, and the only thing a
+-- visitor is allowed to do with the shop's row. It adds one order, and it can
+-- never read one back: it returns only the order it just wrote.
+--
+-- The order and the stock it consumes are one transaction. The order carries
+-- its own id from the moment the customer submits, so a retried submit returns
+-- the first order instead of making a second one.
+--
+-- An order has two numbers and they belong to different people:
+--   no   the order's number, made on the device that placed the order and
+--        kept here as it arrives (HMN-261224-6269 on a site order, HM-1042 on
+--        one the shop records by hand)
+--   ref  a separate customer reference, when the shop uses one; empty here
+--
+-- The number is the site's, as it is everywhere else in this build: what the
+-- database adds is that the order is written once, checked, and readable only
+-- by the shop.
 create or replace function public.place_order(p_order jsonb)
 returns jsonb
 language plpgsql
-security invoker
+security definer
+set search_path = public
 as $$
 declare
   st public.shop_state;
   existing jsonb;
   line jsonb;
+  new_order jsonb;
+  v_no text;
+  v_source text;
+  v_note text;
+  v_items jsonb := '[]'::jsonb;
+  v_price integer;
+  v_name text;
+  v_color text;
+  v_qty integer;
+  v_avail integer;
+  v_visible boolean;
+  v_subtotal integer := 0;
+  v_ship integer := 0;
+  v_pub jsonb := '{}'::jsonb;
+  v_have_pub boolean := false;
+  v_pay text;
+  v_tally jsonb := '{}'::jsonb;
+  v_key text;
+  v_want integer;
+  v_owner boolean := public.is_shop_owner();
+  v_have_state boolean := false;
 begin
+  if p_order is null or coalesce(p_order->>'id', '') = '' then
+    return jsonb_build_object('status', 'rejected', 'reason', 'missing id');
+  end if;
+  if jsonb_typeof(coalesce(p_order->'items', 'null'::jsonb)) <> 'array'
+     or jsonb_array_length(p_order->'items') = 0
+     or jsonb_array_length(p_order->'items') > 20 then
+    return jsonb_build_object('status', 'rejected', 'reason', 'items');
+  end if;
+
+  -- Lock the shop's row if it is there, so two orders arriving together cannot
+  -- overwrite each other. Nothing is created here: a rejected order must leave
+  -- no trace at all, so the row is only written once the order is accepted.
   select * into st from public.shop_state where id = 'default' for update;
-  if not found then
-    insert into public.shop_state (id, owner, data) values ('default', auth.uid(), '{}'::jsonb)
-    returning * into st;
+  v_have_state := found;
+
+  if v_have_state then
+    select o into existing
+    from jsonb_array_elements(coalesce(st.data->'orders', '[]'::jsonb)) o
+    where o->>'id' = p_order->>'id'
+    limit 1;
+
+    -- A retry is acknowledged with the receipt only. Whoever posts this id
+    -- again gets the number, the total and the state — never the customer's
+    -- name, phone or address, which are the reason this row is private.
+    if existing is not null then
+      return jsonb_build_object('status', 'replayed', 'order', jsonb_build_object(
+        'id',        existing->>'id',
+        'no',        existing->>'no',
+        'ref',       existing->>'ref',
+        'total',     existing->>'total',
+        'status',    existing->>'status',
+        'createdAt', existing->>'createdAt'
+      ));
+    end if;
   end if;
 
-  select o into existing
-  from jsonb_array_elements(coalesce(st.data->'orders', '[]'::jsonb)) o
-  where o->>'id' = p_order->>'id'
-  limit 1;
+  -- the shop's public settings decide the shipping rule and which payment
+  -- methods exist at all; read once, used below
+  select data->'settings' into v_pub from public.shop_public where id = 'default';
+  v_have_pub := v_pub is not null;
+  v_pub := coalesce(v_pub, '{}'::jsonb);
 
-  if existing is not null then
-    return jsonb_build_object('status', 'replayed', 'order', existing);
+  -- The price is the shop's, not the browser's. Every line is priced from the
+  -- products table, so a page someone has tampered with cannot decide what it
+  -- pays, and an order whose numbers do not match is refused with a reason the
+  -- site can put on the screen — never accepted quietly.
+  for line in select * from jsonb_array_elements(p_order->'items') loop
+    -- a whole number of pieces, checked as text first: '1.5' must be refused
+    -- as an order line, not rounded and not thrown as a cast error
+    if coalesce(line->>'qty', '') !~ '^[0-9]{1,3}$' then
+      return jsonb_build_object('status', 'rejected', 'reason', 'items');
+    end if;
+    v_qty := (line->>'qty')::int;
+    if v_qty < 1 or v_qty > 99 then
+      return jsonb_build_object('status', 'rejected', 'reason', 'items');
+    end if;
+    select p.price, p.name, p.color, p.visible,
+           coalesce((p.sizes->>(line->>'size'))::int, -1)
+      into v_price, v_name, v_color, v_visible, v_avail
+      from public.products p where p.id = line->>'id';
+    -- a piece that is not there, or that the shop has hidden, cannot be sold
+    if v_price is null or (not coalesce(v_visible, true) and not v_owner) then
+      return jsonb_build_object('status', 'rejected', 'reason', 'product');
+    end if;
+    -- the size has to be one the product has, and the stock has to cover what
+    -- is asked, counting the other lines of the same size in this order
+    if v_avail < 0 then
+      return jsonb_build_object('status', 'rejected', 'reason', 'size');
+    end if;
+    v_key := (line->>'id') || '|' || coalesce(line->>'size', '');
+    v_want := coalesce((v_tally->>v_key)::int, 0) + v_qty;
+    if v_want > v_avail then
+      return jsonb_build_object('status', 'rejected', 'reason', 'stock');
+    end if;
+    v_tally := jsonb_set(v_tally, array[v_key], to_jsonb(v_want), true);
+    v_items := v_items || jsonb_build_object(
+      'id',        line->>'id',
+      'size',      coalesce(line->>'size', ''),
+      'qty',       v_qty,
+      'name',      v_name,
+      'color',     v_color,
+      'price',     v_price,
+      'lineTotal', v_price * v_qty
+    );
+    v_subtotal := v_subtotal + v_price * v_qty;
+  end loop;
+
+  -- Shipping is the shop's rule for everyone. The one exception is the shop
+  -- itself recording an order by hand, where it may waive or add shipping.
+  -- Everywhere else the posted number is not trusted, whoever posted it.
+  if v_owner then
+    v_ship := coalesce((p_order->>'shipping')::int, 0);
+  elsif not v_have_pub then
+    -- no settings saved yet: there is no rule to apply, so nothing is charged
+    v_ship := 0;
+  elsif v_subtotal = 0 then
+    v_ship := 0;
+  elsif coalesce((v_pub->>'freeShippingOver')::int, 0) > 0
+    and v_subtotal >= coalesce((v_pub->>'freeShippingOver')::int, 0) then
+    v_ship := 0;
+  else
+    v_ship := coalesce((v_pub->>'shipping')::int, 0);
   end if;
 
-  for line in select * from jsonb_array_elements(coalesce(p_order->'items', '[]'::jsonb)) loop
+  if coalesce(p_order->>'subtotal', '') !~ '^-?[0-9]{1,9}$'
+     or coalesce(p_order->>'shipping', '') !~ '^-?[0-9]{1,9}$'
+     or coalesce(p_order->>'total', '') !~ '^-?[0-9]{1,9}$' then
+    return jsonb_build_object('status', 'rejected', 'reason', 'total');
+  end if;
+  if coalesce((p_order->>'subtotal')::int, -1) <> v_subtotal
+     or coalesce((p_order->>'shipping')::int, -1) <> v_ship
+     or coalesce((p_order->>'total')::int, -1) <> v_subtotal + v_ship then
+    return jsonb_build_object(
+      'status', 'rejected',
+      'reason', 'total',
+      'expected', jsonb_build_object('subtotal', v_subtotal, 'shipping', v_ship, 'total', v_subtotal + v_ship)
+    );
+  end if;
+
+  -- The method has to be one the shop can actually take. This is checked for
+  -- every caller, signed in or not: hiding a method in the checkout is a
+  -- courtesy, this is the rule. A value of spaces is the same as nothing.
+  v_pay := coalesce(nullif(btrim(coalesce(p_order->>'payment', '')), ''), 'cod');
+  if v_pay = 'cod' then
+    null;  -- cash on delivery is always there; there is nothing to look up
+  elsif v_pay = 'instapay' then
+    if btrim(coalesce(v_pub->>'instapayHandle', '')) = ''
+       and btrim(coalesce(v_pub->>'instapayLink', '')) !~* '^https://[^ ]+$' then
+      return jsonb_build_object('status', 'rejected', 'reason', 'payment');
+    end if;
+  elsif v_pay = 'vodafone' then
+    if btrim(coalesce(v_pub->>'vodafoneNumber', '')) = '' then
+      return jsonb_build_object('status', 'rejected', 'reason', 'payment');
+    end if;
+  else
+    return jsonb_build_object('status', 'rejected', 'reason', 'payment');
+  end if;
+
+  -- built here, not copied from the caller: a submitted order cannot arrive
+  -- already marked delivered. The number it carries is kept, because the site
+  -- mints it; the source decides the note it starts with.
+  v_no := coalesce(p_order->>'no', '');
+  if auth.uid() is null then
+    v_source := 'site';
+    v_note := 'الأوردر اتحط من الموقع';
+  else
+    v_source := coalesce(nullif(p_order->>'source', ''), 'site');
+    v_note := case when v_source = 'manual' then 'اتسجل من الإدارة' else 'الأوردر اتحط من الموقع' end;
+  end if;
+
+  new_order := jsonb_build_object(
+    'id',       p_order->>'id',
+    'ref',      coalesce(p_order->>'ref', ''),
+    'no',       v_no,
+    'createdAt', now(),
+    'status',   'new',
+    'history',  jsonb_build_array(jsonb_build_object('status', 'new', 'at', now(), 'note', v_note)),
+    'items',    v_items,
+    'subtotal', v_subtotal,
+    'shipping', v_ship,
+    'total',    v_subtotal + v_ship,
+    'customer', coalesce(p_order->'customer', '{}'::jsonb),
+    'payment',  v_pay,
+    'source',   v_source
+  );
+
+  -- accepted: now the order is written. A new shop row is created ownerless;
+  -- an order never decides who owns the shop.
+  if v_have_state then
+    update public.shop_state set
+      data = jsonb_set(coalesce(data, '{}'::jsonb), '{orders}', coalesce(data->'orders', '[]'::jsonb) || new_order),
+      updated_at = now()
+    where id = 'default';
+  else
+    insert into public.shop_state (id, owner, data)
+    values ('default', null, jsonb_build_object('orders', jsonb_build_array(new_order)));
+  end if;
+
+  for line in select * from jsonb_array_elements(new_order->'items') loop
     update public.products set
       sizes = jsonb_set(
         sizes,
@@ -240,29 +541,205 @@ begin
     where id = line->>'id';
   end loop;
 
+  return jsonb_build_object('status', 'ok', 'order', new_order);
+end;
+$$;
+
+-- update_order: one order, one change, made by the shop. The panel changes an
+-- order through this instead of writing the whole list back, so an order that
+-- arrived while the panel was open is not something a save can erase.
+create or replace function public.update_order(p_id text, p_patch jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  st public.shop_state;
+  cur jsonb;
+  nxt jsonb;
+begin
+  select * into st from public.shop_state where id = 'default' for update;
+  if not found then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+  if not public.is_shop_owner() or (st.owner is not null and st.owner <> auth.uid()) then
+    return jsonb_build_object('status', 'refused');
+  end if;
+
+  select o into cur
+  from jsonb_array_elements(coalesce(st.data->'orders', '[]'::jsonb)) o
+  where o->>'id' = p_id limit 1;
+  if cur is null then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+
+  nxt := cur;
+  if p_patch ? 'status' and coalesce(p_patch->>'status', '') <> coalesce(cur->>'status', '') then
+    nxt := jsonb_set(nxt, '{status}', to_jsonb(p_patch->>'status'));
+    nxt := jsonb_set(nxt, '{history}', coalesce(nxt->'history', '[]'::jsonb) ||
+      jsonb_build_object('status', p_patch->>'status', 'at', now(), 'note', coalesce(p_patch->>'note', '')));
+  end if;
+  if p_patch ? 'no' and coalesce(p_patch->>'no', '') <> '' and coalesce(cur->>'no', '') = '' then
+    nxt := jsonb_set(nxt, '{no}', to_jsonb(p_patch->>'no'));
+    nxt := jsonb_set(nxt, '{history}', coalesce(nxt->'history', '[]'::jsonb) ||
+      jsonb_build_object('status', coalesce(nxt->>'status', 'new'), 'at', now(), 'note', 'رقم المحل اتحدد'));
+  end if;
+
   update public.shop_state set
-    data = jsonb_set(data, '{orders}', coalesce(data->'orders', '[]'::jsonb) || p_order),
-    version = version + 1,
+    data = jsonb_set(data, '{orders}', (
+      select coalesce(jsonb_agg(case when o->>'id' = p_id then nxt else o end), '[]'::jsonb)
+      from jsonb_array_elements(coalesce(data->'orders', '[]'::jsonb)) o
+    )),
     updated_at = now()
   where id = 'default';
 
-  return jsonb_build_object('status', 'ok', 'order', p_order);
+  return jsonb_build_object('status', 'ok', 'order', nxt);
+end;
+$$;
+
+-- delete_order: one order out, and only by the shop.
+create or replace function public.delete_order(p_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  st public.shop_state;
+  n integer := 0;
+begin
+  select * into st from public.shop_state where id = 'default' for update;
+  if not found then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+  if not public.is_shop_owner() or (st.owner is not null and st.owner <> auth.uid()) then
+    return jsonb_build_object('status', 'refused');
+  end if;
+  update public.shop_state set
+    data = jsonb_set(data, '{orders}', (
+      select coalesce(jsonb_agg(o), '[]'::jsonb)
+      from jsonb_array_elements(coalesce(data->'orders', '[]'::jsonb)) o
+      where o->>'id' <> p_id
+    )),
+    updated_at = now()
+  where id = 'default';
+  get diagnostics n = row_count;
+  return jsonb_build_object('status', case when n > 0 then 'ok' else 'not_found' end);
+end;
+$$;
+
+-- claim_shop: the first order can arrive before the owner has ever signed in.
+-- That row is stored with owner null; the owner's first sign-in adopts it, so
+-- from then on only they can read it.
+create or replace function public.claim_shop()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  n integer := 0;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('status', 'anonymous');
+  end if;
+  if not public.is_shop_owner() then
+    return jsonb_build_object('status', 'not the owner');
+  end if;
+  update public.shop_state set owner = auth.uid() where id = 'default' and owner is null;
+  get diagnostics n = row_count;
+  return jsonb_build_object('status', 'ok', 'claimed', n > 0);
+end;
+$$;
+
+-- save_shop_state: the panel's save, merged into the row instead of replacing
+-- it. The keys it carries are replaced; the keys it does not mention — the
+-- orders that arrived while the panel was open — are kept. A save can therefore
+-- never drop an order that came in meanwhile.
+create or replace function public.save_shop_state(p_data jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  st public.shop_state;
+begin
+  if not public.is_shop_owner() then
+    return jsonb_build_object('status', 'refused');
+  end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' then
+    return jsonb_build_object('status', 'refused');
+  end if;
+
+  select * into st from public.shop_state where id = 'default' for update;
+  if not found then
+    insert into public.shop_state (id, owner, data)
+    values ('default', auth.uid(), p_data)
+    returning * into st;
+    return jsonb_build_object('status', 'ok', 'created', true);
+  end if;
+
+  if st.owner is not null and st.owner <> auth.uid() then
+    return jsonb_build_object('status', 'refused');
+  end if;
+
+  update public.shop_state
+     set data = coalesce(data, '{}'::jsonb) || p_data,
+         owner = coalesce(owner, auth.uid()),
+         updated_at = now()
+   where id = 'default';
+
+  return jsonb_build_object('status', 'ok');
 end;
 $$;
 
 -- delete_product: the row, its photos (cascade) and the files it uploaded.
+-- Security definer so the storage rows can go too, which is why it checks the
+-- owner itself: without that check any signed-in user could delete the shop.
 create or replace function public.delete_product(p_id text)
 returns jsonb
 language plpgsql
 security definer
+set search_path = public, storage
 as $$
 begin
+  if not public.is_shop_owner()
+     or not exists (select 1 from public.products where id = p_id and owner = auth.uid()) then
+    return jsonb_build_object('status', 'refused', 'reason', 'not the owner');
+  end if;
   delete from storage.objects
   where bucket_id = 'product-images' and name like 'products/' || p_id || '/%';
-  delete from public.products where id = p_id;
+  delete from public.products where id = p_id and owner = auth.uid();
   return jsonb_build_object('status', 'deleted', 'id', p_id);
 end;
 $$;
+
+-- The public may place an order and nothing else. Nothing else in this file is
+-- executable by a visitor.
+revoke all on function public.place_order(jsonb) from public;
+grant execute on function public.place_order(jsonb) to anon, authenticated;
+revoke all on function public.claim_shop() from public;
+grant execute on function public.claim_shop() to authenticated;
+revoke all on function public.save_shop_state(jsonb) from public;
+grant execute on function public.save_shop_state(jsonb) to authenticated;
+revoke all on function public.update_order(text, jsonb) from public;
+grant execute on function public.update_order(text, jsonb) to authenticated;
+revoke all on function public.delete_order(text) from public;
+grant execute on function public.delete_order(text) to authenticated;
+revoke all on function public.save_product(jsonb, integer, text) from public;
+grant execute on function public.save_product(jsonb, integer, text) to authenticated;
+revoke all on function public.delete_product(text) from public;
+grant execute on function public.delete_product(text) to authenticated;
+/* the policies call this one as the asking role, so a visitor needs to be able
+   to run it: it answers false for anyone who is not the shop */
+revoke all on function public.is_shop_owner() from public;
+grant execute on function public.is_shop_owner() to anon, authenticated;
+
+-- ===========================================================================
+-- Photos in storage
+-- ===========================================================================
 
 -- Photos live in a public bucket, one folder per product, one unique file name
 -- per upload.
@@ -270,17 +747,53 @@ insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
 on conflict (id) do nothing;
 
+drop policy if exists "images: owner uploads into the product folders" on storage.objects;
 create policy "images: owner uploads into the product folders"
   on storage.objects for insert
   to authenticated
-  with check (bucket_id = 'product-images' and (storage.foldername(name))[1] = 'products');
+  with check (bucket_id = 'product-images'
+              and (storage.foldername(name))[1] = 'products'
+              and public.is_shop_owner());
 
+drop policy if exists "images: owner replaces and removes own files" on storage.objects;
 create policy "images: owner replaces and removes own files"
   on storage.objects for update
   to authenticated
-  using (bucket_id = 'product-images' and owner = auth.uid());
+  using (bucket_id = 'product-images' and owner = auth.uid() and public.is_shop_owner());
 
+drop policy if exists "images: public read" on storage.objects;
 create policy "images: public read"
   on storage.objects for select
   to anon, authenticated
   using (bucket_id = 'product-images');
+
+-- ===========================================================================
+-- MIGRATION — only for a project that already ran the previous version of this
+-- file. On a fresh project both statements do nothing.
+--
+-- The previous version kept the public settings, the page copy, the orders and
+-- the customers in one row that anyone could read. This moves the public half
+-- into shop_public and leaves the private half in shop_state.
+-- ===========================================================================
+
+insert into public.shop_public (id, owner, data)
+select 'default', owner, jsonb_build_object(
+         'settings', jsonb_build_object(
+           'storeName',        data->'settings'->'storeName',
+           'whatsapp',         data->'settings'->'whatsapp',
+           'whatsappDisplay',  data->'settings'->'whatsappDisplay',
+           'instagram',        data->'settings'->'instagram',
+           'shipping',         data->'settings'->'shipping',
+           'freeShippingOver', data->'settings'->'freeShippingOver'
+           /* No payment key is copied here, on purpose: this file never carries
+              a handle, a number, a link or a note, not even from an older row.
+              The shop fills those in itself, and until it does, that method is
+              not offered and the database refuses an order that names it. */
+         ),
+         'content', coalesce(data->'content', '{}'::jsonb)
+       )
+from public.shop_state
+where id = 'default' and owner is not null
+on conflict (id) do nothing;
+
+update public.shop_state set data = data - 'content' where id = 'default';

@@ -71,21 +71,20 @@
     version: 1,
     settings: {
       storeName: 'HOMEN',
-      tagline: 'More than brand™',
-      currency: 'EGP',
       whatsapp: '+201064924939',
       whatsappDisplay: '01064924939',
       instagram: 'https://www.instagram.com/homen.co',
-      email: '',
-      city: 'Cairo, Egypt',
       shipping: 80,
       freeShippingOver: 2500,
-      codEnabled: true,
-      instapayEnabled: true,
-      vodafoneEnabled: true,
-      adminUser: 'homen',
+      /* The shop's own payment details, empty until the owner fills them in.
+         There is no default, no placeholder and no sample: a method with
+         nothing here is not offered at checkout, and the database refuses an
+         order that names it. */
+      instapayHandle: '',
+      instapayLink: '',
+      vodafoneNumber: '',
+      paymentNote: '',
       adminPassHash: 'PLACEHOLDER',
-      passwordChanged: false,
       pricesArePlaceholders: true
     },
     content: {
@@ -373,7 +372,9 @@
     d = migrate(d);
     memoryFallback = d;
     var ok = write(d);
-    if (remote()) {
+    /* only the shop's own signed-in browser writes the shop's rows. A customer
+       placing an order writes nothing but that order, through place_order(). */
+    if (remote() && accessToken) {
       saveState(d).catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حفظ الإعدادات', e); });
     }
     return ok;
@@ -399,7 +400,26 @@
      writes through upsertProduct() and save(). Which of the two backends sits
      underneath is decided here and nowhere else. */
 
-  var CFG = (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+  var CFG = (function () {
+    /* The deployed config is what every visitor uses: it is the only one that
+       ships with the site, so it is the only one a customer's phone can have.
+       A device with no config — a copy opened from a folder, a preview — falls
+       back to the url and key saved in this browser by the panel. With
+       neither, the shop is local, and says so. */
+    var deployed = (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
+    if (deployed.url && deployed.anonKey) {
+      return { url: deployed.url, anonKey: deployed.anonKey, source: 'config' };
+    }
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        var db = d && d.settings && d.settings.db;
+        if (db && db.url && db.anonKey) return { url: db.url, anonKey: db.anonKey, source: 'panel' };
+      }
+    } catch (e) {}
+    return { source: 'none' };
+  })();
   var remoteProducts = null;      /* filled by load() when a backend is configured */
   var remoteState = null;         /* settings, copy, orders, customers */
   var remoteError = null;
@@ -408,6 +428,17 @@
   var authWired = false;
 
   function configured() { return !!(CFG && CFG.url && CFG.anonKey); }
+
+  /* which database is in force, and where it came from: the admin says it out
+     loud, so "I set it in the panel" and "the site uses it" cannot be confused */
+  function dbInfo() {
+    return {
+      url: CFG.url || '',
+      anonKey: CFG.anonKey || '',
+      source: CFG.source || 'none',
+      configured: configured()
+    };
+  }
   function remote() { return configured() && !!remoteProducts; }
 
   function apiBase() { return String(CFG.url).replace(/\/+$/, '') + '/rest/v1'; }
@@ -478,28 +509,68 @@
 
   /* Resolves once the shop has data: from Supabase when configured, from this
      browser otherwise. Every page waits on this before it paints. */
+  /* The shop's data is two rows with two audiences. The public row holds the
+     settings a storefront paints with and the page copy; the shop's own row
+     holds the orders, the customers and the admin password. A visitor may read
+     the first and is refused the second, so the second is only asked for once
+     the admin is signed in. */
+  var PUBLIC_SETTING_KEYS = ['storeName', 'whatsapp', 'whatsappDisplay',
+    'instagram', 'shipping', 'freeShippingOver',
+    /* where a customer sends a transfer: the storefront has to read these */
+    'instapayHandle', 'instapayLink', 'vodafoneNumber', 'paymentNote'];
+  var PRIVATE_SETTING_KEYS = ['adminPassHash', 'pricesArePlaceholders', 'db'];
+
+  function pick(obj, keys) {
+    var out = {};
+    keys.forEach(function (k) { if (obj && obj[k] !== undefined) out[k] = obj[k]; });
+    return out;
+  }
+
   function load() {
     if (!configured()) {
       remoteProducts = null;
       return Promise.resolve(data());
     }
-    return Promise.all([
-      api('/products?select=' + PRODUCT_COLS + '&order=sort.asc'),
-      api('/shop_state?id=eq.default&select=data')
-    ]).then(function (res) {
-      remoteProducts = (res[0] || []).map(rowToProduct);
-      var state = (res[1] && res[1][0] && res[1][0].data) || null;
-      if (state && state.settings) {
-        var d = data();
-        if (state.settings) d.settings = state.settings;
-        if (state.content) d.content = state.content;
-        if (state.orders) d.orders = state.orders;
-        if (state.customers) d.customers = state.customers;
-        memoryFallback = d;
-        write(d);
-        remoteState = state;
+    /* the admin's session is what decides whether the shop's own row may be
+       read at all, and it has to be restored before the first request */
+    var session = client() ? authSession() : Promise.resolve(null);
+    return session.then(function () {
+      var jobs = [
+        api('/products?select=' + PRODUCT_COLS + '&order=sort.asc'),
+        api('/shop_public?id=eq.default&select=data')
+      ];
+      if (accessToken) {
+        jobs.push(api('/shop_state?id=eq.default&select=data', { auth: true }));
+        /* an order can arrive before the owner has ever signed in; this adopts
+           that row so from now on only they can read it */
+        jobs.push(api('/rpc/claim_shop', { method: 'POST', auth: true, body: {} }));
       }
+      return Promise.all(jobs);
+    }).then(function (res) {
+      remoteProducts = (res[0] || []).map(rowToProduct);
+      var pub = (res[1] && res[1][0] && res[1][0].data) || null;
+      var priv = (res[2] && res[2][0] && res[2][0].data) || null;
+      var d = data();
+      if (pub) {
+        if (pub.settings) d.settings = Object.assign({}, d.settings, pick(pub.settings, PUBLIC_SETTING_KEYS));
+        if (pub.content) d.content = pub.content;
+      }
+      if (priv) {
+        if (priv.settings) d.settings = Object.assign({}, d.settings, pick(priv.settings, PRIVATE_SETTING_KEYS));
+        if (priv.orders) d.orders = priv.orders;
+        if (priv.customers) d.customers = priv.customers;
+      }
+      memoryFallback = d;
+      write(d);
+      remoteState = priv;
       remoteError = null;
+      /* A shop with a database but no saved settings would leave the storefront
+         with no shipping rule, and every customer order would be refused. The
+         owner's first signed-in load writes them once — the same values the
+         site is already showing — so that window never reaches a customer. */
+      if (accessToken && !pub) {
+        saveState(d).catch(function (e) { console.error('HOMEN: تعذر حفظ إعدادات المحل', e); });
+      }
       return data();
     }).catch(function (e) {
       remoteError = e;
@@ -568,12 +639,100 @@
       });
   }
 
+  /* One save writes two rows: the public half that anyone may read, and the
+     shop's half that only this signed-in browser can read or write. The split
+     is by key, not by hope: a key that is not in the public list never leaves
+     this browser.
+     Orders are not in either row here. An order is added by place_order() and
+     changed by update_order(), one at a time, so a save from the panel can
+     never write back a list that is missing an order that arrived meanwhile. */
   function saveState(d) {
     if (!remote()) return Promise.resolve(false);
-    return api('/shop_state?on_conflict=id', {
-      method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
-      body: [{ id: 'default', data: { settings: d.settings, content: d.content, orders: d.orders, customers: d.customers } }]
-    }).then(function () { return true; });
+    var pub = { settings: pick(d.settings, PUBLIC_SETTING_KEYS), content: d.content || {} };
+    var priv = {
+      settings: pick(d.settings, PRIVATE_SETTING_KEYS),
+      customers: d.customers || []
+    };
+    return Promise.all([
+      api('/shop_public?on_conflict=id', {
+        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
+        body: [{ id: 'default', data: pub }]
+      }),
+      /* the shop's row is merged by the database, key by key: this write
+         carries the settings and the customers, and cannot drop an order that
+         arrived while the panel was open */
+      api('/rpc/save_shop_state', { method: 'POST', auth: true, body: { p_data: priv } })
+        .then(function (res) {
+          if (res && res.status === 'refused') throw new Error('save_shop_state: refused');
+          return res;
+        })
+    ]).then(function () { return true; });
+  }
+
+  /* A customer's order goes up through place_order(): it adds the order and
+     hands back only that order, and it needs no read access to the shop's row.
+     It is sent after the order is already saved on the device and the WhatsApp
+     message is ready, so a database that is down never loses a sale. The
+     verdict comes back to the caller, so a refusal is shown, not swallowed. */
+  function pushOrder(order) {
+    var payload = {
+      id: order.id,
+      ref: order.ref || '',
+      no: order.no || '',
+      items: order.items || [],
+      subtotal: order.subtotal,
+      shipping: order.shipping,
+      total: order.total,
+      customer: order.customer || {},
+      payment: order.payment || 'cod',
+      source: order.source || 'site'
+    };
+    return api('/rpc/place_order', { method: 'POST', auth: !!accessToken, body: { p_order: payload } }).then(function (res) {
+      if (!res || (res.status !== 'ok' && res.status !== 'replayed')) {
+        remoteError = new Error('place_order: ' + ((res && res.status) || 'no answer'));
+        return res || { status: 'unreachable' };
+      }
+      return res;
+    }).catch(function (e) {
+      remoteError = e;
+      console.error('HOMEN: الأوردر اتحفظ على الجهاز بس، مش في قاعدة البيانات', e);
+      return { status: 'unreachable' };
+    });
+  }
+
+  /* The one-time move from this browser into the database: the products, the
+     public row and the shop's row, all as the signed-in owner. Orders are part
+     of it, because this is the moment the local ones become the shop's. */
+  function pushLocal(d) {
+    d = d || data();
+    if (!configured()) return Promise.reject(new Error('not configured'));
+    var rows = (d.products || []).map(productToRow);
+    var pub = { settings: pick(d.settings, PUBLIC_SETTING_KEYS), content: d.content || {} };
+    var priv = {
+      settings: pick(d.settings, PRIVATE_SETTING_KEYS),
+      orders: d.orders || [],
+      customers: d.customers || []
+    };
+    var chain = Promise.resolve();
+    if (rows.length) {
+      chain = chain.then(function () {
+        return api('/products?on_conflict=id', {
+          method: 'POST', auth: true, prefer: 'resolution=merge-duplicates', body: rows
+        });
+      });
+    }
+    return chain.then(function () {
+      return api('/shop_public?on_conflict=id', {
+        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
+        body: [{ id: 'default', data: pub }]
+      });
+    }).then(function () {
+      return api('/rpc/save_shop_state', { method: 'POST', auth: true, body: { p_data: priv } })
+        .then(function (res) {
+          if (res && res.status === 'refused') throw new Error('save_shop_state: refused');
+          return res;
+        });
+    });
   }
 
   /* ---------- auth (Supabase, in the admin only) ---------- */
@@ -779,7 +938,14 @@
   /* ---------- orders ---------- */
 
   function createOrder(payload) {
+    payload = payload || {};
     var d = data();
+    /* the id is minted once per checkout, and a retried submit carries the same
+       one: the order that already exists is handed back, never a second order */
+    if (payload.id) {
+      var already = (d.orders || []).filter(function (o) { return o.id === payload.id; })[0];
+      if (already) return { ok: true, order: already, replayed: true };
+    }
     var items = cartDetailed();
     if (!items.length) return { ok: false, error: 'السلة فاضية' };
     var t = totals(items);
@@ -827,7 +993,12 @@
 
     save(d);
     clearCart();
-    return { ok: true, order: order };
+    /* an order also goes to the shop's database, when there is one. The
+       verdict comes back with the order, so a shop that refuses it (a price
+       that moved, a piece that is gone) can be told to the customer instead of
+       being swallowed. */
+    var pushed = remote() ? pushOrder(order) : null;
+    return { ok: true, order: order, pushed: pushed };
   }
 
   function updateOrder(id, patch) {
@@ -836,6 +1007,10 @@
     if (!o) return null;
     Object.assign(o, patch);
     save(d);
+    if (remote() && accessToken) {
+      api('/rpc/update_order', { method: 'POST', auth: true, body: { p_id: id, p_patch: patch || {} } })
+        .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر تحديث الأوردر في قاعدة البيانات', e); });
+    }
     return o;
   }
 
@@ -843,6 +1018,10 @@
     var d = data();
     d.orders = d.orders.filter(function (o) { return o.id !== id; });
     save(d);
+    if (remote() && accessToken) {
+      api('/rpc/delete_order', { method: 'POST', auth: true, body: { p_id: id } })
+        .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حذف الأوردر من قاعدة البيانات', e); });
+    }
     return d.orders;
   }
 
@@ -912,8 +1091,37 @@
     if (order.customer.governorate) lines.push('المحافظة: ' + order.customer.governorate);
     lines.push('العنوان: ' + order.customer.address);
     if (order.customer.notes) lines.push('ملاحظات: ' + order.customer.notes);
-    lines.push('الدفع: ' + ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي', vodafone: 'فودافون كاش' }[order.payment] || order.payment));
+    var payLabel = ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي (تحويل)', vodafone: 'فودافون كاش' }[order.payment] || order.payment);
+    lines.push('الدفع: ' + payLabel);
+    /* where to send the money, when the shop has set a destination for it.
+       An InstaPay link counts only over https — a plain-http or half-written
+       address is never put in a message for a customer to pay into. */
+    var link = String(s.instapayLink || '').trim();
+    if (!/^https:\/\/[^ ]+$/i.test(link)) link = '';
+    var dest = String((order.payment === 'instapay' ? (String(s.instapayHandle || '').trim() || link)
+                    : order.payment === 'vodafone' ? s.vodafoneNumber
+                    : '') || '').trim();
+    if (dest) lines.push('حوّل على: ' + dest);
+    if (dest && order.payment === 'instapay' && link) {
+      lines.push('لينك إنستا باي: ' + link);
+    }
+    if (dest && String(s.paymentNote || '').trim()) lines.push(String(s.paymentNote).trim());
     return lines.join('\n');
+  }
+
+  /* What to tell a customer when the shop's database refused an order. Never
+     a silent drop: every refusal has a sentence, and none of them pretends the
+     order went through. */
+  function orderError(res) {
+    var reason = (res && res.reason) || '';
+    if (reason === 'total') return 'السعر اتغير من وقت ما فتحت الصفحة، فالإجمالي اللي في طلبك مش مطابق. حدّث الصفحة وجرّب تاني — طلبك ما اتسجّلش.';
+    if (reason === 'product') return 'في قطعة في طلبك مش موجودة دلوقتي. حدّث الصفحة وشوف المتاح — طلبك ما اتسجّلش.';
+    if (reason === 'items') return 'في حاجة في طلبك مش مظبوطة. حدّث الصفحة وجرّب تاني — طلبك ما اتسجّلش.';
+    if (reason === 'stock') return 'الكمية اللي طلبتها من قطعة في طلبك مش متوفرة. حدّث الصفحة وشوف المتاح — طلبك ما اتسجّلش.';
+    if (reason === 'size') return 'في مقاس في طلبك مش موجود للقطعة دي. حدّث الصفحة واختار مقاس تاني — طلبك ما اتسجّلش.';
+    if (reason === 'payment') return 'طريقة الدفع دي مش متاحة دلوقتي. اختار طريقة تانية — طلبك ما اتسجّلش.';
+    if (reason === 'missing id') return 'حصلت مشكلة في الطلب. جرّب تاني — طلبك ما اتسجّلش.';
+    return 'الطلب ما اتسجّلش عند المحل. جرّب تاني أو ابعتلنا على واتساب.';
   }
 
   /* ---------- export ---------- */
@@ -951,6 +1159,9 @@
     cartDetailed: cartDetailed,
     totals: totals,
     createOrder: createOrder,
+    orderError: orderError,
+    dbInfo: dbInfo,
+    pushLocal: pushLocal,
     refresh: refresh,
     watch: watch,
     liveState: liveState,

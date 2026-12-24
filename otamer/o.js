@@ -125,7 +125,7 @@
       if (firstRun && v.length < 6) { $('#loginErr').textContent = 'كلمة السر 6 حروف على الأقل'; return; }
       S.hash(v).then(function (h) {
         if (firstRun) {
-          var d = S.data(); d.settings.adminPassHash = h; d.settings.passwordChanged = true; S.save(d);
+          var d = S.data(); d.settings.adminPassHash = h; S.save(d);
         }
         if (h === S.data().settings.adminPassHash) {
           sessionStorage.setItem(SESSION, '1');
@@ -483,6 +483,16 @@
       closeDrawer();
       toast('اتسجل ' + res.order.no);
       viewOrders();
+      /* the shop's database checks the total too: say so if it refused */
+      if (res.pushed) {
+        res.pushed.then(function (verdict) {
+          if (verdict && verdict.status === 'rejected') {
+            S.deleteOrder(res.order.id);
+            viewOrders();
+            toast(S.orderError(verdict));
+          }
+        });
+      }
     });
   }
 
@@ -1245,21 +1255,28 @@
   /* ---------- the shop's own database ----------
      Empty means local: everything lives in this browser and nothing leaves
      the device. Filled means the shop reads and writes its own Supabase. */
-  function dbReady() {
-    var db = S.data().settings.db || {};
-    return !!(db.url && db.anonKey);
-  }
+  function dbReady() { return S.dbInfo().configured; }
 
+  /* Which database is in force, and where it came from. The deployed config is
+     the one every visitor gets; the url and key saved here are the fallback for
+     a device that has no config. Saying which is which is the difference
+     between "I set it" and "the shop uses it". */
   function dbLineText() {
+    var info = S.dbInfo();
     var db = S.data().settings.db || {};
-    if (!db.url || !db.anonKey) return 'مش متوصلة: مفيش رابط ولا مفتاح، والموقع شغال على الجهاز ده.';
-    if (db.lastTest === 'ok') return 'متوصلة: آخر اختبار نجح.';
-    if (db.lastTest === 'fail') return 'الرابط أو المفتاح مش مظبوط: آخر اختبار فشل.';
-    return 'الرابط والمفتاح محفوظين، لسه ماتجربوش.';
+    if (info.source === 'config') {
+      return 'متوصلة من supabase/config.js — كل الأجهزة اللي فاتحة الموقع بتستخدم القاعدة دي، وأوردرات العملاء بتوصل هنا.';
+    }
+    if (info.source === 'panel') {
+      if (db.lastTest === 'fail') return 'الرابط أو المفتاح اللي على الجهاز ده مش مظبوط: آخر اختبار فشل.';
+      return 'متوصلة من الإعدادات على الجهاز ده بس: أوردرات العملاء لسه على أجهزتهم. عشان توصل هنا، حط نفس الرابط والمفتاح في supabase/config.js وارفع الموقع.';
+    }
+    return 'مش متوصلة: مفيش رابط ولا مفتاح، والموقع شغال على الجهاز ده.';
   }
 
   function dbApi(path, opts) {
-    var db = S.data().settings.db || {};
+    /* the database that is actually in force, not the fields on this screen */
+    var db = S.dbInfo();
     opts = opts || {};
     var headers = { apikey: db.anonKey, 'Content-Type': 'application/json' };
     headers.Authorization = 'Bearer ' + db.anonKey;
@@ -1322,28 +1339,9 @@
         btn.disabled = true;
         btn.textContent = 'بنرفع...';
         var line = $('#pushLine');
-        var rows = (d.products || []).map(function (p) {
-          return {
-            id: p.id, name: p.name, name_ar: p.nameAr || null, color: p.color || null, color_ar: p.colorAr || null,
-            price: Number(p.price) || 0, compare_at: Number(p.compareAt) || 0, category: p.category || null,
-            drop_name: p.drop || null, badge: p.badge || null, variant: p.variant || null,
-            featured: !!p.featured, visible: p.visible !== false, sizes: p.sizes || {},
-            description: p.desc || null, description_ar: p.descAr || null, sort: Number(p.sort) || 0
-          };
-        });
-        var chain = Promise.resolve();
-        if (rows.length) {
-          chain = chain.then(function () {
-            return dbApi('/products?on_conflict=id', { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates' });
-          });
-        }
-        chain = chain.then(function () {
-          return dbApi('/shop_state?on_conflict=id', {
-            method: 'POST', prefer: 'resolution=merge-duplicates',
-            body: [{ id: 'default', data: { settings: d.settings, content: d.content, orders: d.orders, customers: d.customers } }]
-          });
-        });
-        chain.then(function () {
+        /* the upload is the owner's: it carries the signed-in session, and it
+           writes the public row and the shop's row, never one into the other */
+        Promise.resolve(S.pushLocal(d)).then(function () {
           closeDrawer();
           toast('اترفع');
         }).catch(function (e) {
@@ -1368,6 +1366,19 @@
       '  <div class="f"><label>سعر الشحن (جنيه)</label><input name="shipping" type="number" min="0" step="1" value="' + (s.shipping || 0) + '"></div>',
       '  <div class="f"><label>شحن مجاني فوق (جنيه)</label><input name="freeShippingOver" type="number" min="0" step="1" value="' + (s.freeShippingOver || 0) + '"></div>',
       '</form></div>',
+
+      /* Payment: the shop fills this in itself. Nothing is defaulted, nothing
+         is invented, and an empty field means that method is not offered to a
+         customer at all. */
+      '<div class="panel"><div class="panel__head"><h3>الدفع</h3><button class="b b--md b--primary" id="savePayment">حفظ</button></div>',
+      '<form id="paymentForm" class="form-grid">',
+      '  <div class="f"><label>إنستا باي — يوزر أو رقم</label><input name="instapayHandle" value="' + esc(s.instapayHandle || '') + '" autocomplete="off"></div>',
+      '  <div class="f"><label>لينك إنستا باي (اختياري)</label><input name="instapayLink" value="' + esc(s.instapayLink || '') + '" spellcheck="false" autocomplete="off"></div>',
+      '  <div class="f"><label>فودافون كاش — رقم</label><input name="vodafoneNumber" value="' + esc(s.vodafoneNumber || '') + '" inputmode="tel" autocomplete="off"></div>',
+      '  <div class="f"><label>تعليمات للعميل (سطر واحد، اختياري)</label><input name="paymentNote" value="' + esc(s.paymentNote || '') + '" autocomplete="off"></div>',
+      '  <div class="f f--full"><p style="font-size:12.5px;color:#6f6d68;margin:0;line-height:1.7">الطريقة اللي من غير بيانات مش هتظهر للعميل في الـ checkout.</p></div>',
+      '</form></div>',
+
       '<div class="panel"><div class="panel__head"><h3>كلمة سر الإدارة</h3></div>',
       '<form id="passForm" class="form-grid">',
       '  <div class="f"><label>كلمة السر الحالية</label><input name="old" type="password" required></div>',
@@ -1403,6 +1414,17 @@
       render();
     });
 
+    $('#savePayment').addEventListener('click', function () {
+      var fd = new FormData($('#paymentForm'));
+      var d = S.data();
+      ['instapayHandle', 'instapayLink', 'vodafoneNumber', 'paymentNote'].forEach(function (k) {
+        d.settings[k] = String(fd.get(k) || '').trim();
+      });
+      S.save(d);
+      toast('اتحفظ');
+      render();
+    });
+
     $('#passForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var fd = new FormData(e.target);
@@ -1412,7 +1434,6 @@
         return S.hash(newP).then(function (h2) {
           var d = S.data();
           d.settings.adminPassHash = h2;
-          d.settings.passwordChanged = true;
           S.save(d);
           toast('اتغيرت');
           e.target.reset();
