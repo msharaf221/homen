@@ -353,10 +353,14 @@ begin
   -- the shop's row, created on the first order if the owner has not opened the
   -- panel yet. The lock is what keeps two orders arriving together from
   -- overwriting each other.
+  -- The row is created ownerless on purpose. An order is placed by a customer,
+  -- and a customer is not the shop: writing auth.uid() here would make whoever
+  -- ordered while signed in the owner of the shop. The owner is settled by
+  -- claim_shop(), which asks is_shop_owner(), and by nothing else.
   select * into st from public.shop_state where id = 'default' for update;
   if not found then
     insert into public.shop_state (id, owner, data)
-    values ('default', auth.uid(), '{}'::jsonb)
+    values ('default', null, '{}'::jsonb)
     returning * into st;
   end if;
 
@@ -682,13 +686,15 @@ drop policy if exists "images: owner uploads into the product folders" on storag
 create policy "images: owner uploads into the product folders"
   on storage.objects for insert
   to authenticated
-  with check (bucket_id = 'product-images' and (storage.foldername(name))[1] = 'products');
+  with check (bucket_id = 'product-images'
+              and (storage.foldername(name))[1] = 'products'
+              and public.is_shop_owner());
 
 drop policy if exists "images: owner replaces and removes own files" on storage.objects;
 create policy "images: owner replaces and removes own files"
   on storage.objects for update
   to authenticated
-  using (bucket_id = 'product-images' and owner = auth.uid());
+  using (bucket_id = 'product-images' and owner = auth.uid() and public.is_shop_owner());
 
 drop policy if exists "images: public read" on storage.objects;
 create policy "images: public read"
