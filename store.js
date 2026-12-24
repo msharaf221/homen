@@ -71,27 +71,20 @@
     version: 1,
     settings: {
       storeName: 'HOMEN',
-      tagline: 'More than brand™',
-      currency: 'EGP',
       whatsapp: '+201064924939',
       whatsappDisplay: '01064924939',
       instagram: 'https://www.instagram.com/homen.co',
-      email: '',
-      city: 'Cairo, Egypt',
       shipping: 80,
       freeShippingOver: 2500,
-      codEnabled: true,
-      /* the shop's own payment details, empty until the owner fills them in.
-         A method with nothing here is not offered at checkout at all. */
+      /* The shop's own payment details, empty until the owner fills them in.
+         There is no default, no placeholder and no sample: a method with
+         nothing here is not offered at checkout, and the database refuses an
+         order that names it. */
       instapayHandle: '',
       instapayLink: '',
       vodafoneNumber: '',
       paymentNote: '',
-      instapayEnabled: true,
-      vodafoneEnabled: true,
-      adminUser: 'homen',
       adminPassHash: 'PLACEHOLDER',
-      passwordChanged: false,
       pricesArePlaceholders: true
     },
     content: {
@@ -521,13 +514,11 @@
      holds the orders, the customers and the admin password. A visitor may read
      the first and is refused the second, so the second is only asked for once
      the admin is signed in. */
-  var PUBLIC_SETTING_KEYS = ['storeName', 'tagline', 'currency', 'whatsapp', 'whatsappDisplay',
-    'instagram', 'email', 'city', 'shipping', 'freeShippingOver',
-    'codEnabled', 'instapayEnabled', 'vodafoneEnabled',
+  var PUBLIC_SETTING_KEYS = ['storeName', 'whatsapp', 'whatsappDisplay',
+    'instagram', 'shipping', 'freeShippingOver',
     /* where a customer sends a transfer: the storefront has to read these */
     'instapayHandle', 'instapayLink', 'vodafoneNumber', 'paymentNote'];
-  var PRIVATE_SETTING_KEYS = ['adminUser', 'adminPassHash', 'passwordChanged',
-    'pricesArePlaceholders', 'lastOrderNo', 'db'];
+  var PRIVATE_SETTING_KEYS = ['adminPassHash', 'pricesArePlaceholders', 'db'];
 
   function pick(obj, keys) {
     var out = {};
@@ -573,6 +564,13 @@
       write(d);
       remoteState = priv;
       remoteError = null;
+      /* A shop with a database but no saved settings would leave the storefront
+         with no shipping rule, and every customer order would be refused. The
+         owner's first signed-in load writes them once — the same values the
+         site is already showing — so that window never reaches a customer. */
+      if (accessToken && !pub) {
+        saveState(d).catch(function (e) { console.error('HOMEN: تعذر حفظ إعدادات المحل', e); });
+      }
       return data();
     }).catch(function (e) {
       remoteError = e;

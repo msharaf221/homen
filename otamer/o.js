@@ -125,7 +125,7 @@
       if (firstRun && v.length < 6) { $('#loginErr').textContent = 'كلمة السر 6 حروف على الأقل'; return; }
       S.hash(v).then(function (h) {
         if (firstRun) {
-          var d = S.data(); d.settings.adminPassHash = h; d.settings.passwordChanged = true; S.save(d);
+          var d = S.data(); d.settings.adminPassHash = h; S.save(d);
         }
         if (h === S.data().settings.adminPassHash) {
           sessionStorage.setItem(SESSION, '1');
@@ -1434,7 +1434,6 @@
         return S.hash(newP).then(function (h2) {
           var d = S.data();
           d.settings.adminPassHash = h2;
-          d.settings.passwordChanged = true;
           S.save(d);
           toast('اتغيرت');
           e.target.reset();

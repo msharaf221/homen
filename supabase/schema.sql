@@ -341,12 +341,14 @@ declare
   v_visible boolean;
   v_subtotal integer := 0;
   v_ship integer := 0;
-  v_pub jsonb;
+  v_pub jsonb := '{}'::jsonb;
   v_have_pub boolean := false;
   v_pay text;
   v_tally jsonb := '{}'::jsonb;
   v_key text;
   v_want integer;
+  v_owner boolean := public.is_shop_owner();
+  v_have_state boolean := false;
 begin
   if p_order is null or coalesce(p_order->>'id', '') = '' then
     return jsonb_build_object('status', 'rejected', 'reason', 'missing id');
@@ -357,49 +359,43 @@ begin
     return jsonb_build_object('status', 'rejected', 'reason', 'items');
   end if;
 
-  -- the shop's row, created on the first order if the owner has not opened the
-  -- panel yet. The lock is what keeps two orders arriving together from
-  -- overwriting each other.
-  -- The row is created ownerless on purpose. An order is placed by a customer,
-  -- and a customer is not the shop: writing auth.uid() here would make whoever
-  -- ordered while signed in the owner of the shop. The owner is settled by
-  -- claim_shop(), which asks is_shop_owner(), and by nothing else.
+  -- Lock the shop's row if it is there, so two orders arriving together cannot
+  -- overwrite each other. Nothing is created here: a rejected order must leave
+  -- no trace at all, so the row is only written once the order is accepted.
   select * into st from public.shop_state where id = 'default' for update;
-  if not found then
-    insert into public.shop_state (id, owner, data)
-    values ('default', null, '{}'::jsonb)
-    returning * into st;
-  end if;
+  v_have_state := found;
 
-  select o into existing
-  from jsonb_array_elements(coalesce(st.data->'orders', '[]'::jsonb)) o
-  where o->>'id' = p_order->>'id'
-  limit 1;
+  if v_have_state then
+    select o into existing
+    from jsonb_array_elements(coalesce(st.data->'orders', '[]'::jsonb)) o
+    where o->>'id' = p_order->>'id'
+    limit 1;
 
-  -- A retry is acknowledged with the receipt only. Whoever posts this id again
-  -- gets the number, the total and the state — never the customer's name,
-  -- phone or address, which are the reason this row is private in the first place.
-  if existing is not null then
-    return jsonb_build_object('status', 'replayed', 'order', jsonb_build_object(
-      'id',        existing->>'id',
-      'no',        existing->>'no',
-      'ref',       existing->>'ref',
-      'total',     existing->>'total',
-      'status',    existing->>'status',
-      'createdAt', existing->>'createdAt'
-    ));
+    -- A retry is acknowledged with the receipt only. Whoever posts this id
+    -- again gets the number, the total and the state — never the customer's
+    -- name, phone or address, which are the reason this row is private.
+    if existing is not null then
+      return jsonb_build_object('status', 'replayed', 'order', jsonb_build_object(
+        'id',        existing->>'id',
+        'no',        existing->>'no',
+        'ref',       existing->>'ref',
+        'total',     existing->>'total',
+        'status',    existing->>'status',
+        'createdAt', existing->>'createdAt'
+      ));
+    end if;
   end if;
 
   -- the shop's public settings decide the shipping rule and which payment
-  -- methods exist at all; read once, used by both
+  -- methods exist at all; read once, used below
   select data->'settings' into v_pub from public.shop_public where id = 'default';
   v_have_pub := v_pub is not null;
   v_pub := coalesce(v_pub, '{}'::jsonb);
 
-  -- The price and the shipping are the shop's, not the browser's. Every line is
-  -- priced from the products table, so a page someone has tampered with cannot
-  -- decide what it pays, and an order whose numbers do not match is refused
-  -- with a reason the site can put on the screen — never accepted quietly.
+  -- The price is the shop's, not the browser's. Every line is priced from the
+  -- products table, so a page someone has tampered with cannot decide what it
+  -- pays, and an order whose numbers do not match is refused with a reason the
+  -- site can put on the screen — never accepted quietly.
   for line in select * from jsonb_array_elements(p_order->'items') loop
     v_qty := coalesce((line->>'qty')::int, 0);
     if v_qty < 1 or v_qty > 99 then
@@ -410,7 +406,7 @@ begin
       into v_price, v_name, v_color, v_visible, v_avail
       from public.products p where p.id = line->>'id';
     -- a piece that is not there, or that the shop has hidden, cannot be sold
-    if v_price is null or (not coalesce(v_visible, true) and not public.is_shop_owner()) then
+    if v_price is null or (not coalesce(v_visible, true) and not v_owner) then
       return jsonb_build_object('status', 'rejected', 'reason', 'product');
     end if;
     -- the size has to be one the product has, and the stock has to cover what
@@ -436,22 +432,21 @@ begin
     v_subtotal := v_subtotal + v_price * v_qty;
   end loop;
 
-  if auth.uid() is null then
-    -- a visitor pays the shop's shipping rule, read from the shop's own settings
-    if not v_have_pub then
-      -- the shop has not saved its settings yet: nothing to measure against
-      v_ship := coalesce((p_order->>'shipping')::int, 0);
-    elsif v_subtotal = 0 then
-      v_ship := 0;
-    elsif coalesce((v_pub->>'freeShippingOver')::int, 0) > 0
-      and v_subtotal >= coalesce((v_pub->>'freeShippingOver')::int, 0) then
-      v_ship := 0;
-    else
-      v_ship := coalesce((v_pub->>'shipping')::int, 0);
-    end if;
-  else
-    -- the shop may waive or add shipping on an order it records by hand
+  -- Shipping is the shop's rule for everyone. The one exception is the shop
+  -- itself recording an order by hand, where it may waive or add shipping.
+  -- Everywhere else the posted number is not trusted, whoever posted it.
+  if v_owner then
     v_ship := coalesce((p_order->>'shipping')::int, 0);
+  elsif not v_have_pub then
+    -- no settings saved yet: there is no rule to apply, so nothing is charged
+    v_ship := 0;
+  elsif v_subtotal = 0 then
+    v_ship := 0;
+  elsif coalesce((v_pub->>'freeShippingOver')::int, 0) > 0
+    and v_subtotal >= coalesce((v_pub->>'freeShippingOver')::int, 0) then
+    v_ship := 0;
+  else
+    v_ship := coalesce((v_pub->>'shipping')::int, 0);
   end if;
 
   if coalesce((p_order->>'subtotal')::int, -1) <> v_subtotal
@@ -464,30 +459,23 @@ begin
     );
   end if;
 
-  -- The method has to be one the shop can actually take. A customer's order
-  -- naming a transfer with no destination set is refused here, not only hidden
-  -- in the checkout: hiding it in the page is a courtesy, this is the rule. An
-  -- InstaPay link counts as a destination only over https.
-  v_pay := coalesce(nullif(p_order->>'payment', ''), 'cod');
-  if auth.uid() is null then
-    if v_pay = 'cod' then
-      if coalesce(v_pub->>'codEnabled', 'true') = 'false' then
-        return jsonb_build_object('status', 'rejected', 'reason', 'payment');
-      end if;
-    elsif v_pay = 'instapay' then
-      if coalesce(v_pub->>'instapayEnabled', 'true') = 'false'
-         or (coalesce(v_pub->>'instapayHandle', '') = ''
-             and coalesce(v_pub->>'instapayLink', '') !~* '^https://[^ ]+') then
-        return jsonb_build_object('status', 'rejected', 'reason', 'payment');
-      end if;
-    elsif v_pay = 'vodafone' then
-      if coalesce(v_pub->>'vodafoneEnabled', 'true') = 'false'
-         or coalesce(v_pub->>'vodafoneNumber', '') = '' then
-        return jsonb_build_object('status', 'rejected', 'reason', 'payment');
-      end if;
-    else
+  -- The method has to be one the shop can actually take. This is checked for
+  -- every caller, signed in or not: hiding a method in the checkout is a
+  -- courtesy, this is the rule. A value of spaces is the same as nothing.
+  v_pay := coalesce(nullif(btrim(coalesce(p_order->>'payment', '')), ''), 'cod');
+  if v_pay = 'cod' then
+    null;  -- cash on delivery is always there; there is nothing to look up
+  elsif v_pay = 'instapay' then
+    if btrim(coalesce(v_pub->>'instapayHandle', '')) = ''
+       and btrim(coalesce(v_pub->>'instapayLink', '')) !~* '^https://[^ ]+$' then
       return jsonb_build_object('status', 'rejected', 'reason', 'payment');
     end if;
+  elsif v_pay = 'vodafone' then
+    if btrim(coalesce(v_pub->>'vodafoneNumber', '')) = '' then
+      return jsonb_build_object('status', 'rejected', 'reason', 'payment');
+    end if;
+  else
+    return jsonb_build_object('status', 'rejected', 'reason', 'payment');
   end if;
 
   -- built here, not copied from the caller: a submitted order cannot arrive
@@ -518,6 +506,18 @@ begin
     'source',   v_source
   );
 
+  -- accepted: now the order is written. A new shop row is created ownerless;
+  -- an order never decides who owns the shop.
+  if v_have_state then
+    update public.shop_state set
+      data = jsonb_set(coalesce(data, '{}'::jsonb), '{orders}', coalesce(data->'orders', '[]'::jsonb) || new_order),
+      updated_at = now()
+    where id = 'default';
+  else
+    insert into public.shop_state (id, owner, data)
+    values ('default', null, jsonb_build_object('orders', jsonb_build_array(new_order)));
+  end if;
+
   for line in select * from jsonb_array_elements(new_order->'items') loop
     update public.products set
       sizes = jsonb_set(
@@ -530,11 +530,6 @@ begin
       updated_at = now()
     where id = line->>'id';
   end loop;
-
-  update public.shop_state set
-    data = jsonb_set(coalesce(data, '{}'::jsonb), '{orders}', coalesce(data->'orders', '[]'::jsonb) || new_order),
-    updated_at = now()
-  where id = 'default';
 
   return jsonb_build_object('status', 'ok', 'order', new_order);
 end;
@@ -767,18 +762,17 @@ insert into public.shop_public (id, owner, data)
 select 'default', owner, jsonb_build_object(
          'settings', jsonb_build_object(
            'storeName',        data->'settings'->'storeName',
-           'tagline',          data->'settings'->'tagline',
-           'currency',         data->'settings'->'currency',
            'whatsapp',         data->'settings'->'whatsapp',
            'whatsappDisplay',  data->'settings'->'whatsappDisplay',
            'instagram',        data->'settings'->'instagram',
-           'email',            data->'settings'->'email',
-           'city',             data->'settings'->'city',
            'shipping',         data->'settings'->'shipping',
            'freeShippingOver', data->'settings'->'freeShippingOver',
-           'codEnabled',       data->'settings'->'codEnabled',
-           'instapayEnabled',  data->'settings'->'instapayEnabled',
-           'vodafoneEnabled',  data->'settings'->'vodafoneEnabled'
+           /* carried over as they are, so a shop that had filled them in does
+              not lose them in the move; empty stays empty */
+           'instapayHandle',   data->'settings'->'instapayHandle',
+           'instapayLink',     data->'settings'->'instapayLink',
+           'vodafoneNumber',   data->'settings'->'vodafoneNumber',
+           'paymentNote',      data->'settings'->'paymentNote'
          ),
          'content', coalesce(data->'content', '{}'::jsonb)
        )
