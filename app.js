@@ -138,11 +138,27 @@
 
   function openCheckout() {
     var modal = q('#checkoutModal');
-    if (modal && !modal._orderId) modal._orderId = 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    /* a fresh id for every checkout: two orders placed in the same visit are
+       two orders, and a retried submit inside one checkout is still one */
+    if (modal) modal._orderId = 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     var items = S.cartDetailed();
     if (!items.length) { toast('السلة فاضية'); return; }
     var t = S.totals(items);
     var st = q('#checkoutStage');
+
+    /* A transfer is offered only when the shop has said where to send it. A
+       method with nothing behind it is not shown at all, so nobody is ever
+       handed a payment option they cannot complete. */
+    var paySet = S.data().settings;
+    var payMethods = [{ id: 'cod', label: 'كاش عند الاستلام' }];
+    var instaHandle = String(paySet.instapayHandle || '').trim();
+    var instaLink = String(paySet.instapayLink || '').trim();
+    var vodaNumber = String(paySet.vodafoneNumber || '').trim();
+    var payNote = String(paySet.paymentNote || '').trim();
+    if (instaHandle || instaLink) {
+      payMethods.push({ id: 'instapay', label: 'إنستا باي (تحويل)', dest: instaHandle || instaLink, href: instaLink });
+    }
+    if (vodaNumber) payMethods.push({ id: 'vodafone', label: 'فودافون كاش', dest: vodaNumber, href: '' });
     st.innerHTML = [
       '<div class="mono" style="color:var(--mute);margin-bottom:8px">Checkout / إتمام الطلب</div>',
       '<h3>بيانات التوصيل</h3>',
@@ -157,10 +173,14 @@
       '  <div class="field" data-f="address"><label>العنوان بالتفصيل *</label><textarea name="address" required placeholder="الشارع، رقم العمارة، الدور، علامة مميزة"></textarea><div class="field__err"></div></div>',
       '  <div class="field"><label>ملاحظات (اختياري)</label><textarea name="notes" placeholder="وقت التوصيل المناسب، مقاس بديل..."></textarea></div>',
       '  <div class="mono" style="color:var(--mute);margin:6px 0 8px">طريقة الدفع</div>',
-      '  <div class="pay-opts">',
-      '    <label class="pay-opt is-on"><input type="radio" name="payment" value="cod" checked> كاش عند الاستلام</label>',
-      '    <label class="pay-opt"><input type="radio" name="payment" value="instapay"> إنستا باي (تحويل)</label>',
-      '    <label class="pay-opt"><input type="radio" name="payment" value="vodafone"> فودافون كاش</label>',
+      '  <div class="pay-opts">' + payMethods.map(function (m, i) {
+        return '<label class="pay-opt' + (i === 0 ? ' is-on' : '') + '"><input type="radio" name="payment" value="' + m.id + '"' +
+          (i === 0 ? ' checked' : '') + '> ' + m.label + '</label>';
+      }).join('') + '</div>',
+      '  <div id="payDest" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">',
+      '    <div class="mono" style="font-size:10.5px;color:var(--mute);letter-spacing:.08em">// TRANSFER TO</div>',
+      '    <div id="payDestVal" style="font-size:14.5px;margin-top:5px;line-height:1.5"></div>',
+      '    <div id="payNote" style="font-size:11.5px;color:var(--mute);margin-top:6px;line-height:1.6"></div>',
       '  </div>',
       '  <div class="sum"><span>الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
       '  <div class="sum"><span>الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
@@ -174,12 +194,35 @@
     document.body.classList.add('is-locked');
     closeCart();
 
+    /* the destination of the method being chosen, or nothing at all */
+    function paintDest() {
+      var picked = qa('.pay-opt input', st).filter(function (r) { return r.checked; })[0];
+      var m = payMethods.filter(function (x) { return picked && x.id === picked.value; })[0];
+      var box = q('#payDest', st);
+      var val = q('#payDestVal', st);
+      var note = q('#payNote', st);
+      if (!box || !val || !note) return;
+      if (!m || !m.dest) {
+        box.style.display = 'none';
+        val.innerHTML = '';
+        note.textContent = '';
+        return;
+      }
+      box.style.display = 'block';
+      val.innerHTML = m.href
+        ? '<a href="' + esc(m.href) + '" target="_blank" rel="noopener" dir="ltr" style="text-decoration:underline">' + esc(m.dest) + '</a>'
+        : '<span class="mono" dir="ltr">' + esc(m.dest) + '</span>';
+      note.textContent = payNote;
+    }
+
     qa('.pay-opt input', st).forEach(function (r) {
       r.addEventListener('change', function () {
         qa('.pay-opt', st).forEach(function (p) { p.classList.remove('is-on'); });
         r.closest('.pay-opt').classList.add('is-on');
+        paintDest();
       });
     });
+    paintDest();
 
     q('#checkoutForm').addEventListener('submit', submitOrder);
   }
@@ -227,6 +270,34 @@
     if (!res.ok) { toast(res.error || 'حصلت مشكلة'); return; }
 
     var o = res.order;
+
+    /* With a database the shop checks the order itself, and it can refuse one:
+       a price that moved, a piece that is gone. The customer is not told the
+       order is ready to send until the shop has taken it. With no database
+       there is nothing to wait for. */
+    if (res.pushed) {
+      q('#checkoutStage').innerHTML = [
+        '<div class="mono" style="color:var(--mute)">One step left / خطوة أخيرة</div>',
+        '<h3>بنأكد الطلب…</h3>'
+      ].join('');
+      res.pushed.then(function (verdict) {
+        if (verdict && verdict.status === 'rejected') {
+          /* nothing was placed: the pieces go back in the bag and the reason is
+             on the screen, not swallowed */
+          (o.items || []).forEach(function (l) { S.addToCart(l.id, l.size, l.qty); });
+          S.deleteOrder(o.id);
+          showOrderFailed(S.orderError(verdict));
+          return;
+        }
+        showOrderDone(o);
+      });
+      return;
+    }
+
+    showOrderDone(o);
+  }
+
+  function showOrderDone(o) {
     var wa = S.waLink(S.orderMessage(o));
 
     q('#checkoutStage').innerHTML = [
@@ -241,6 +312,17 @@
 
     renderCart();
     document.dispatchEvent(new CustomEvent('homen:order', { detail: o }));
+  }
+
+  /* The shop refused the order. Say so, say why, and leave the bag as it was. */
+  function showOrderFailed(msg) {
+    q('#checkoutStage').innerHTML = [
+      '<div class="mono" style="color:var(--mute)">Not placed / ما اتسجّلش</div>',
+      '<h3>الطلب ما اتسجّلش</h3>',
+      '<p style="font-size:14px;line-height:1.7;color:#444">' + esc(msg) + '</p>',
+      '<button class="btn btn--dark btn--block" data-close-checkout style="margin-top:12px"><span>تمام</span></button>'
+    ].join('');
+    renderCart();
   }
 
   function closeCheckout() {
