@@ -54,7 +54,7 @@
   <section class="section light-block">
     <div class="wrap" style="max-width:640px">
       <div class="mono" style="color:var(--mute);margin-bottom:18px">// Track an order</div>
-      <p style="font-size:14.5px;line-height:1.9;color:var(--mute);margin-top:0">اكتب رقم الأوردر (زي HMN-261224-1486) وآخر ٤ أرقام من الموبايل اللي طلبت بيه.</p>
+      <p style="font-size:14.5px;line-height:1.9;color:var(--mute);margin-top:0">Enter your order number (like HMN-261224-1486) and the last 4 digits of the phone you ordered with.</p>
       <div class="tk-form">
         <label class="tk-field"><span>Order number</span>
           <input id="tkNo" inputmode="text" placeholder="HMN-261224-1486"></label>
@@ -110,7 +110,7 @@
         <ul class="foot__direct">
           <li><a data-setting="whatsappDisplay" href="https://wa.me/201064924939" target="_blank" rel="noopener">01064924939</a></li>
           <li><a href="https://www.instagram.com/homen.co" target="_blank" rel="noopener">Instagram</a></li>
-          <li><span class="ar">القاهرة، مصر</span></li>
+          <li>Cairo, Egypt</li>
         </ul>
       </div>
     </div>
@@ -137,11 +137,11 @@
   var S = window.HOMEN;
   if (!S) return;
   var LABEL = {
-    new: 'اتسجل — مستني تأكيد المحل',
-    confirmed: 'اتأكد',
-    shipped: 'اتشحن',
-    delivered: 'اتسلم',
-    cancelled: 'ملغي'
+    new: 'Placed — waiting for shop confirmation',
+    confirmed: 'Confirmed',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled'
   };
   var out = document.getElementById('tkOut');
   var go = document.getElementById('tkGo');
@@ -169,16 +169,16 @@
     var no = (document.getElementById('tkNo').value || '').trim();
     var phone4 = last4(document.getElementById('tkPhone').value);
     if (!no || phone4.length < 4) {
-      out.innerHTML = '<p style="font-size:14px;color:#8c2b2b;margin:0">اكتب رقم الأوردر وآخر ٤ أرقام من الموبايل.</p>';
+      out.innerHTML = '<p style="font-size:14px;color:#8c2b2b;margin:0">Enter the order number and the last 4 digits of your phone.</p>';
       return;
     }
     var o = find(no, phone4);
     if (!o) {
       out.innerHTML = [
         '<div style="border:1px solid var(--line);padding:18px;background:#fff">',
-        '<p style="margin:0 0 10px;font-size:14.5px;line-height:1.9">الأوردر ده مش موجود على الجهاز اللي انت فاتح منه الموقع دلوقتي. الأوردرات بتتحفظ على الجهاز اللي اتعمل عليه الأوردر، فلو انت طلبت من تليفون تاني مش هتلاقيه هنا.</p>',
-        '<p style="margin:0 0 14px;font-size:13.5px;line-height:1.9;color:var(--mute)">ابعتلنا رقم الأوردر على واتساب وهنقولك هو فين.</p>',
-        '<a class="b b--md b--primary" href="' + S.esc(S.waLink('استفسار عن أوردر ' + no + ' — ممكن تقولولي هو فين؟')) + '" target="_blank" rel="noopener"><span>اسأل على واتساب عن ' + S.esc(no) + '</span></a>',
+        '<p style="margin:0 0 10px;font-size:14.5px;line-height:1.9">This order is not on the device you are browsing from. Orders are saved on the device they were placed on, so if you ordered from another phone it will not show here.</p>',
+        '<p style="margin:0 0 14px;font-size:13.5px;line-height:1.9;color:var(--mute)">Send us the order number on WhatsApp and we will tell you where it is.</p>',
+        '<a class="b b--md b--primary" href="' + S.esc(S.waLink('Order enquiry ' + no + ' — where is it?')) + '" target="_blank" rel="noopener"><span>Ask on WhatsApp about ' + S.esc(no) + '</span></a>',
         '</div>'
       ].join('');
       return;
@@ -197,12 +197,12 @@
     }).join('');
     out.innerHTML = [
       '<div style="border:1px solid var(--line);padding:18px;background:#fff">',
-      '<div class="mono" style="font-size:12px;color:var(--mute)">' + S.esc(o.no || '') + (o.no && o.ref ? ' · ' : '') + (o.ref ? 'مرجعك ' + S.esc(o.ref) : '') + '</div>',
+      '<div class="mono" style="font-size:12px;color:var(--mute)">' + S.esc(o.no || '') + (o.no && o.ref ? ' · ' : '') + (o.ref ? 'Your ref ' + S.esc(o.ref) : '') + '</div>',
       '<div style="font-size:19px;margin:6px 0 14px">' + S.esc(LABEL[o.status] || o.status) + '</div>',
       hist,
       '<div style="margin-top:14px">' + lines + '</div>',
-      '<div style="display:flex;justify-content:space-between;padding-top:12px;font-size:15px"><b>الإجمالي</b><b>' + S.money(o.total) + '</b></div>',
-      '<p style="font-size:12.5px;color:var(--mute);margin:12px 0 0">ده الأوردر المحفوظ على الجهاز ده. لو محتاج تغيّر حاجة، كلمنا على واتساب.</p>',
+      '<div style="display:flex;justify-content:space-between;padding-top:12px;font-size:15px"><b>Total</b><b>' + S.money(o.total) + '</b></div>',
+      '<p style="font-size:12.5px;color:var(--mute);margin:12px 0 0">This is the order saved on this device. Need to change anything? Message us on WhatsApp.</p>',
       '</div>'
     ].join('');
   });

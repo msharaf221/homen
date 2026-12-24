@@ -968,7 +968,7 @@
       if (already) return { ok: true, order: already, replayed: true };
     }
     var items = cartDetailed();
-    if (!items.length) return { ok: false, error: 'السلة فاضية' };
+    if (!items.length) return { ok: false, error: 'Your bag is empty' };
     var t = totals(items);
     var order = {
       id: payload.id || uid('o'),
@@ -1096,24 +1096,24 @@
   function orderMessage(order) {
     var s = data().settings;
     var lines = [];
-    lines.push('أوردر جديد من موقع HOMEN — ' + order.no);
+    lines.push('New HOMEN order — ' + order.no);
     lines.push('');
     order.items.forEach(function (l) {
-      lines.push('• ' + l.name + ' / ' + l.color + ' — مقاس ' + l.size + ' × ' + l.qty + ' = ' + money(l.lineTotal));
+      lines.push('• ' + l.name + ' / ' + l.color + ' — Size ' + l.size + ' × ' + l.qty + ' = ' + money(l.lineTotal));
     });
     lines.push('');
-    lines.push('الإجمالي قبل الشحن: ' + money(order.subtotal));
-    lines.push('الشحن: ' + money(order.shipping));
-    lines.push('الإجمالي: ' + money(order.total));
+    lines.push('Subtotal: ' + money(order.subtotal));
+    lines.push('Shipping: ' + money(order.shipping));
+    lines.push('Total: ' + money(order.total));
     lines.push('');
-    lines.push('الاسم: ' + order.customer.name);
-    lines.push('الموبايل: ' + order.customer.phone);
-    if (order.customer.altPhone) lines.push('موبايل تاني: ' + order.customer.altPhone);
-    if (order.customer.governorate) lines.push('المحافظة: ' + order.customer.governorate);
-    lines.push('العنوان: ' + order.customer.address);
-    if (order.customer.notes) lines.push('ملاحظات: ' + order.customer.notes);
-    var payLabel = ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي (تحويل)', vodafone: 'فودافون كاش' }[order.payment] || order.payment);
-    lines.push('الدفع: ' + payLabel);
+    lines.push('Name: ' + order.customer.name);
+    lines.push('Phone: ' + order.customer.phone);
+    if (order.customer.altPhone) lines.push('Second phone: ' + order.customer.altPhone);
+    if (order.customer.governorate) lines.push('Governorate: ' + order.customer.governorate);
+    lines.push('Address: ' + order.customer.address);
+    if (order.customer.notes) lines.push('Notes: ' + order.customer.notes);
+    var payLabel = ({ cod: 'Cash on delivery', instapay: 'InstaPay (transfer)', vodafone: 'Vodafone Cash' }[order.payment] || order.payment);
+    lines.push('Payment: ' + payLabel);
     /* where to send the money, when the shop has set a destination for it.
        An InstaPay link counts only over https — a plain-http or half-written
        address is never put in a message for a customer to pay into. */
@@ -1122,9 +1122,9 @@
     var dest = String((order.payment === 'instapay' ? (String(s.instapayHandle || '').trim() || link)
                     : order.payment === 'vodafone' ? s.vodafoneNumber
                     : '') || '').trim();
-    if (dest) lines.push('حوّل على: ' + dest);
+    if (dest) lines.push('Transfer to: ' + dest);
     if (dest && order.payment === 'instapay' && link) {
-      lines.push('لينك إنستا باي: ' + link);
+      lines.push('InstaPay link: ' + link);
     }
     if (dest && String(s.paymentNote || '').trim()) lines.push(String(s.paymentNote).trim());
     return lines.join('\n');
@@ -1135,14 +1135,14 @@
      order went through. */
   function orderError(res) {
     var reason = (res && res.reason) || '';
-    if (reason === 'total') return 'السعر اتغير من وقت ما فتحت الصفحة، فالإجمالي اللي في طلبك مش مطابق. حدّث الصفحة وجرّب تاني — طلبك ما اتسجّلش.';
-    if (reason === 'product') return 'في قطعة في طلبك مش موجودة دلوقتي. حدّث الصفحة وشوف المتاح — طلبك ما اتسجّلش.';
-    if (reason === 'items') return 'في حاجة في طلبك مش مظبوطة. حدّث الصفحة وجرّب تاني — طلبك ما اتسجّلش.';
-    if (reason === 'stock') return 'الكمية اللي طلبتها من قطعة في طلبك مش متوفرة. حدّث الصفحة وشوف المتاح — طلبك ما اتسجّلش.';
-    if (reason === 'size') return 'في مقاس في طلبك مش موجود للقطعة دي. حدّث الصفحة واختار مقاس تاني — طلبك ما اتسجّلش.';
-    if (reason === 'payment') return 'طريقة الدفع دي مش متاحة دلوقتي. اختار طريقة تانية — طلبك ما اتسجّلش.';
-    if (reason === 'missing id') return 'حصلت مشكلة في الطلب. جرّب تاني — طلبك ما اتسجّلش.';
-    return 'الطلب ما اتسجّلش عند المحل. جرّب تاني أو ابعتلنا على واتساب.';
+    if (reason === 'total') return 'Prices changed since you opened the page, so your total no longer matches. Refresh and try again — your order was not placed.';
+    if (reason === 'product') return 'A piece in your order no longer exists. Refresh to see what is available — your order was not placed.';
+    if (reason === 'items') return 'Something in your order is not right. Refresh and try again — your order was not placed.';
+    if (reason === 'stock') return 'The quantity you asked for is not available. Refresh to see what is in stock — your order was not placed.';
+    if (reason === 'size') return 'A size in your order does not exist for that piece. Refresh and choose another size — your order was not placed.';
+    if (reason === 'payment') return 'That payment method is not available right now. Choose another — your order was not placed.';
+    if (reason === 'missing id') return 'Something went wrong with the order. Try again — your order was not placed.';
+    return 'The order was not placed with the shop. Try again or message us on WhatsApp.';
   }
 
   /* ---------- export ---------- */

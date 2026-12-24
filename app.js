@@ -32,7 +32,7 @@
       '  <div class="drawer__veil" data-close-cart></div>',
       '  <aside class="drawer__panel" role="dialog" aria-label="Cart">',
       '    <div class="drawer__head">',
-      '      <h3>Cart / <span class="ar">السلة</span></h3>',
+      '      <h3>Cart</h3>',
       '      <button data-close-cart aria-label="Close" style="font-size:20px">✕</button>',
       '    </div>',
       '    <div class="drawer__body" id="cartBody"></div>',
@@ -59,17 +59,17 @@
       '<div class="search" id="searchOverlay">',
       '  <button class="search__close" data-close-search aria-label="Close">✕</button>',
       '  <div class="search__in">',
-      '    <input type="search" id="searchInput" placeholder="Search / دور على إيه؟" autocomplete="off">',
+      '    <input type="search" id="searchInput" placeholder="Search" autocomplete="off">',
       '    <div class="search__results" id="searchResults"></div>',
       '  </div>',
       '</div>',
       /* mobile menu */
       '<div class="mobile-menu" id="mobileMenu">',
       '  <button class="mobile-menu__close" data-close-menu aria-label="Close">✕</button>',
-      '  <a href="shop.html">Shop / المتجر</a>',
+      '  <a href="shop.html">Shop</a>',
       '  <a href="shop.html?drop=winter">Winter 27</a>',
-      '  <a href="about.html">About / عننا</a>',
-      '  <a href="contact.html">Contact / تواصل</a>',
+      '  <a href="about.html">About</a>',
+      '  <a href="contact.html">Contact</a>',
       '</div>',
       '<div class="toast" id="toast"></div>'
     ].join('\n');
@@ -85,7 +85,7 @@
     if (!body) return;
 
     if (!items.length) {
-      body.innerHTML = '<div class="empty">السلة فاضية.<br><span class="mono" style="opacity:.6">Nothing in the bag yet.</span></div>';
+      body.innerHTML = '<div class="empty">Your bag is empty.<br><span class="mono" style="opacity:.6">Nothing in the bag yet.</span></div>';
       foot.innerHTML = '<a class="btn btn--dark btn--block" href="shop.html"><span>Shop the drop</span></a>';
     } else {
       body.innerHTML = items.map(function (l) {
@@ -100,7 +100,7 @@
           '      <span>' + l.qty + '</span>',
           '      <button data-qty="1" data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">+</button>',
           '    </div>',
-          '    <button class="line__remove" data-remove data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">إزالة</button>',
+          '    <button class="line__remove" data-remove data-id="' + esc(l.id) + '" data-size="' + esc(l.size) + '">Remove</button>',
           '  </div>',
           '  <div class="line__price">' + S.money(l.lineTotal) + '</div>',
           '</div>'
@@ -109,10 +109,10 @@
 
       var t = S.totals(items);
       foot.innerHTML = [
-        '<div class="sum"><span>Subtotal / الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
-        '<div class="sum"><span>Shipping / الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
+        '<div class="sum"><span>Subtotal</span><span>' + S.money(t.subtotal) + '</span></div>',
+        '<div class="sum"><span>Shipping</span><span>' + (t.shipping ? S.money(t.shipping) : 'Free') + '</span></div>',
         '<div class="sum sum--total"><span>Total</span><span>' + S.money(t.total) + '</span></div>',
-        '<button class="btn btn--dark btn--block" id="goCheckout" style="margin-top:14px"><span>Checkout / إتمام الطلب</span></button>'
+        '<button class="btn btn--dark btn--block" id="goCheckout" style="margin-top:14px"><span>Checkout</span></button>'
       ].join('');
     }
 
@@ -157,7 +157,7 @@
   var advState = { step: 0, height: 175, weight: 75, bust: 0, stomach: 0, hips: 0, fit: 0 };
   var advProduct = null;
   var advApply = null;
-  var advApplyLabel = 'ضيف للسلة — مقاس ';
+  var advApplyLabel = 'Add to bag — size ';
   function advSheet() { return q('#advSheet'); }
   function advBodyEl() { return q('#advBody'); }
 
@@ -169,7 +169,7 @@
   function openSizeAdvisor(product, onApply, applyLabel) {
     advProduct = product;
     advApply = onApply;
-    advApplyLabel = applyLabel || 'ضيف للسلة — مقاس ';
+    advApplyLabel = applyLabel || 'Add to bag — size ';
     advState.step = 0;
     advOpen(true);
   }
@@ -222,51 +222,51 @@
     if (step === 0) {
       advBodyEl().innerHTML =
         '<h3 class="adv-title">Size chart</h3>' +
-        '<p class="adv-sub">مين بيقرا جدول المقاسات؟ شوفه بسرعة، أو خلينا نلاقي مقاسك.</p>' +
+        '<p class="adv-sub">Who reads a size chart? Glance at it, or let us find your size.</p>' +
         '<div class="adv-chart"><table><thead><tr><th></th>' + S.SIZES.map(function (s) { return '<th>' + s + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        [['الصدر (سم)', 'chest'], ['الطول (سم)', 'length'], ['الكم (سم)', 'sleeve'], ['الوسط (سم)', 'waist']].map(function (row) {
+        [['Chest (cm)', 'chest'], ['Length (cm)', 'length'], ['Sleeve (cm)', 'sleeve'], ['Waist (cm)', 'waist']].map(function (row) {
           return '<tr><td>' + row[0] + '</td>' + S.SIZES.map(function (s) { return '<td>' + CHART[s][row[1]] + '</td>'; }).join('') + '</tr>';
         }).join('') +
         '</tbody></table></div>' +
-        '<p class="adv-note">قياسات القطعة وهي مفروضة، والقصة oversized أصلاً.</p>' +
-        advNav('', 'Find my size — لاقي مقاسك');
+        '<p class="adv-note">Garment measurements laid flat. The cut is oversized by design.</p>' +
+        advNav('', 'Find my size');
     } else if (step === 1) {
       advBodyEl().innerHTML =
-        '<h3 class="adv-title">Find my size</h3><p class="adv-sub">خلينا نلاقي مقاسك.</p>' +
-        '<label class="pd__adv-field"><span>الطول — <b id="advHeightVal">' + advState.height + '</b> سم</span>' +
+        '<h3 class="adv-title">Find my size</h3><p class="adv-sub">Let’s find your fit.</p>' +
+        '<label class="pd__adv-field"><span>Height — <b id="advHeightVal">' + advState.height + '</b> cm</span>' +
         '<input id="advHeight" type="range" min="140" max="210" value="' + advState.height + '"></label>' +
-        '<label class="pd__adv-field"><span>الوزن — <b id="advWeightVal">' + advState.weight + '</b> كجم</span>' +
+        '<label class="pd__adv-field"><span>Weight — <b id="advWeightVal">' + advState.weight + '</b> kg</span>' +
         '<input id="advWeight" type="range" min="40" max="160" value="' + advState.weight + '"></label>' +
-        advNav('رجوع', 'اللي بعده');
+        advNav('Back', 'Next');
       q('#advHeight').addEventListener('input', function (e) { advState.height = Number(e.target.value); q('#advHeightVal').textContent = advState.height; });
       q('#advWeight').addEventListener('input', function (e) { advState.weight = Number(e.target.value); q('#advWeightVal').textContent = advState.weight; });
     } else if (step === 2) {
       advBodyEl().innerHTML =
-        '<h3 class="adv-title">شكل جسمك</h3><p class="adv-sub">اختار الأقرب ليك في كل واحدة.</p>' +
-        '<div class="pd__adv-lbl">الصدر</div>' + advOpts('bust', ['أنحف', 'متوسط', 'أعرض']) +
-        '<div class="pd__adv-lbl">البطن</div>' + advOpts('stomach', ['أفلات', 'متوسط', 'أدور']) +
-        '<div class="pd__adv-lbl">الوسط والورك</div>' + advOpts('hips', ['أضيق', 'متوسط', 'أملى']) +
-        advNav('رجوع', 'اللي بعده');
+        '<h3 class="adv-title">Your shape</h3><p class="adv-sub">Pick the closest in each row.</p>' +
+        '<div class="pd__adv-lbl">Bust</div>' + advOpts('bust', ['Slimmer', 'Average', 'Broader']) +
+        '<div class="pd__adv-lbl">Stomach</div>' + advOpts('stomach', ['Flatter', 'Average', 'Rounder']) +
+        '<div class="pd__adv-lbl">Hips</div>' + advOpts('hips', ['Narrower', 'Average', 'Fuller']) +
+        advNav('Back', 'Next');
     } else if (step === 3) {
       advBodyEl().innerHTML =
-        '<h3 class="adv-title">عايز القصة إزاي؟</h3><p class="adv-sub">القطعة oversized، إنت عايزها على جسمك إزاي؟</p>' +
-        advOpts('fit', ['مظبوطة', 'زي ما هي', 'واسعة']) +
-        advNav('رجوع', 'شوف مقاسك');
+        '<h3 class="adv-title">How do you like it to fit?</h3><p class="adv-sub">The piece is oversized — how do you want it on you?</p>' +
+        advOpts('fit', ['Close', 'As designed', 'Relaxed']) +
+        advNav('Back', 'See my size');
     } else {
       var r = advResult();
       var applySize = r.inStock ? r.size : r.nearest;
       advBodyEl().innerHTML =
         '<div class="mono adv-kicker">Your size</div>' +
         '<div class="adv-result">' + r.size + '</div>' +
-        '<div class="adv-match">' + r.match + '% fit match — تطابق تقريبي</div>' +
+        '<div class="adv-match">' + r.match + '% fit match</div>' +
         '<p class="adv-sub">' + (r.between
-          ? 'إنت بين ' + [r.size, r.between].sort(function (a, b) { return S.SIZES.indexOf(a) - S.SIZES.indexOf(b); }).join(' و') +
-            ' — الأصغر أقرب للجسم، والأكبر هيديك وسع زيادة. بنرشحلك ' + r.size + '.'
-          : 'مقاسك الأقرب ' + r.size + ' على القصة الـ oversized دي.') + '</p>' +
-        (r.inStock ? '' : '<p class="adv-sub">مقاس ' + r.size + ' خلصان حالياً.' + (r.nearest ? ' أقرب مقاس متوفر ' + r.nearest + '.' : ' كل المقاسات خلصانة حالياً.') + '</p>') +
-        '<p class="adv-note">ده ترشيح تقريبي مش ضمان — الاستبدال خلال ١٤ يوم لو ما ظبطش.</p>' +
+          ? 'Between ' + [r.size, r.between].sort(function (a, b) { return S.SIZES.indexOf(a) - S.SIZES.indexOf(b); }).join(' and ') +
+            ' — the smaller sits closer, the larger gives more ease. We recommend ' + r.size + '.'
+          : 'Your closest size is ' + r.size + ' in this oversized cut.') + '</p>' +
+        (r.inStock ? '' : '<p class="adv-sub">Size ' + r.size + ' is sold out right now.' + (r.nearest ? ' Nearest available: ' + r.nearest + '.' : ' Every size is sold out right now.') + '</p>') +
+        '<p class="adv-note">A recommendation, not a guarantee — exchange within 14 days if it isn’t right.</p>' +
         (applySize ? '<button type="button" class="adv-next adv-add" id="advAdd">' + advApplyLabel + applySize + '</button>' : '') +
-        advNav('ابدأ من الأول', 'اقفل');
+        advNav('Start over', 'Close');
       var add = q('#advAdd');
       if (add) add.addEventListener('click', function () {
         advOpen(false);
@@ -296,7 +296,7 @@
 
   /* ---------------- checkout ---------------- */
 
-  var GOVS = ['القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الشرقية', 'الدقهلية', 'المنوفية', 'الغربية', 'كفر الشيخ', 'البحيرة', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'شمال سيناء', 'جنوب سيناء', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح'];
+  var GOVS = ['Cairo', 'Giza', 'Alexandria', 'Qalyubia', 'Sharqia', 'Dakahlia', 'Monufia', 'Gharbia', 'Kafr El Sheikh', 'Beheira', 'Damietta', 'Port Said', 'Ismailia', 'Suez', 'North Sinai', 'South Sinai', 'Faiyum', 'Beni Suef', 'Minya', 'Asyut', 'Sohag', 'Qena', 'Luxor', 'Aswan', 'Red Sea', 'New Valley', 'Matrouh'];
 
   function openCheckout() {
     var modal = q('#checkoutModal');
@@ -304,7 +304,7 @@
        two orders, and a retried submit inside one checkout is still one */
     if (modal) modal._orderId = 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     var items = S.cartDetailed();
-    if (!items.length) { toast('السلة فاضية'); return; }
+    if (!items.length) { toast('Your bag is empty'); return; }
     var t = S.totals(items);
     var st = q('#checkoutStage');
 
@@ -312,7 +312,7 @@
        method with nothing behind it is not shown at all, so nobody is ever
        handed a payment option they cannot complete. */
     var paySet = S.data().settings;
-    var payMethods = [{ id: 'cod', label: 'كاش عند الاستلام' }];
+    var payMethods = [{ id: 'cod', label: 'Cash on delivery' }];
     var instaHandle = String(paySet.instapayHandle || '').trim();
     var instaLink = String(paySet.instapayLink || '').trim();
     var vodaNumber = String(paySet.vodafoneNumber || '').trim();
@@ -321,35 +321,35 @@
        not a place to send money, so it is not offered and not printed */
     if (!/^https:\/\/[^ ]+$/i.test(instaLink)) instaLink = '';
     if (instaHandle || instaLink) {
-      payMethods.push({ id: 'instapay', label: 'إنستا باي (تحويل)', dest: instaHandle || instaLink, href: instaLink });
+      payMethods.push({ id: 'instapay', label: 'InstaPay (transfer)', dest: instaHandle || instaLink, href: instaLink });
     }
-    if (vodaNumber) payMethods.push({ id: 'vodafone', label: 'فودافون كاش', dest: vodaNumber, href: '' });
+    if (vodaNumber) payMethods.push({ id: 'vodafone', label: 'Vodafone Cash', dest: vodaNumber, href: '' });
     st.innerHTML = [
-      '<div class="mono" style="color:var(--mute);margin-bottom:8px">Checkout / إتمام الطلب</div>',
-      '<h3>بيانات التوصيل</h3>',
+      '<div class="mono" style="color:var(--mute);margin-bottom:8px">Checkout</div>',
+      '<h3>Delivery details</h3>',
       /* size check inside checkout, like the reference: confirm or change
          each piece's size with the advisor before the order is sent */
       '<div class="co-sizes">',
-      '  <div class="mono" style="color:var(--mute);margin:4px 0 8px">اتأكد من مقاسك قبل ما تكمل — Find my size</div>',
+      '  <div class="mono" style="color:var(--mute);margin:4px 0 8px">Confirm your size before you finish — Find my size</div>',
       items.map(function (l, i) {
         return '<div class="co-size-row">' +
           '<span class="co-size-row__name">' + esc(l.name) + ' — ' + esc(l.color) + ' × ' + l.qty + '</span>' +
-          '<span class="co-size-row__size" data-co-size="' + i + '">مقاس ' + esc(l.size) + '</span>' +
-          '<button type="button" class="co-size-row__btn" data-co-adv="' + i + '">مش عارف مقاسك؟ اعرفه</button>' +
+          '<span class="co-size-row__size" data-co-size="' + i + '">Size ' + esc(l.size) + '</span>' +
+          '<button type="button" class="co-size-row__btn" data-co-adv="' + i + '">Not sure of your size? Find it</button>' +
           '</div>';
       }).join(''),
       '</div>',
       '<form id="checkoutForm" novalidate>',
-      '  <div class="field" data-f="name"><label>الاسم بالكامل *</label><input name="name" required autocomplete="name"><div class="field__err"></div></div>',
+      '  <div class="field" data-f="name"><label>Full name *</label><input name="name" required autocomplete="name"><div class="field__err"></div></div>',
       '  <div class="row2">',
-      '    <div class="field" data-f="phone"><label>رقم الموبايل *</label><input name="phone" inputmode="tel" placeholder="01xxxxxxxxx" required><div class="field__err"></div></div>',
-      '    <div class="field"><label>رقم تاني (اختياري)</label><input name="altPhone" inputmode="tel"></div>',
+      '    <div class="field" data-f="phone"><label>Mobile number *</label><input name="phone" inputmode="tel" placeholder="01xxxxxxxxx" required><div class="field__err"></div></div>',
+      '    <div class="field"><label>Second number (optional)</label><input name="altPhone" inputmode="tel"></div>',
       '  </div>',
-      '  <div class="field" data-f="governorate"><label>المحافظة *</label><select name="governorate" required><option value="">اختر</option>' +
+      '  <div class="field" data-f="governorate"><label>Governorate *</label><select name="governorate" required><option value="">Choose</option>' +
         GOVS.map(function (g) { return '<option>' + g + '</option>'; }).join('') + '</select><div class="field__err"></div></div>',
-      '  <div class="field" data-f="address"><label>العنوان بالتفصيل *</label><textarea name="address" required placeholder="الشارع، رقم العمارة، الدور، علامة مميزة"></textarea><div class="field__err"></div></div>',
-      '  <div class="field"><label>ملاحظات (اختياري)</label><textarea name="notes" placeholder="وقت التوصيل المناسب، مقاس بديل..."></textarea></div>',
-      '  <div class="mono" style="color:var(--mute);margin:6px 0 8px">طريقة الدفع</div>',
+      '  <div class="field" data-f="address"><label>Full address *</label><textarea name="address" required placeholder="Street, building, floor, landmark"></textarea><div class="field__err"></div></div>',
+      '  <div class="field"><label>Notes (optional)</label><textarea name="notes" placeholder="Best delivery time, backup size..."></textarea></div>',
+      '  <div class="mono" style="color:var(--mute);margin:6px 0 8px">Payment method</div>',
       '  <div class="pay-opts">' + payMethods.map(function (m, i) {
         return '<label class="pay-opt' + (i === 0 ? ' is-on' : '') + '"><input type="radio" name="payment" value="' + m.id + '"' +
           (i === 0 ? ' checked' : '') + '> ' + m.label + '</label>';
@@ -359,11 +359,11 @@
       '    <div id="payDestVal" style="font-size:14.5px;margin-top:5px;line-height:1.5"></div>',
       '    <div id="payNote" style="font-size:11.5px;color:var(--mute);margin-top:6px;line-height:1.6"></div>',
       '  </div>',
-      '  <div class="sum"><span>الإجمالي</span><span>' + S.money(t.subtotal) + '</span></div>',
-      '  <div class="sum"><span>الشحن</span><span>' + (t.shipping ? S.money(t.shipping) : 'مجاني') + '</span></div>',
-      '  <div class="sum sum--total"><span>المطلوب</span><span>' + S.money(t.total) + '</span></div>',
-      '  <button type="submit" class="btn btn--dark btn--block" style="margin-top:16px"><span>جهّز الطلب للإرسال واتساب</span></button>',
-      '  <p style="font-size:11.5px;color:var(--mute);margin:12px 0 0;line-height:1.6">الطلب بيتبعت على واتساب ' + esc(S.data().settings.whatsappDisplay) + ' في الخطوة الجاية — اضغط زرار الإرسال هناك عشان الطلب يوصلنا ويتأكد. من غير الخطوة دي الطلب مش هيوصل.</p>',
+      '  <div class="sum"><span>Subtotal</span><span>' + S.money(t.subtotal) + '</span></div>',
+      '  <div class="sum"><span>Shipping</span><span>' + (t.shipping ? S.money(t.shipping) : 'Free') + '</span></div>',
+      '  <div class="sum sum--total"><span>Total due</span><span>' + S.money(t.total) + '</span></div>',
+      '  <button type="submit" class="btn btn--dark btn--block" style="margin-top:16px"><span>Prepare order for WhatsApp</span></button>',
+      '  <p style="font-size:11.5px;color:var(--mute);margin:12px 0 0;line-height:1.6">Your order goes to WhatsApp ' + esc(S.data().settings.whatsappDisplay) + ' in the next step — press send there so it reaches us and gets confirmed. Without that step, the order does not arrive.</p>',
       '</form>'
     ].join('');
 
@@ -411,10 +411,10 @@
           S.changeCartSize(line.id, line.size, size);
           line.size = size;
           var lbl = q('[data-co-size="' + i + '"]', st);
-          if (lbl) lbl.textContent = 'مقاس ' + size;
-          toast('اتثبّت مقاس ' + size + ' في الطلب');
+          if (lbl) lbl.textContent = 'Size ' + size;
+          toast('Size ' + size + ' set on your order');
           renderCart();
-        }, 'ثبّت المقاس ده في الطلب — مقاس ');
+        }, 'Set this size on my order — size ');
       });
     });
 
@@ -441,10 +441,10 @@
 
     ['name', 'phone', 'governorate', 'address'].forEach(function (k) { fieldError(k, ''); });
 
-    if (name.length < 3) { fieldError('name', 'اكتب الاسم بالكامل'); ok = false; }
-    if (!/^01[0-9]{9}$/.test(phone)) { fieldError('phone', 'رقم مصري 11 رقم يبدأ بـ 01'); ok = false; }
-    if (!gov) { fieldError('governorate', 'اختر المحافظة'); ok = false; }
-    if (address.length < 8) { fieldError('address', 'اكتب العنوان بالتفصيل'); ok = false; }
+    if (name.length < 3) { fieldError('name', 'Enter your full name'); ok = false; }
+    if (!/^01[0-9]{9}$/.test(phone)) { fieldError('phone', 'An 11-digit Egyptian number starting 01'); ok = false; }
+    if (!gov) { fieldError('governorate', 'Choose your governorate'); ok = false; }
+    if (address.length < 8) { fieldError('address', 'Enter your full address'); ok = false; }
     if (!ok) return;
 
     var res = S.createOrder({
@@ -461,7 +461,7 @@
       source: 'site'
     });
 
-    if (!res.ok) { toast(res.error || 'حصلت مشكلة'); return; }
+    if (!res.ok) { toast(res.error || 'Something went wrong'); return; }
 
     var o = res.order;
 
@@ -471,8 +471,8 @@
        there is nothing to wait for. */
     if (res.pushed) {
       q('#checkoutStage').innerHTML = [
-        '<div class="mono" style="color:var(--mute)">One step left / خطوة أخيرة</div>',
-        '<h3>بنأكد الطلب…</h3>'
+        '<div class="mono" style="color:var(--mute)">One step left</div>',
+        '<h3>Confirming your order…</h3>'
       ].join('');
       res.pushed.then(function (verdict) {
         if (verdict && verdict.status === 'rejected') {
@@ -495,13 +495,13 @@
     var wa = S.waLink(S.orderMessage(o));
 
     q('#checkoutStage').innerHTML = [
-      '<div class="mono" style="color:var(--mute)">One step left / خطوة أخيرة</div>',
-      '<h3>طلبك جاهز — ابعته واتساب عشان يتأكد</h3>',
-      '<p style="font-size:14px;line-height:1.7;color:#444">رقم الطلب <b>' + esc(o.no) + '</b><br>',
-      'الإجمالي ' + S.money(o.total) + ' — ' + ({ cod: 'كاش عند الاستلام', instapay: 'إنستا باي', vodafone: 'فودافون كاش' }[o.payment] || o.payment) + '</p>',
-      '<p style="font-size:13px;color:#666;line-height:1.7">لسه الطلب ما وصلناش. اضغط الزرار تحت، هيفتح واتساب برسالة الطلب كاملة جاهزة — اضغط إرسال هناك، وبكده الطلب يوصلنا ونأكده ونحدد ميعاد التوصيل.</p>',
-      '<a class="btn btn--dark btn--block" href="' + wa + '" target="_blank" rel="noopener" style="margin-top:8px"><span>ابعت الطلب على واتساب</span></a>',
-      '<button class="btn btn--block" data-close-checkout style="margin-top:10px;border-color:#0b0b0b;color:#0b0b0b;background:transparent"><span>قفل</span></button>'
+      '<div class="mono" style="color:var(--mute)">One step left</div>',
+      '<h3>Your order is ready — send it on WhatsApp to confirm</h3>',
+      '<p style="font-size:14px;line-height:1.7;color:#444">Order number <b>' + esc(o.no) + '</b><br>',
+      'Total ' + S.money(o.total) + ' — ' + ({ cod: 'Cash on delivery', instapay: 'InstaPay', vodafone: 'Vodafone Cash' }[o.payment] || o.payment) + '</p>',
+      '<p style="font-size:13px;color:#666;line-height:1.7">Your order has not reached us yet. Tap below to open WhatsApp with the full order ready — press send there, and we will confirm it and set a delivery time.</p>',
+      '<a class="btn btn--dark btn--block" href="' + wa + '" target="_blank" rel="noopener" style="margin-top:8px"><span>Send order on WhatsApp</span></a>',
+      '<button class="btn btn--block" data-close-checkout style="margin-top:10px;border-color:#0b0b0b;color:#0b0b0b;background:transparent"><span>Close</span></button>'
     ].join('');
 
     renderCart();
@@ -511,10 +511,10 @@
   /* The shop refused the order. Say so, say why, and leave the bag as it was. */
   function showOrderFailed(msg) {
     q('#checkoutStage').innerHTML = [
-      '<div class="mono" style="color:var(--mute)">Not placed / ما اتسجّلش</div>',
-      '<h3>الطلب ما اتسجّلش</h3>',
+      '<div class="mono" style="color:var(--mute)">Not placed</div>',
+      '<h3>Order not placed</h3>',
       '<p style="font-size:14px;line-height:1.7;color:#444">' + esc(msg) + '</p>',
-      '<button class="btn btn--dark btn--block" data-close-checkout style="margin-top:12px"><span>تمام</span></button>'
+      '<button class="btn btn--dark btn--block" data-close-checkout style="margin-top:12px"><span>OK</span></button>'
     ].join('');
     renderCart();
   }
@@ -575,7 +575,7 @@
   function paintModelSwitches() {
     qa('[data-model-switch]').forEach(function (b) {
       b.setAttribute('aria-checked', modelOn() ? 'true' : 'false');
-      b.setAttribute('aria-label', modelOn() ? 'على موديل' : 'بدون موديل');
+      b.setAttribute('aria-label', modelOn() ? 'On model' : 'Flat lay');
     });
     var none = !anyModel();
     qa('.model-note').forEach(function (n) {
@@ -627,7 +627,7 @@
       /* the mark only means something when the catalogue is mixed: some pieces
          switched to an on-model shot and this one could not. When nothing has
          one, the single line under the toolbar carries the fact alone. */
-      (modelOn() && !im.model && anyModel()) ? '    <span class="card__nomodel">مفيش صورة على موديل</span>' : '',
+      (modelOn() && !im.model && anyModel()) ? '    <span class="card__nomodel">No on-model photo</span>' : '',
       '  </div>',
       '</article>'
     ].join('\n');
@@ -651,7 +651,7 @@
         '      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.2"/></svg>',
         '    </button>',
         '  </div>',
-        '  <p class="sizesheet__hint">اختار المقاس</p>',
+        '  <p class="sizesheet__hint">Choose your size</p>',
         '  <div class="sizesheet__grid" id="sizeSheetGrid"></div>',
         '</div>'
       ].join('\n');
@@ -668,7 +668,7 @@
         if (host._pick) { host._pick(size); closeSizeSheet(); return; }
         S.addToCart(prod.id, size, 1);
         renderCart();
-        toast('اتضاف للسلة — مقاس ' + size);
+        toast('Added to bag — size ' + size);
         closeSizeSheet();
       });
       document.addEventListener('keydown', function (e) {
@@ -723,7 +723,7 @@
     });
     box.innerHTML = hits.length ? hits.map(function (p) {
       return '<a class="search__row" href="product.html?id=' + encodeURIComponent(p.id) + '"><span>' + esc(p.name) + ' — ' + esc(p.color) + '</span><span>' + S.money(p.price) + '</span></a>';
-    }).join('') : '<div class="search__row"><span>مفيش نتائج</span><span></span></div>';
+    }).join('') : '<div class="search__row"><span>No results</span><span></span></div>';
   }
 
   /* ---------------- reveal ---------------- */
@@ -956,7 +956,7 @@
 
       var cards = styleReps(list);
       grid.innerHTML = cards.length ? cards.map(cardHTML).join('') :
-        '<div class="empty" style="grid-column:1/-1">مفيش منتجات في القسم ده.</div>';
+        '<div class="empty" style="grid-column:1/-1">No pieces in this section.</div>';
       if (count) count.textContent = cards.length;
       if (toolbarCount) toolbarCount.textContent = cards.length;
       qa('[data-cat]').forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-cat') === state.cat); });
@@ -1047,7 +1047,7 @@
       e.preventDefault();
       var p = S.product(b.getAttribute('data-quick'));
       if (!p) return;
-      if (b.getAttribute('aria-disabled') === 'true') { toast('نفدت الكميات'); return; }
+      if (b.getAttribute('aria-disabled') === 'true') { toast('Sold out'); return; }
       openSizeSheet(p);
     });
 
@@ -1092,7 +1092,7 @@
     var p = S.product(id);
     var host = q('#pdp');
     if (!p) {
-      host.innerHTML = '<div class="empty">المنتج مش موجود. <a href="shop.html" style="text-decoration:underline">شوف المتجر</a></div>';
+      host.innerHTML = '<div class="empty">This piece does not exist. <a href="shop.html" style="text-decoration:underline">See the shop</a></div>';
       return;
     }
     document.title = p.name + ' — ' + p.color + ' | HOMEN';
@@ -1126,11 +1126,11 @@
     };
 
     var svc = [
-      { icon: ic.truck, label: 'Free shipping over ' + S.money(settings.freeShippingOver), body: 'شحن مجاني لكل المحافظات فوق ' + S.money(settings.freeShippingOver) + '.' },
-      { icon: ic.swap, label: 'Exchange within 14 days', body: 'الاستبدال خلال ١٤ يوم بشرط إن التاج متبهدلش.' },
-      { icon: ic.pin, label: 'Cut and made in Egypt', body: 'قصّة واحدة، مش بنعيد التصنيع.' },
-      { icon: ic.wa, label: 'Order on WhatsApp — ' + settings.whatsappDisplay, href: S.waLink('عايز أطلب: ' + p.name + ' — ' + p.color) },
-      { icon: ic.info, label: 'Details', body: p.desc + (p.descAr ? ' — ' + p.descAr : '') }
+      { icon: ic.truck, label: 'Free shipping over ' + S.money(settings.freeShippingOver), body: 'Free shipping to every governorate over ' + S.money(settings.freeShippingOver) + '.' },
+      { icon: ic.swap, label: 'Exchange within 14 days', body: 'Exchange within 14 days, tag intact.' },
+      { icon: ic.pin, label: 'Cut and made in Egypt', body: 'Cut once. Never restocked.' },
+      { icon: ic.wa, label: 'Order on WhatsApp — ' + settings.whatsappDisplay, href: S.waLink('I want to order: ' + p.name + ' — ' + p.color) },
+      { icon: ic.info, label: 'Details', body: p.desc }
     ];
 
     host.innerHTML = [
@@ -1163,7 +1163,7 @@
       '  <button class="pd__sizing" id="pdFit">' + ic.fit + '<span>Oversized, drops at the shoulder</span></button>',
 
       '  <div class="pd__row">',
-      '    <span class="pd__lbl">Colour</span><span class="pd__val">' + esc(p.color) + (p.colorAr ? ' — ' + esc(p.colorAr) : '') + '</span>',
+      '    <span class="pd__lbl">Colour</span><span class="pd__val">' + esc(p.color) + '</span>',
       '    <button class="pd__wish' + (saved.indexOf(p.id) > -1 ? ' is-on' : '') + '" id="pdWish">' + ic.book + '<span>' + (saved.indexOf(p.id) > -1 ? 'Saved' : 'Add to wishlist') + '</span></button>',
       '  </div>',
       '  <div class="pd__colors">' + siblings.slice(0, 6).map(function (x) {
@@ -1178,18 +1178,18 @@
         var n = (p.sizes && p.sizes[s]) || 0;
         return '<button class="pd__size" data-size="' + s + '"' + (n ? '' : ' disabled') + '>' + s + '</button>';
       }).join('') + '</div>',
-      '  <div class="pd__fitpanel" id="pdFitPanel">القصة oversized. لو بين مقاسين خد الأصغر لو عايز قصة عادية، والأكبر لو عايزها واسعة زيادة.</div>',
+      '  <div class="pd__fitpanel" id="pdFitPanel">Oversized cut. Between sizes? Take the smaller for a regular fit, the larger for extra ease.</div>',
 
       '  <button class="pd__ask pd__find" id="pdFind" type="button">',
-      '    <span>مش عارف مقاسك؟ اعرفه في ثواني — Find my size</span>' + ic.chev,
+      '    <span>Not sure of your size? Find it in seconds — Find my size</span>' + ic.chev,
       '  </button>',
 
-      '  <a class="pd__ask" href="' + S.waLink('مش عارف مقاسي في ' + p.name + ' — ممكن مساعدة؟') + '" target="_blank" rel="noopener">',
-      '    <span>مش عارف مقاسك؟ اسألنا على واتساب</span>' + ic.chev,
+      '  <a class="pd__ask" href="' + S.waLink('Not sure of my size in ' + p.name + ' — can you help?') + '" target="_blank" rel="noopener">',
+      '    <span>Not sure of your size? Ask us on WhatsApp</span>' + ic.chev,
       '  </a>',
 
       '  <button class="pd__add" id="addToCart">Add to cart</button>',
-      '  <a class="pd__notify" id="pdNotify" href="' + S.waLink('عايز أعرف امتى يرجع: ' + p.name + ' — ' + p.color) + '" target="_blank" rel="noopener">' + ic.bell + '<span>Notify me on WhatsApp</span></a>',
+      '  <a class="pd__notify" id="pdNotify" href="' + S.waLink('Tell me when it is back: ' + p.name + ' — ' + p.color) + '" target="_blank" rel="noopener">' + ic.bell + '<span>Notify me on WhatsApp</span></a>',
 
       '  <div class="pd__svc">' + svc.map(function (r, i) {
         var inner = r.icon + '<span>' + esc(r.label) + '</span>' + ic.chev;
@@ -1283,14 +1283,14 @@
         if (b.disabled) return;
         chosen = b.getAttribute('data-size');
         qa('.pd__size').forEach(function (x) { x.classList.toggle('is-on', x === b); });
-        q('#pdNotify').href = S.waLink('عايز أعرف امتى يرجع: ' + p.name + ' — ' + p.color + ' — مقاس ' + chosen);
+        q('#pdNotify').href = S.waLink('Tell me when it is back: ' + p.name + ' — ' + p.color + ' — size ' + chosen);
         syncAdd();
       });
     });
     function add() {
-      if (!chosen) { toast('اختار المقاس الأول'); return; }
+      if (!chosen) { toast('Choose a size first'); return; }
       S.addToCart(p.id, chosen, 1);
-      toast('اتضاف للسلة');
+      toast('Added to bag');
       openCart();
     }
     addBtn.addEventListener('click', add);
@@ -1301,7 +1301,7 @@
         openSizeSheet(p, function (size) {
           chosen = size;
           qa('.pd__size').forEach(function (x) { x.classList.toggle('is-on', x.getAttribute('data-size') === size); });
-          q('#pdNotify').href = S.waLink('عايز أعرف امتى يرجع: ' + p.name + ' — ' + p.color + ' — مقاس ' + size);
+          q('#pdNotify').href = S.waLink('Tell me when it is back: ' + p.name + ' — ' + p.color + ' — size ' + size);
           syncAdd();
         });
         return;
@@ -1328,7 +1328,7 @@
         var btn = q('.pd__size[data-size="' + size + '"]');
         if (btn && !btn.disabled) btn.click();
         S.addToCart(p.id, size, 1);
-        toast('اتضاف للسلة — مقاس ' + size);
+        toast('Added to bag — size ' + size);
         openCart();
       });
     });
@@ -1379,7 +1379,7 @@
       if (qa2) {
         e.preventDefault();
         S.addToCart(qa2.getAttribute('data-id'), qa2.getAttribute('data-size'), 1);
-        toast('اتضاف للسلة');
+        toast('Added to bag');
         openCart();
         return;
       }
