@@ -1330,28 +1330,9 @@
         btn.disabled = true;
         btn.textContent = 'بنرفع...';
         var line = $('#pushLine');
-        var rows = (d.products || []).map(function (p) {
-          return {
-            id: p.id, name: p.name, name_ar: p.nameAr || null, color: p.color || null, color_ar: p.colorAr || null,
-            price: Number(p.price) || 0, compare_at: Number(p.compareAt) || 0, category: p.category || null,
-            drop_name: p.drop || null, badge: p.badge || null, variant: p.variant || null,
-            featured: !!p.featured, visible: p.visible !== false, sizes: p.sizes || {},
-            description: p.desc || null, description_ar: p.descAr || null, sort: Number(p.sort) || 0
-          };
-        });
-        var chain = Promise.resolve();
-        if (rows.length) {
-          chain = chain.then(function () {
-            return dbApi('/products?on_conflict=id', { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates' });
-          });
-        }
-        chain = chain.then(function () {
-          return dbApi('/shop_state?on_conflict=id', {
-            method: 'POST', prefer: 'resolution=merge-duplicates',
-            body: [{ id: 'default', data: { settings: d.settings, content: d.content, orders: d.orders, customers: d.customers } }]
-          });
-        });
-        chain.then(function () {
+        /* the upload is the owner's: it carries the signed-in session, and it
+           writes the public row and the shop's row, never one into the other */
+        Promise.resolve(S.pushLocal(d)).then(function () {
           closeDrawer();
           toast('اترفع');
         }).catch(function (e) {

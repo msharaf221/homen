@@ -78,6 +78,10 @@
     if (!order.history) order.history = [];
     order.history.push({ status: order.status || 'new', at: new Date().toISOString(), note: 'رقم المحل اتحدد' });
     save(d);
+    if (remote() && accessToken) {
+      api('/rpc/update_order', { method: 'POST', auth: true, body: { p_id: id, p_patch: { no: order.no } } })
+        .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر تسجيل رقم المحل في قاعدة البيانات', e); });
+    }
     return order;
   }
 
@@ -432,7 +436,9 @@
     d = migrate(d);
     memoryFallback = d;
     var ok = write(d);
-    if (remote()) {
+    /* only the shop's own signed-in browser writes the shop's row. A customer
+       placing an order writes nothing but that order, through place_order(). */
+    if (remote() && accessToken) {
       saveState(d).catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حفظ الإعدادات', e); });
     }
     return ok;
@@ -548,6 +554,25 @@
     };
   }
 
+  /* The shop's data is two rows with two audiences. The public row holds the
+     settings a storefront paints with and the page copy; the shop's own row
+     holds the orders, the customers and the admin password. A visitor may read
+     the first and is refused the second, so the second is only asked for once
+     the admin is signed in. */
+  var PUBLIC_SETTING_KEYS = ['storeName', 'tagline', 'currency', 'whatsapp', 'whatsappDisplay',
+    'instagram', 'email', 'city', 'shipping', 'freeShippingOver',
+    'codEnabled', 'instapayEnabled', 'vodafoneEnabled',
+    /* where a customer sends a transfer: the storefront has to read these */
+    'instapayHandle', 'instapayLink', 'vodafoneNumber', 'paymentNote'];
+  var PRIVATE_SETTING_KEYS = ['adminUser', 'adminPassHash', 'passwordChanged',
+    'pricesArePlaceholders', 'lastOrderNo', 'db'];
+
+  function pick(obj, keys) {
+    var out = {};
+    keys.forEach(function (k) { if (obj && obj[k] !== undefined) out[k] = obj[k]; });
+    return out;
+  }
+
   /* Resolves once the shop has data: from Supabase when configured, from this
      browser otherwise. Every page waits on this before it paints. */
   function load() {
@@ -555,22 +580,38 @@
       remoteProducts = null;
       return Promise.resolve(data());
     }
-    return Promise.all([
-      api('/products?select=' + PRODUCT_COLS + '&order=sort.asc'),
-      api('/shop_state?id=eq.default&select=data')
-    ]).then(function (res) {
-      remoteProducts = (res[0] || []).map(rowToProduct);
-      var state = (res[1] && res[1][0] && res[1][0].data) || null;
-      if (state && state.settings) {
-        var d = data();
-        if (state.settings) d.settings = state.settings;
-        if (state.content) d.content = state.content;
-        if (state.orders) d.orders = state.orders;
-        if (state.customers) d.customers = state.customers;
-        memoryFallback = d;
-        write(d);
-        remoteState = state;
+    /* the admin's session is what decides whether the shop's own row may be
+       read at all, and it has to be restored before the first request */
+    var session = client() ? authSession() : Promise.resolve(null);
+    return session.then(function () {
+      var jobs = [
+        api('/products?select=' + PRODUCT_COLS + '&order=sort.asc'),
+        api('/shop_public?id=eq.default&select=data')
+      ];
+      if (accessToken) {
+        jobs.push(api('/shop_state?id=eq.default&select=data', { auth: true }));
+        /* an order can arrive before the owner has ever signed in; this adopts
+           that row so from now on only they can read it */
+        jobs.push(api('/rpc/claim_shop', { method: 'POST', auth: true, body: {} }));
       }
+      return Promise.all(jobs);
+    }).then(function (res) {
+      remoteProducts = (res[0] || []).map(rowToProduct);
+      var pub = (res[1] && res[1][0] && res[1][0].data) || null;
+      var priv = (res[2] && res[2][0] && res[2][0].data) || null;
+      var d = data();
+      if (pub) {
+        if (pub.settings) d.settings = Object.assign({}, d.settings, pick(pub.settings, PUBLIC_SETTING_KEYS));
+        if (pub.content) d.content = pub.content;
+      }
+      if (priv) {
+        if (priv.settings) d.settings = Object.assign({}, d.settings, pick(priv.settings, PRIVATE_SETTING_KEYS));
+        if (priv.orders) d.orders = priv.orders;
+        if (priv.customers) d.customers = priv.customers;
+      }
+      memoryFallback = d;
+      write(d);
+      remoteState = priv;
       remoteError = null;
       return data();
     }).catch(function (e) {
@@ -640,12 +681,101 @@
       });
   }
 
+  /* One save writes two rows: the public half that anyone may read, and the
+     shop's half that only this signed-in browser can read or write. The split
+     is by key, not by hope: a key that is not in the public list never leaves
+     this browser.
+     Orders are not in either row here. An order is added by place_order() and
+     changed by update_order(), one at a time, so a save from the panel can
+     never write back a list that is missing an order that arrived meanwhile. */
   function saveState(d) {
     if (!remote()) return Promise.resolve(false);
-    return api('/shop_state?on_conflict=id', {
-      method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
-      body: [{ id: 'default', data: { settings: d.settings, content: d.content, orders: d.orders, customers: d.customers } }]
-    }).then(function () { return true; });
+    var pub = { settings: pick(d.settings, PUBLIC_SETTING_KEYS), content: d.content || {} };
+    var priv = {
+      settings: pick(d.settings, PRIVATE_SETTING_KEYS),
+      customers: d.customers || []
+    };
+    return Promise.all([
+      api('/shop_public?on_conflict=id', {
+        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
+        body: [{ id: 'default', data: pub }]
+      }),
+      api('/shop_state?on_conflict=id', {
+        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
+        body: [{ id: 'default', data: priv }]
+      })
+    ]).then(function () { return true; });
+  }
+
+  /* A customer's order goes up through place_order(): it adds the order and
+     hands back only that order, and it needs no read access to the shop's row.
+     It is sent after the order is already saved on the device and the WhatsApp
+     message is ready, so a database that is down never loses a sale. */
+  function pushOrder(order) {
+    var payload = {
+      id: order.id,
+      ref: order.ref || '',
+      no: order.no || '',
+      items: order.items || [],
+      subtotal: order.subtotal,
+      shipping: order.shipping,
+      total: order.total,
+      customer: order.customer || {},
+      payment: order.payment || 'cod',
+      source: order.source || 'site'
+    };
+    /* signed in, the call carries the shop's own token: that is what lets a
+       manual order keep the HM number it was given */
+    return api('/rpc/place_order', { method: 'POST', auth: !!accessToken, body: { p_order: payload } }).then(function (res) {
+      if (!res || (res.status !== 'ok' && res.status !== 'replayed')) {
+        remoteError = new Error('place_order: ' + ((res && res.status) || 'no answer'));
+        return null;
+      }
+      var row = res.order || null;
+      if (!row || !row.id) return null;
+      var d = data();
+      var i = d.orders.findIndex(function (o) { return o.id === row.id; });
+      if (i > -1 && row.no && !d.orders[i].no) { d.orders[i].no = row.no; write(d); }
+      return row;
+    }).catch(function (e) {
+      remoteError = e;
+      console.error('HOMEN: الأوردر اتحفظ على الجهاز بس، مش في قاعدة البيانات', e);
+      return null;
+    });
+  }
+
+  /* The one-time move from this browser into the database: the products, the
+     public row and the shop's row, all as the signed-in owner. Orders are part
+     of it, because this is the moment the local ones become the shop's. */
+  function pushLocal(d) {
+    d = d || data();
+    if (!configured()) return Promise.reject(new Error('not configured'));
+    var rows = (d.products || []).map(productToRow);
+    var pub = { settings: pick(d.settings, PUBLIC_SETTING_KEYS), content: d.content || {} };
+    var priv = {
+      settings: pick(d.settings, PRIVATE_SETTING_KEYS),
+      orders: d.orders || [],
+      customers: d.customers || []
+    };
+    var chain = Promise.resolve();
+    if (rows.length) {
+      chain = chain.then(function () {
+        return api('/products?on_conflict=id', {
+          method: 'POST', auth: true, prefer: 'resolution=merge-duplicates', body: rows
+        });
+      });
+    }
+    return chain.then(function () {
+      return api('/shop_public?on_conflict=id', {
+        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
+        body: [{ id: 'default', data: pub }]
+      });
+    }).then(function () {
+      return api('/shop_state?on_conflict=id', {
+        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
+        body: [{ id: 'default', data: priv }]
+      });
+    });
   }
 
   /* ---------- auth (Supabase, in the admin only) ---------- */
@@ -913,6 +1043,8 @@
 
     save(d);
     if (!manual) clearCart();
+    /* an order also goes to the shop's database, when there is one */
+    if (remote()) pushOrder(order);
     return { ok: true, order: order };
   }
 
@@ -927,6 +1059,10 @@
     }
     Object.assign(o, patch);
     save(d);
+    if (remote() && accessToken) {
+      api('/rpc/update_order', { method: 'POST', auth: true, body: { p_id: id, p_patch: patch || {} } })
+        .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر تحديث الأوردر في قاعدة البيانات', e); });
+    }
     return o;
   }
 
@@ -953,6 +1089,10 @@
     var d = data();
     d.orders = d.orders.filter(function (o) { return o.id !== id; });
     save(d);
+    if (remote() && accessToken) {
+      api('/rpc/delete_order', { method: 'POST', auth: true, body: { p_id: id } })
+        .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حذف الأوردر من قاعدة البيانات', e); });
+    }
     return d.orders;
   }
 
@@ -1060,6 +1200,7 @@
     cartDetailed: cartDetailed,
     totals: totals,
     createOrder: createOrder,
+    pushLocal: pushLocal,
     ensureNo: ensureNo,
     customerRef: customerRef,
     findOrder: findOrder,
