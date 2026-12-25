@@ -1838,3 +1838,35 @@ body .pd__fitpanel[lang="ar"], body .pd__svc-body[lang="ar"] {
 }
 body .empty[lang="ar"] { font-size: 20px; line-height: 1.7; }
 body #checkoutStage [lang="ar"] { letter-spacing: 0; }
+
+/* ---------- dark overlays on the light theme ----------
+   The mobile menu and search overlay keep their black ground from the
+   original sheet, but the reference layer turned body text black, so
+   their links and close buttons rendered black-on-black. Pin the
+   foreground to paper inside both overlays. */
+.mobile-menu,
+.search {
+  background: #0b0b0b;
+  color: #f6f5f2;
+}
+.mobile-menu a,
+.mobile-menu__close,
+.search__close,
+.search__row {
+  color: #f6f5f2;
+}
+.mobile-menu a { border-bottom-color: rgba(246, 245, 242, .16); }
+.mobile-menu a:hover,
+.mobile-menu a:focus-visible,
+.mobile-menu__close:hover,
+.mobile-menu__close:focus-visible,
+.search__close:hover,
+.search__close:focus-visible {
+  color: #ffffff;
+}
+.mobile-menu a:focus-visible,
+.mobile-menu__close:focus-visible,
+.search__close:focus-visible {
+  outline: 1px solid rgba(246, 245, 242, .6);
+  outline-offset: 4px;
+}
