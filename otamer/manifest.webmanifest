@@ -1,0 +1,26 @@
+{
+  "name": "HOMEN Owner",
+  "short_name": "HOMEN",
+  "id": "./",
+  "start_url": "./",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5f2",
+  "theme_color": "#111111",
+  "description": "HOMEN owner dashboard.",
+  "icons": [
+    {
+      "src": "../favicon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../emblem-380.png",
+      "sizes": "380x380",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
