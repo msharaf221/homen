@@ -73,7 +73,10 @@
       storeName: 'HOMEN',
       whatsapp: '+201064924939',
       whatsappDisplay: '01064924939',
+      facebook: '',
       instagram: 'https://www.instagram.com/homen.co',
+      tiktok: '',
+      whatsappLink: '',
       shipping: 80,
       freeShippingOver: 2500,
       /* The shop's own payment details, empty until the owner fills them in.
@@ -515,7 +518,7 @@
      the first and is refused the second, so the second is only asked for once
      the admin is signed in. */
   var PUBLIC_SETTING_KEYS = ['storeName', 'whatsapp', 'whatsappDisplay',
-    'instagram', 'shipping', 'freeShippingOver',
+    'facebook', 'instagram', 'tiktok', 'whatsappLink', 'shipping', 'freeShippingOver',
     /* where a customer sends a transfer: the storefront has to read these */
     'instapayHandle', 'instapayLink', 'vodafoneNumber', 'paymentNote'];
   var PRIVATE_SETTING_KEYS = ['adminPassHash', 'pricesArePlaceholders', 'db'];

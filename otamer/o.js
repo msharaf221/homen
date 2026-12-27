@@ -1567,9 +1567,17 @@
       '  <div class="f"><label>اسم المتجر</label><input name="storeName" value="' + esc(s.storeName) + '"></div>',
       '  <div class="f"><label>رقم الواتساب (دولي)</label><input name="whatsapp" value="' + esc(s.whatsapp) + '" placeholder="+2010..."></div>',
       '  <div class="f"><label>الرقم كما يظهر</label><input name="whatsappDisplay" value="' + esc(s.whatsappDisplay) + '"></div>',
-      '  <div class="f"><label>إنستجرام</label><input name="instagram" value="' + esc(s.instagram) + '"></div>',
       '  <div class="f"><label>سعر الشحن (جنيه)</label><input name="shipping" type="number" min="0" step="1" value="' + (s.shipping || 0) + '"></div>',
       '  <div class="f"><label>شحن مجاني فوق (جنيه)</label><input name="freeShippingOver" type="number" min="0" step="1" value="' + (s.freeShippingOver || 0) + '"></div>',
+      '</form></div>',
+
+      '<div class="panel"><div class="panel__head"><h3>روابط السوشيال</h3><button class="b b--md b--primary" id="saveSocial">حفظ الروابط</button></div>',
+      '<form id="socialForm" class="form-grid">',
+      '  <div class="f"><label>رابط Facebook</label><input name="facebook" type="url" inputmode="url" value="' + esc(s.facebook || '') + '" placeholder="https://www.facebook.com/..." spellcheck="false" autocomplete="off"></div>',
+      '  <div class="f"><label>رابط Instagram</label><input name="instagram" type="url" inputmode="url" value="' + esc(s.instagram || '') + '" placeholder="https://www.instagram.com/..." spellcheck="false" autocomplete="off"></div>',
+      '  <div class="f"><label>رابط TikTok</label><input name="tiktok" type="url" inputmode="url" value="' + esc(s.tiktok || '') + '" placeholder="https://www.tiktok.com/@..." spellcheck="false" autocomplete="off"></div>',
+      '  <div class="f"><label>رابط WhatsApp</label><input name="whatsappLink" type="url" inputmode="url" value="' + esc(s.whatsappLink || '') + '" placeholder="https://wa.me/2010..." spellcheck="false" autocomplete="off"></div>',
+      '  <div class="f f--full"><p style="font-size:12.5px;color:#6f6d68;margin:0;line-height:1.7">الروابط دي بتظهر للعملاء في فوتر الموقع. سيب أي رابط فاضي ومش هيظهر. رابط واتساب اختياري؛ لو فاضي هنستخدم رقم الواتساب اللي فوق.</p></div>',
       '</form></div>',
 
       /* Payment: the shop fills this in itself. Nothing is defaulted, nothing
@@ -1611,11 +1619,34 @@
     $('#saveSettings').addEventListener('click', function () {
       var fd = new FormData($('#settingsForm'));
       var d = S.data();
-      ['storeName', 'whatsapp', 'whatsappDisplay', 'instagram'].forEach(function (k) { d.settings[k] = (fd.get(k) || '').trim(); });
+      ['storeName', 'whatsapp', 'whatsappDisplay'].forEach(function (k) { d.settings[k] = (fd.get(k) || '').trim(); });
       d.settings.shipping = Number(fd.get('shipping')) || 0;
       d.settings.freeShippingOver = Number(fd.get('freeShippingOver')) || 0;
       S.save(d);
       toast('اتحفظ');
+      render();
+    });
+
+    $('#saveSocial').addEventListener('click', function () {
+      var fd = new FormData($('#socialForm'));
+      var d = S.data();
+      var keys = ['facebook', 'instagram', 'tiktok', 'whatsappLink'];
+      for (var i = 0; i < keys.length; i++) {
+        var raw = String(fd.get(keys[i]) || '').trim();
+        if (!raw) { d.settings[keys[i]] = ''; continue; }
+        if (/^\d[\d\s+()-]*$/.test(raw) && keys[i] === 'whatsappLink') raw = 'https://wa.me/' + raw.replace(/[^\d]/g, '');
+        else if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+        try {
+          var u = new URL(raw);
+          if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw new Error('bad url');
+          d.settings[keys[i]] = u.href;
+        } catch (e) {
+          toast('رابط غير صحيح: ' + keys[i]);
+          return;
+        }
+      }
+      S.save(d);
+      toast('اتحفظت الروابط');
       render();
     });
 

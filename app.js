@@ -895,15 +895,31 @@
       }
     });
 
+    function socialUrl(value) {
+      try {
+        var u = new URL(String(value || '').trim());
+        return /^https?:$/.test(u.protocol) ? u.href : '';
+      } catch (e) { return ''; }
+    }
     qa('[data-setting]').forEach(function (el) {
       var key = el.getAttribute('data-setting');
-      if (s[key] == null) return;
       if (el.tagName === 'A' && key === 'whatsapp') {
-        el.href = 'https://wa.me/' + S.waNumber();
-      } else if (el.tagName === 'A' && key === 'instagram') {
-        el.href = s.instagram;
-      } else {
+        el.href = socialUrl(s.whatsappLink) || ('https://wa.me/' + S.waNumber());
+      } else if (el.tagName === 'A' && ['facebook', 'instagram', 'tiktok'].includes(key)) {
+        var url = socialUrl(s[key]);
+        var item = el.closest('li') || el;
+        if (!url) { item.hidden = true; return; }
+        item.hidden = false;
+        el.href = url;
+        if (key === 'instagram' && /^@/.test(el.textContent.trim())) {
+          var handle = new URL(url).pathname.split('/').filter(Boolean)[0];
+          if (handle) el.textContent = '@' + handle;
+        }
+      } else if (s[key] != null) {
         el.textContent = s[key];
+        if (key === 'whatsappDisplay' && el.tagName === 'A') {
+          el.href = socialUrl(s.whatsappLink) || ('https://wa.me/' + S.waNumber());
+        }
       }
     });
 
