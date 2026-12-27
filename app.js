@@ -458,7 +458,7 @@
       address: address,
       notes: (fd.get('notes') || '').trim(),
       payment: fd.get('payment') || 'cod',
-      source: 'site'
+      source: (function(){ try{ var q=new URLSearchParams(location.search); var src=(q.get('utm_source')||q.get('source')||sessionStorage.getItem('homen_source')||'site').toLowerCase(); if(['facebook','instagram','tiktok','whatsapp'].indexOf(src)>=0){sessionStorage.setItem('homen_source',src);return src;} }catch(e){} return 'site'; })()
     });
 
     if (!res.ok) { toast(res.error || 'Something went wrong'); return; }

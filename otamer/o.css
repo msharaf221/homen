@@ -1209,3 +1209,28 @@ body{background:#f1f1f1;font-size:14px}
   .vgrid { grid-template-columns: minmax(0, 1fr); }
   .vchannels { grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); }
 }
+
+/* HOMEN black analytics card: Vondera energy, HOMEN identity, real metrics */
+.vanalytics{background:#070707!important;color:#fff;border-color:#222!important;border-radius:18px!important;padding:22px!important;overflow:hidden;position:relative}
+.vanalytics:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b,#14b8a6)}
+.vanalytics__head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px}
+.vanalytics__kick{color:#c4b5fd;font-size:11px;letter-spacing:.18em;font-weight:700}
+.vanalytics h3{font-size:26px;margin:4px 0}
+.vanalytics p{color:#aaa;margin:0}
+.vanalytics__export{background:#fff;color:#111;border:0}
+.vanalytics .vfilters select{background:#171717;color:#fff;border-color:#333}
+.vanalytics .vfilters .mono{color:#999}
+.vanalytics .vkpis{border-color:#2a2a2a;background:#111}
+.vanalytics .vkpi{background:#111;color:#fff;border-left-color:#2a2a2a;position:relative}
+.vanalytics .vkpi:before{content:"";width:28px;height:4px;border-radius:99px;background:#8b5cf6}
+.vanalytics .vkpi:nth-child(2):before{background:#ec4899}.vanalytics .vkpi:nth-child(3):before{background:#f59e0b}.vanalytics .vkpi:nth-child(4):before{background:#14b8a6}
+.vanalytics .vkpi span{color:#aaa}.vanalytics .vkpi small{color:#888}
+.vanalytics .vkpi.is-on{background:#1d1530;box-shadow:inset 0 0 0 1px #8b5cf6}
+.vanalytics .vkpi.is-on span,.vanalytics .vkpi.is-on small{color:#d8ccff}
+.vanalytics .vchart svg{background:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:100% 52px}
+.vanalytics .vchart__labels{color:#888}
+.vchannel i,.vfunnel i{display:block;height:7px;background:#eee;border-radius:99px;overflow:hidden}
+.vchannel i b,.vfunnel i b{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b);border-radius:99px}
+.vfunnel{display:grid;gap:12px}.vfunnel__row{display:grid;grid-template-columns:90px 1fr 34px;gap:10px;align-items:center}
+.vnote{color:#666;line-height:1.8}.vlinks{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:767px){.vanalytics{padding:16px!important;border-radius:16px!important}.vanalytics__head{flex-direction:column}.vanalytics h3{font-size:22px}.vanalytics .vkpi{padding:13px}.vanalytics .vkpi b{font-size:22px}.vfunnel__row{grid-template-columns:76px 1fr 28px}}
