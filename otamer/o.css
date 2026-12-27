@@ -1147,3 +1147,44 @@ body { background: #ffffff; color: #000000; font-size: 12px; line-height: 16px; 
 /* an order number is read out loud: HM-1042, no letter-spacing between the
    letters and the digits */
 .table td.order-no, .order-no { letter-spacing: 0 !important; font-size: 12.5px; }
+
+/* ---------- Shopify/Vondera working surface, HOMEN identity ---------- */
+.kpis--2 { margin-top: 0; }
+.otabs { display: flex; gap: 0; flex-wrap: wrap; border-bottom: 1px solid var(--a-line); margin-bottom: 12px; }
+.otab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 12px; font-size: 12.5px; color: var(--a-mute); }
+.otab .mono { font-size: 10px; }
+.otab.is-on { color: var(--a-ink); border-bottom-color: var(--a-ink); font-weight: 700; }
+.gsearch { position: relative; flex: 1 1 240px; max-width: 420px; }
+.gsearch input { width: 100%; height: 36px; border: 1px solid var(--a-line); padding: 0 12px; background: #fff; color: var(--a-ink); border-radius: 0; }
+.gsearch input:focus { outline: 1px solid var(--a-ink); }
+.gsearch__res { position: absolute; top: 38px; inset-inline: 0; background: #fff; border: 1px solid var(--a-ink); z-index: 60; max-height: 60vh; overflow: auto; }
+.gsearch__res button { display: block; width: 100%; text-align: right; background: none; border: 0; border-bottom: 1px solid var(--a-line-soft); padding: 10px 12px; font-size: 12.5px; }
+.gsearch__res button:hover { background: #f6f5f2; }
+.gsearch__res span { color: var(--a-mute); }
+.gsearch__none { padding: 12px; color: var(--a-mute); font-size: 12.5px; }
+.linklike { background: none; border: 0; padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 820px) {
+  .gsearch { order: 3; flex-basis: 100%; max-width: none; }
+  .otabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .otab { white-space: nowrap; padding: 10px 10px; }
+}
+
+/* Vondera-like dashboard surface (HOMEN content/data) */
+body{background:#f1f1f1;font-size:14px}
+.shell{grid-template-columns:240px 1fr}
+.side{background:#f7f7f7;color:#111;border-left:1px solid #e3e3e3}
+.side a{color:#333;border-radius:8px}.side a:hover{background:#ececec;color:#111}.side a.is-on{background:#111;color:#fff}
+.side__foot a,.side__foot button{color:#555}
+.main{max-width:none;padding:0 28px 60px}
+.topbar{background:#111;color:#fff;margin:0 -28px 24px;padding:14px 28px;position:sticky;top:0;z-index:20}
+.topbar h2{font-size:20px}.topbar__kick{display:none}.gsearch input{background:#222;color:#fff;border-color:#333;border-radius:8px}
+.panel,.kpi{background:#fff;border:1px solid #e3e3e3;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:20px;margin-bottom:16px}
+.kpis{gap:16px}.kpi__value{font-size:28px}
+.vhead{display:flex;justify-content:space-between;align-items:center;margin:4px 0 18px}.vhead h3{font-size:24px;margin:0}.vhead p{color:#666;margin:4px 0}.vactions{display:flex;gap:8px}
+.vfilters{display:flex;gap:10px;align-items:center;margin-bottom:16px}.vfilters select{height:38px;border:1px solid #ccc;border-radius:8px;padding:0 10px;background:#fff}
+.vkpis{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #e3e3e3;border-radius:10px;overflow:hidden}
+.vkpi{background:#fff;border:0;border-left:1px solid #e3e3e3;padding:16px;text-align:right;display:grid;gap:6px}.vkpi:last-child{border-left:0}.vkpi.is-on{background:#111;color:#fff}.vkpi span{color:#666}.vkpi.is-on span,.vkpi.is-on small{color:#ccc}.vkpi b{font-size:26px}.vkpi small{color:#777}
+.vchart{height:300px;padding-top:24px}.vchart svg{width:100%;height:260px;background:linear-gradient(#eee 1px,transparent 1px);background-size:100% 52px}.vchart__labels{display:flex;justify-content:space-between;color:#777}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.vchannels{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.vchannel{border:1px solid #e3e3e3;border-radius:10px;padding:14px;display:grid;gap:6px}.vchannel span{color:#666}
+@media(max-width:800px){.main{padding:0 14px 90px}.topbar{margin:0 -14px 16px;padding:12px 14px}.vkpis{grid-template-columns:1fr 1fr}.vgrid{grid-template-columns:1fr}.vhead{align-items:flex-start;gap:12px;flex-direction:column}.vchart{height:220px}.vchart svg{height:180px}}
+.b{border-radius:8px;padding:9px 14px;text-decoration:none;display:inline-flex;align-items:center}
