@@ -967,9 +967,13 @@
       var already = (d.orders || []).filter(function (o) { return o.id === payload.id; })[0];
       if (already) return { ok: true, order: already, replayed: true };
     }
-    var items = cartDetailed();
+    var items = (payload.items && payload.items.length) ? payload.items.map(function(l){
+      var prod = product(l.id); var price = prod ? prod.price : Number(l.price)||0; var qty=Math.max(1,Math.floor(Number(l.qty)||1));
+      return { id:l.id, size:l.size, qty:qty, name:prod?prod.name:l.name, color:prod?prod.color:l.color, price:price, image:l.image||'', lineTotal:price*qty };
+    }) : cartDetailed();
     if (!items.length) return { ok: false, error: 'Your bag is empty' };
     var t = totals(items);
+    if (payload.shipping != null) { t.shipping = Math.max(0, Number(payload.shipping)||0); t.total = t.subtotal + t.shipping; }
     var order = {
       id: payload.id || uid('o'),
       no: orderNo(),
@@ -988,7 +992,7 @@
         notes: payload.notes || ''
       },
       payment: payload.payment || 'cod',
-      source: payload.source || 'site'
+      source: ['site','facebook','instagram','tiktok','whatsapp','manual'].indexOf(payload.source)>=0 ? payload.source : 'site'
     };
     d.orders.unshift(order);
 
@@ -1013,7 +1017,7 @@
     });
 
     save(d);
-    clearCart();
+    if (!payload.items) clearCart();
     /* an order also goes to the shop's database, when there is one. The
        verdict comes back with the order, so a shop that refuses it (a price
        that moved, a piece that is gone) can be told to the customer instead of
