@@ -1188,3 +1188,24 @@ body{background:#f1f1f1;font-size:14px}
 .vgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.vchannels{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.vchannel{border:1px solid #e3e3e3;border-radius:10px;padding:14px;display:grid;gap:6px}.vchannel span{color:#666}
 @media(max-width:800px){.main{padding:0 14px 90px}.topbar{margin:0 -14px 16px;padding:12px 14px}.vkpis{grid-template-columns:1fr 1fr}.vgrid{grid-template-columns:1fr}.vhead{align-items:flex-start;gap:12px;flex-direction:column}.vchart{height:220px}.vchart svg{height:180px}}
 .b{border-radius:8px;padding:9px 14px;text-decoration:none;display:inline-flex;align-items:center}
+
+/* Phone overflow fix: the Vondera surface above re-declared the desktop
+   two-column shell after the phone layout, so on a phone the hidden
+   sidebar's 240px column stayed reserved and main was squeezed into it.
+   Restore the single column and let every dashboard row shrink/wrap. */
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  html, body { overflow-x: clip; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  .main { min-width: 0; width: 100%; box-sizing: border-box; }
+  .topbar { flex-wrap: wrap; box-sizing: border-box; }
+  .topbar__left, .gsearch { min-width: 0; }
+  .vhead > div, .panel, .vkpi, .vchannel { min-width: 0; }
+  .vactions { flex-wrap: wrap; }
+  .vfilters { flex-wrap: wrap; }
+  .vfilters select { flex: 1 1 0; min-width: 0; }
+  .vfilters .mono { flex-basis: 100%; }
+  .vkpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vgrid { grid-template-columns: minmax(0, 1fr); }
+  .vchannels { grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); }
+}
