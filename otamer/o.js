@@ -383,7 +383,7 @@
     var top=Object.values(prodMap).sort(function(a,b){return b.rev-a.rev;}).slice(0,5);
     var metricTab=function(k,label,val,sub){return '<button class="vkpi'+(A.metric===k?' is-on':'')+'" data-metric="'+k+'"><span>'+label+'</span><b>'+val+'</b><small>'+sub+'</small></button>';};
     $('#view').innerHTML =
-      '<div class="vhead"><div><h3>أهلًا بيك في HOMEN</h3><p>صورة سريعة عن أداء متجرك في الفترة المختارة</p></div><div class="vactions"><a class="b b--secondary" href="../index.html" target="_blank">زيارة المتجر ↗</a><a class="b b--primary" href="#products">+ إضافة منتج</a></div></div>'+
+      '<div class="vhead"><div><h3>أهلًا بيك في HOMEN</h3><p>صورة سريعة عن أداء متجرك في الفترة المختارة</p></div><div class="vactions"><a class="b b--secondary" href="../index.html" target="_blank" rel="noopener">زيارة المتجر ↗</a><a class="b b--primary" href="#products">+ إضافة منتج</a></div></div>'+
       (rows.length?'<div class="panel vattention"><div class="panel__head"><h3>يحتاج انتباهك</h3><span class="pill">'+rows.length+'</span></div>'+rows.map(function(r){return '<div class="drow"><div class="drow__text">'+(r.n?'<b>'+r.n+'</b> ':'')+r.text+'</div><a class="b b--sm b--secondary" href="'+r.href+'"'+(r.act?' data-open-hidden="1"':'')+'>'+r.cta+'</a></div>';}).join('')+'</div>':'')+
       '<div class="panel vanalytics"><div class="vanalytics__head"><div><span class="vanalytics__kick">HOMEN ANALYTICS</span><h3>تحليلات المتجر</h3><p>أرقام حقيقية من الأوردرات المسجلة بس</p></div><button class="b b--sm vanalytics__export" id="aExport" type="button">تصدير الفترة CSV</button></div><div class="vfilters"><select id="aDays"><option value="1">النهاردة</option><option value="7">آخر ٧ أيام</option><option value="30">آخر ٣٠ يوم</option><option value="90">آخر ٩٠ يوم</option></select><select id="aChannel"><option value="all">كل القنوات</option>'+channels.map(function(c){return '<option value="'+c[0]+'">'+c[1]+'</option>';}).join('')+'</select><span class="mono">مقارنة بالفترة السابقة</span></div>'+
       '<div class="vkpis">'+metricTab('sales','المبيعات',fig(sales,S.moneyShort),(delta(sales,prevSales)===null?'مفيش فترة سابقة':delta(sales,prevSales)+'% عن الفترة السابقة'))+metricTab('orders','الطلبات',fig(cur.length),buyerN+' عميل في الفترة')+metricTab('units','قطع مباعة',fig(units),(delta(units,prevUnits)===null?'مفيش فترة سابقة':delta(units,prevUnits)+'% عن الفترة السابقة'))+metricTab('aov','متوسط الأوردر',fig(aov,S.moneyShort),(delta(aov,prevAov)===null?'مفيش فترة سابقة':delta(aov,prevAov)+'% عن الفترة السابقة'))+'</div>'+
@@ -1161,9 +1161,9 @@
       '<div style="margin:18px 0 8px;font-size:12.5px;color:#6f6d68">الصور</div>',
       '<div class="thumb-row" id="thumbRow">' + thumbsHTML(S.imagesOf(p).all) + '</div>',
       '<div class="form-grid" style="margin-top:10px">',
-      '  <div class="f"><label>رابط صورة (أو ارفع من تحت)</label><input id="imgUrl" placeholder="p-hoodie-black-arabic.jpg"></div>',
-      '  <div class="f"><label>أو ارفع صورة من الجهاز</label><input id="imgFile" type="file" accept="image/*"></div>',
+      '  <div class="f f--full"><label>ارفع صور من الجهاز (لحد ١٠ صور مرة واحدة — الصور الكبيرة بتتصغر تلقائيًا)</label><input id="imgFile" type="file" accept="image/*" multiple></div>',
       '</div>',
+      '<p style="font-size:12px;color:#6f6d68;margin:8px 0 0">أول صورة أساسية (بدون موديل)، والتانية على موديل، والباقي صور إضافية — وتقدر تغيّر دور أي صورة من تحتها. من غير صور المنتج هيظهر من غير صورة.</p>',
       '<div class="form-actions">',
       '  <button class="b b--md b--primary" type="submit">حفظ المنتج</button>',
       '  <button class="b b--md b--secondary" type="button" data-close-drawer>إلغاء</button>',
@@ -1181,7 +1181,7 @@
     function thumbsHTML(list) {
       return list.map(function (im, i) {
         var src = im.src;
-        var show = src.indexOf('data:') === 0 ? src : (src.indexOf('../') === 0 ? src : '../' + src);
+        var show = /^(data:|https?:|blob:|\/)/.test(src) || src.indexOf('../') === 0 ? src : '../' + src;
         return '<div class="thumb">' +
           '<img src="' + esc(show) + '" alt="">' +
           /* the select is the pointer-device control; the segments below are
@@ -1227,22 +1227,52 @@
       setRole(Number(sel.getAttribute('data-role-img')), sel.value);
     }, drawerCtl ? { signal: drawerCtl.signal } : undefined);
 
-    $('#imgUrl').addEventListener('change', function () {
-      var v = $('#imgUrl').value.trim();
-      if (v) { images.push({ src: v, role: 'flat' }); $('#imgUrl').value = ''; paintThumbs(); }
-    });
+    function nextRole() {
+      if (!images.some(function (im) { return im.role === 'flat'; })) return 'flat';
+      if (!images.some(function (im) { return im.role === 'model'; })) return 'model';
+      return 'flip';
+    }
+
+    /* phone photos are several MB: shrink in the browser instead of refusing */
+    function shrink(file) {
+      if (file.size <= 900 * 1024) return Promise.resolve(file);
+      return new Promise(function (resolve) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          var scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+          var c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(function (b) {
+            resolve(b ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file);
+          }, 'image/jpeg', 0.82);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
+    }
 
     $('#imgFile').addEventListener('change', function (e) {
-      var f = e.target.files[0];
-      if (!f) return;
-      if (f.size > 900 * 1024) { toast('الصورة كبيرة — خليها أقل من ٩٠٠ كيلو'); return; }
-      /* one unique path per upload, under this product's folder */
-      S.uploadImage(f, p.id || 'new').then(function (up) {
-        images.push({ src: up.src, role: 'flat', path: up.path || null });
+      var files = Array.prototype.slice.call(e.target.files || []).slice(0, Math.max(0, 10 - images.length));
+      if (!files.length) { toast('وصلت لحد ١٠ صور للمنتج'); e.target.value = ''; return; }
+      e.target.value = ''; /* choosing the same photo again must still fire */
+      if (!files.length) return;
+      toast('بيترفع ' + files.length + (files.length === 1 ? ' صورة…' : ' صور…'));
+      var done = 0, failed = 0;
+      files.reduce(function (chain, f) {
+        return chain.then(function () {
+          return shrink(f).then(function (small) {
+            return S.uploadImage(small, p.id || 'new');
+          }).then(function (up) {
+            images.push({ src: up.src, role: nextRole(), path: up.path || null });
+            done++; paintThumbs();
+          }).catch(function (err) { failed++; if (err && err.code === 'SESSION_EXPIRED') toast(err.message); });
+        });
+      }, Promise.resolve()).then(function () {
         paintThumbs();
-        toast('اتضافت الصورة');
-      }).catch(function (err) {
-        toast('الرفع فشل — ' + ((err && err.message) || 'جرب تاني'));
+        toast(failed ? ('اتضاف ' + done + ' وفشل ' + failed + ' — جرب اللي فشل تاني')
+                     : ('اتضاف ' + done + (done === 1 ? ' صورة' : ' صور') + ' — حدد دور كل صورة تحتها'));
       });
     });
 
@@ -1281,7 +1311,7 @@
         badge: (fd.get('badge') || '').trim().toUpperCase(),
         featured: fd.get('featured') === '1',
         visible: fd.get('visible') === '1',
-        images: images.length ? images : [{ src: 'p-hoodie-black-plain.jpg', role: 'flat' }],
+        images: images.slice(),
         sizes: {},
         desc: (fd.get('desc') || '').trim(),
         descAr: (fd.get('descAr') || '').trim()
@@ -1824,7 +1854,11 @@
 
       var del = t.closest('[data-del]');
       if (del) {
-        if (confirm('تحذف المنتج؟')) { S.deleteProduct(del.getAttribute('data-del')); viewProducts(); toast('اتحذف'); }
+        if (confirm('تحذف المنتج؟')) {
+          Promise.resolve(S.deleteProduct(del.getAttribute('data-del')))
+            .then(function () { viewProducts(); toast('اتحذف'); })
+            .catch(function (err) { toast('الحذف فشل — ' + ((err && err.message) || 'جرب تاني')); });
+        }
         return;
       }
 
