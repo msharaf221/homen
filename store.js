@@ -1,6 +1,5 @@
 /* HOMEN — data layer
-   كل حاجة بتتحفظ في المتصفح (localStorage) على الجهاز اللي فاتح الموقع.
-   مفيش سيرفر، عشان الموقع شغال على GitHub Pages. النسخ الاحتياطي من لوحة الإدارة. */
+   الداتا على Cloudflare D1 والصور على R2 من خلال /api. النسخ الاحتياطي من لوحة الإدارة. */
 
 (function () {
   'use strict';
@@ -378,7 +377,7 @@
     var ok = write(d);
     /* only the shop's own signed-in browser writes the shop's rows. A customer
        placing an order writes nothing but that order, through place_order(). */
-    if (remote() && accessToken) {
+    if (remote() && signedIn) {
       saveState(d).catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حفظ الإعدادات', e); });
     }
     return ok;
@@ -399,137 +398,42 @@
     return Promise.resolve(d.settings.adminPassHash);
   }
 
-  /* ---------- backend: Supabase, or this browser for local development ----------
-     Every page reads through products(), product() and imagesOf(); the admin
-     writes through upsertProduct() and save(). Which of the two backends sits
-     underneath is decided here and nowhere else. */
+  /* ---------- backend: Cloudflare D1 + R2 (Pages Functions /api) ----------
+     Same Store.* signatures as before; only the transport changed. On the
+     live domain the API is always there. Local file/preview stays local. */
 
-  var CFG = (function () {
-    /* The deployed config is what every visitor uses: it is the only one that
-       ships with the site, so it is the only one a customer's phone can have.
-       A device with no config — a copy opened from a folder, a preview — falls
-       back to the url and key saved in this browser by the panel. With
-       neither, the shop is local, and says so. */
-    var deployed = (typeof window !== 'undefined' && window.HOMEN_SUPABASE) || {};
-    if (deployed.url && deployed.anonKey) {
-      return { url: deployed.url, anonKey: deployed.anonKey, source: 'config' };
-    }
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) {
-        var d = JSON.parse(raw);
-        var db = d && d.settings && d.settings.db;
-        if (db && db.url && db.anonKey) return { url: db.url, anonKey: db.anonKey, source: 'panel' };
-      }
-    } catch (e) {}
-    return { source: 'none' };
-  })();
-  var remoteProducts = null;      /* filled by load() when a backend is configured */
-  var remoteState = null;         /* settings, copy, orders, customers */
+  var remoteProducts = null;
   var remoteError = null;
-  var accessToken = null;         /* set by the admin's sign-in */
-  var sbClient = null;
-  var authWired = false;
+  var signedIn = false;
+  var authHandlers = [];
 
-  function configured() { return !!(CFG && CFG.url && CFG.anonKey); }
-
-  /* which database is in force, and where it came from: the admin says it out
-     loud, so "I set it in the panel" and "the site uses it" cannot be confused */
-  function dbInfo() {
-    return {
-      url: CFG.url || '',
-      anonKey: CFG.anonKey || '',
-      source: CFG.source || 'none',
-      configured: configured()
-    };
+  function configured() {
+    return typeof location !== 'undefined' && /^https?:$/.test(location.protocol) &&
+      location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
   }
+  function dbInfo() { return { url: '/api', anonKey: '', source: configured() ? 'cloudflare' : 'none', configured: configured() }; }
   function remote() { return configured() && !!remoteProducts; }
-
-  function apiBase() { return String(CFG.url).replace(/\/+$/, '') + '/rest/v1'; }
 
   function api(path, opts) {
     opts = opts || {};
-    /* an authenticated write with no real session must say so, never fall
-       back to the anon key and fail silently against RLS */
-    if (opts.auth && !accessToken) {
-      var se = new Error('انتهت جلسة الدخول — سجل دخولك تاني وبعدين احفظ');
-      se.code = 'SESSION_EXPIRED';
-      return Promise.reject(se);
-    }
-    var headers = { apikey: CFG.anonKey, 'Content-Type': 'application/json' };
-    headers.Authorization = 'Bearer ' + ((opts.auth && accessToken) ? accessToken : CFG.anonKey);
-    if (opts.prefer) headers.Prefer = opts.prefer;
-    var init = { method: opts.method || 'GET', headers: headers };
+    var init = { method: opts.method || 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' };
     if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
-    return fetch(apiBase() + path, init).then(function (r) {
-      if (!r.ok) {
-        return r.text().then(function (t) { throw new Error('Supabase ' + r.status + ': ' + t); });
-      }
-      return r.status === 204 ? null : r.json();
+    return fetch('/api' + path, init).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok) {
+          var e = new Error(body.status || ('HTTP ' + r.status));
+          e.status = r.status; e.body = body;
+          if (r.status === 401) { e.code = 'SESSION_EXPIRED'; e.message = 'انتهت جلسة الدخول — سجل دخولك تاني'; }
+          throw e;
+        }
+        return body;
+      });
     });
   }
 
-  var PRODUCT_COLS = 'id,version,name,name_ar,color,color_ar,price,compare_at,category,drop_name,badge,variant,featured,visible,sizes,description,description_ar,sort,product_images(src,role,position)';
-
-  function rowToProduct(r) {
-    var imgs = (r.product_images || []).slice().sort(function (a, b) { return (a.position || 0) - (b.position || 0); });
-    return {
-      id: r.id,
-      name: r.name,
-      nameAr: r.name_ar || '',
-      color: r.color || '',
-      colorAr: r.color_ar || '',
-      price: Number(r.price) || 0,
-      compareAt: Number(r.compare_at) || 0,
-      category: r.category || 'hoodies',
-      drop: r.drop_name || '',
-      badge: r.badge || '',
-      variant: r.variant || '',
-      featured: !!r.featured,
-      visible: r.visible !== false,
-      sizes: r.sizes || {},
-      desc: r.description || '',
-      descAr: r.description_ar || '',
-      sort: Number(r.sort) || 0,
-      version: Number(r.version) || 1,
-      images: imgs.map(function (i) { return { src: i.src, role: i.role, path: i.path || null }; })
-    };
-  }
-
-  function productToRow(p) {
-    return {
-      id: p.id,
-      name: p.name,
-      name_ar: p.nameAr || null,
-      color: p.color || null,
-      color_ar: p.colorAr || null,
-      price: Number(p.price) || 0,
-      compare_at: Number(p.compareAt) || 0,
-      category: p.category || null,
-      drop_name: p.drop || null,
-      badge: p.badge || null,
-      variant: p.variant || null,
-      featured: !!p.featured,
-      visible: p.visible !== false,
-      sizes: p.sizes || {},
-      description: p.desc || null,
-      description_ar: p.descAr || null,
-      sort: Number(p.sort) || 0
-    };
-  }
-
-  /* Resolves once the shop has data: from Supabase when configured, from this
-     browser otherwise. Every page waits on this before it paints. */
-  /* The shop's data is two rows with two audiences. The public row holds the
-     settings a storefront paints with and the page copy; the shop's own row
-     holds the orders, the customers and the admin password. A visitor may read
-     the first and is refused the second, so the second is only asked for once
-     the admin is signed in. */
   var PUBLIC_SETTING_KEYS = ['storeName', 'whatsapp', 'whatsappDisplay',
     'facebook', 'instagram', 'tiktok', 'whatsappLink', 'shipping', 'freeShippingOver',
-    /* where a customer sends a transfer: the storefront has to read these */
     'instapayHandle', 'instapayLink', 'vodafoneNumber', 'paymentNote'];
-  var PRIVATE_SETTING_KEYS = ['adminPassHash', 'pricesArePlaceholders', 'db'];
 
   function pick(obj, keys) {
     var out = {};
@@ -537,104 +441,54 @@
     return out;
   }
 
-  function load() {
-    if (!configured()) {
-      remoteProducts = null;
-      return Promise.resolve(data());
+  function applyBootstrap(res, isAdmin) {
+    remoteProducts = res.products || [];
+    var d = data();
+    if (res.settings) d.settings = Object.assign({}, d.settings, res.settings);
+    if (res.content && Object.keys(res.content).length) d.content = res.content;
+    if (isAdmin) {
+      if (res.orders) d.orders = res.orders;
+      if (res.customers) d.customers = res.customers;
     }
-    /* the admin's session is what decides whether the shop's own row may be
-       read at all, and it has to be restored before the first request */
-    var session = client() ? authSession() : Promise.resolve(null);
-    return session.then(function () {
-      var jobs = [
-        api('/products?select=' + PRODUCT_COLS + '&order=sort.asc'),
-        api('/shop_public?id=eq.default&select=data')
-      ];
-      if (accessToken) {
-        jobs.push(api('/shop_state?id=eq.default&select=data', { auth: true }));
-        /* an order can arrive before the owner has ever signed in; this adopts
-           that row so from now on only they can read it */
-        jobs.push(api('/rpc/claim_shop', { method: 'POST', auth: true, body: {} }));
-      }
-      return Promise.all(jobs);
+    memoryFallback = d;
+    write(d);
+    remoteError = null;
+    return data();
+  }
+
+  function load() {
+    if (!configured()) { remoteProducts = null; return Promise.resolve(data()); }
+    return authSession().then(function (sess) {
+      return sess ? api('/admin/bootstrap') : api('/bootstrap');
     }).then(function (res) {
-      remoteProducts = (res[0] || []).map(rowToProduct);
-      var pub = (res[1] && res[1][0] && res[1][0].data) || null;
-      var priv = (res[2] && res[2][0] && res[2][0].data) || null;
-      var d = data();
-      if (pub) {
-        if (pub.settings) d.settings = Object.assign({}, d.settings, pick(pub.settings, PUBLIC_SETTING_KEYS));
-        if (pub.content) d.content = pub.content;
-      }
-      if (priv) {
-        if (priv.settings) d.settings = Object.assign({}, d.settings, pick(priv.settings, PRIVATE_SETTING_KEYS));
-        if (priv.orders) d.orders = priv.orders;
-        if (priv.customers) d.customers = priv.customers;
-      }
-      memoryFallback = d;
-      write(d);
-      remoteState = priv;
-      remoteError = null;
-      /* A shop with a database but no saved settings would leave the storefront
-         with no shipping rule, and every customer order would be refused. The
-         owner's first signed-in load writes them once — the same values the
-         site is already showing — so that window never reaches a customer. */
-      if (accessToken && !pub) {
-        saveState(d).catch(function (e) { console.error('HOMEN: تعذر حفظ إعدادات المحل', e); });
-      }
-      return data();
+      return applyBootstrap(res, signedIn);
     }).catch(function (e) {
-      remoteError = e;
-      remoteProducts = null;
-      console.error('HOMEN: تعذر قراءة البيانات من Supabase', e);
+      remoteError = e; remoteProducts = null;
+      console.error('HOMEN: تعذر قراءة البيانات', e);
       return data();
     });
   }
 
-  /* Re-read the rows that matter. Called on window focus, on tab visible, and
-     when the live channel says something changed. A deleted row disappears on
-     the next refresh instead of lingering as if it were live. */
   function refresh() {
     if (!configured()) return Promise.resolve(data());
     return load();
   }
 
-  /* Live updates, with a defined behaviour when the channel drops: the admin
-     falls back to refetching on focus and says so, rather than pretending it is
-     still live. */
-  var liveChannel = null;
-  var liveDropped = false;
+  /* Polling instead of realtime: refetch every 30s while the panel is open. */
   var liveHandlers = [];
-
+  var pollTimer = null;
   function watch(cb) {
     if (typeof cb === 'function') liveHandlers.push(cb);
-    var c = client();
-    if (!c || !remote() || liveChannel) return;
-    try {
-      liveChannel = c.channel('homen-admin')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, function () {
-          refresh().then(function () { liveHandlers.forEach(function (f) { f({ source: 'live' }); }); });
-        })
-        .subscribe(function (status) {
-          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            liveDropped = true;
-            liveHandlers.forEach(function (f) { f({ source: 'dropped' }); });
-          }
-        });
-    } catch (e) { liveDropped = true; }
+    if (!configured() || pollTimer) return;
+    pollTimer = setInterval(function () {
+      if (document.hidden) return;
+      refresh().then(function () { liveHandlers.forEach(function (f) { f({ source: 'live' }); }); });
+    }, 30000);
   }
+  function liveState() { return { dropped: false, active: !!pollTimer }; }
 
-  function liveState() { return { dropped: liveDropped, active: !!liveChannel && !liveDropped }; }
-
-  /* Uploads land on a path that is unique per upload, so two phones adding a
-     photo to the same product never overwrite each other. The product's folder
-     is what delete_product() cleans up. */
   function uploadImage(file, productId) {
-    var ext = (String(file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-    var path = 'products/' + (productId || 'unassigned') + '/' + Date.now().toString(36) + '-' +
-      Math.random().toString(36).slice(2, 8) + '.' + ext;
-    var c = client();
-    if (!c) {
+    if (!configured()) {
       return new Promise(function (res, rej) {
         var fr = new FileReader();
         fr.onload = function () { res({ src: fr.result, path: null }); };
@@ -642,164 +496,113 @@
         fr.readAsDataURL(file);
       });
     }
-    return authSession().then(function (sess) {
-      if (!sess) {
-        var se = new Error('انتهت جلسة الدخول — سجل دخولك تاني وبعدين ارفع الصور');
-        se.code = 'SESSION_EXPIRED';
-        throw se;
-      }
-      return c.storage.from('product-images').upload(path, file, { contentType: file.type || 'image/jpeg', upsert: false });
-    })
+    var fd = new FormData();
+    fd.append('file', file);
+    fd.append('productId', productId || 'unassigned');
+    return fetch('/api/upload-image', { method: 'POST', body: fd, credentials: 'same-origin' })
       .then(function (r) {
-        if (r.error) throw r.error;
-        var pub = c.storage.from('product-images').getPublicUrl(path);
-        return { src: pub.data.publicUrl, path: path };
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          if (r.ok) return body;
+          if (r.status === 401) {
+            var se = new Error('انتهت جلسة الدخول — سجل دخولك تاني وبعدين ارفع الصور');
+            se.code = 'SESSION_EXPIRED'; throw se;
+          }
+          if (r.status === 413) throw new Error('الملف أكبر من الحد المسموح');
+          throw new Error('تعذر رفع الصورة (' + r.status + ')');
+        });
       });
   }
 
-  /* One save writes two rows: the public half that anyone may read, and the
-     shop's half that only this signed-in browser can read or write. The split
-     is by key, not by hope: a key that is not in the public list never leaves
-     this browser.
-     Orders are not in either row here. An order is added by place_order() and
-     changed by update_order(), one at a time, so a save from the panel can
-     never write back a list that is missing an order that arrived meanwhile. */
   function saveState(d) {
-    if (!remote()) return Promise.resolve(false);
-    var pub = { settings: pick(d.settings, PUBLIC_SETTING_KEYS), content: d.content || {} };
-    var priv = {
-      settings: pick(d.settings, PRIVATE_SETTING_KEYS),
-      customers: d.customers || []
-    };
-    return Promise.all([
-      api('/shop_public?on_conflict=id', {
-        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
-        body: [{ id: 'default', data: pub }]
-      }),
-      /* the shop's row is merged by the database, key by key: this write
-         carries the settings and the customers, and cannot drop an order that
-         arrived while the panel was open */
-      api('/rpc/save_shop_state', { method: 'POST', auth: true, body: { p_data: priv } })
-        .then(function (res) {
-          if (res && res.status === 'refused') throw new Error('save_shop_state: refused');
-          return res;
-        })
-    ]).then(function () { return true; });
+    if (!remote() || !signedIn) return Promise.resolve(false);
+    return api('/admin/state', {
+      method: 'POST',
+      body: { settings: d.settings || {}, content: d.content || {}, customers: d.customers || [] }
+    }).then(function () { return true; });
   }
 
-  /* A customer's order goes up through place_order(): it adds the order and
-     hands back only that order, and it needs no read access to the shop's row.
-     It is sent after the order is already saved on the device and the WhatsApp
-     message is ready, so a database that is down never loses a sale. The
-     verdict comes back to the caller, so a refusal is shown, not swallowed. */
   function pushOrder(order) {
     var payload = {
-      id: order.id,
-      ref: order.ref || '',
-      no: order.no || '',
-      items: order.items || [],
-      subtotal: order.subtotal,
-      shipping: order.shipping,
-      total: order.total,
-      customer: order.customer || {},
-      payment: order.payment || 'cod',
+      id: order.id, ref: order.ref || '', no: order.no || '',
+      items: order.items || [], subtotal: order.subtotal,
+      shipping: order.shipping, total: order.total,
+      customer: order.customer || {}, payment: order.payment || 'cod',
       source: order.source || 'site'
     };
-    return api('/rpc/place_order', { method: 'POST', auth: !!accessToken, body: { p_order: payload } }).then(function (res) {
+    return api('/orders', { method: 'POST', body: { order: payload } }).then(function (res) {
       if (!res || (res.status !== 'ok' && res.status !== 'replayed')) {
         remoteError = new Error('place_order: ' + ((res && res.status) || 'no answer'));
         return res || { status: 'unreachable' };
       }
       return res;
     }).catch(function (e) {
+      if (e.body && e.body.status === 'rejected') return e.body;
       remoteError = e;
-      console.error('HOMEN: الأوردر اتحفظ على الجهاز بس، مش في قاعدة البيانات', e);
+      console.error('HOMEN: الأوردر اتحفظ على الجهاز بس', e);
       return { status: 'unreachable' };
     });
   }
 
-  /* The one-time move from this browser into the database: the products, the
-     public row and the shop's row, all as the signed-in owner. Orders are part
-     of it, because this is the moment the local ones become the shop's. */
   function pushLocal(d) {
     d = d || data();
     if (!configured()) return Promise.reject(new Error('not configured'));
-    var rows = (d.products || []).map(productToRow);
-    var pub = { settings: pick(d.settings, PUBLIC_SETTING_KEYS), content: d.content || {} };
-    var priv = {
-      settings: pick(d.settings, PRIVATE_SETTING_KEYS),
-      orders: d.orders || [],
-      customers: d.customers || []
-    };
     var chain = Promise.resolve();
-    if (rows.length) {
+    (d.products || []).forEach(function (p) {
       chain = chain.then(function () {
-        return api('/products?on_conflict=id', {
-          method: 'POST', auth: true, prefer: 'resolution=merge-duplicates', body: rows
-        });
+        return api('/products', { method: 'POST', body: { product: p, baseVersion: p.version || 0, writeId: uid('w') } })
+          .catch(function (e) {
+            if (e.body && e.body.status === 'conflict') {
+              return api('/products', { method: 'POST', body: { product: p, baseVersion: e.body.row.version, writeId: uid('w') } });
+            }
+            throw e;
+          });
       });
-    }
-    return chain.then(function () {
-      return api('/shop_public?on_conflict=id', {
-        method: 'POST', auth: true, prefer: 'resolution=merge-duplicates',
-        body: [{ id: 'default', data: pub }]
-      });
-    }).then(function () {
-      return api('/rpc/save_shop_state', { method: 'POST', auth: true, body: { p_data: priv } })
-        .then(function (res) {
-          if (res && res.status === 'refused') throw new Error('save_shop_state: refused');
-          return res;
-        });
     });
+    return chain.then(function () { return saveState(d); });
   }
 
-  /* ---------- auth (Supabase, in the admin only) ---------- */
-
-  function client() {
-    if (sbClient) return sbClient;
-    if (!configured() || !window.supabase || !window.supabase.createClient) return null;
-    sbClient = window.supabase.createClient(CFG.url, CFG.anonKey);
-    if (!authWired) {
-      authWired = true;
-      sbClient.auth.onAuthStateChange(function (ev, sess) {
-        accessToken = sess ? sess.access_token : null;
-      });
-    }
-    return sbClient;
-  }
+  /* ---------- auth (owner only, session cookie) ---------- */
 
   function authSession() {
-    var c = client();
-    if (!c) return Promise.resolve(null);
-    return c.auth.getSession().then(function (r) {
-      var sess = r && r.data ? r.data.session : null;
-      accessToken = sess ? sess.access_token : null;
-      return sess;
-    });
+    if (!configured()) return Promise.resolve(null);
+    return api('/auth/session').then(function (res) {
+      signedIn = !!(res && res.email);
+      return signedIn ? { email: res.email } : null;
+    }).catch(function () { signedIn = false; return null; });
   }
 
   function signIn(email, password) {
-    var c = client();
-    if (!c) return Promise.reject(new Error('not configured'));
-    return c.auth.signInWithPassword({ email: email, password: password }).then(function (r) {
-      if (r.error) throw r.error;
-      accessToken = r.data.session ? r.data.session.access_token : null;
-      return r.data.session;
-    });
+    return api('/auth/login', { method: 'POST', body: { email: email, password: password } })
+      .then(function (res) {
+        signedIn = true;
+        return { email: res.email };
+      }).catch(function (e) {
+        if (e.status === 401) throw new Error('البريد أو كلمة السر غلط');
+        if (e.status === 429) throw new Error('محاولات كتير — استنى ربع ساعة وجرب تاني');
+        throw e;
+      });
+  }
+
+  function setupStatus() {
+    if (!configured()) return Promise.resolve({ needed: false });
+    return api('/auth/setup-status').catch(function () { return { needed: false }; });
+  }
+
+  function setupAdmin(email, password, setupToken) {
+    return api('/auth/setup', { method: 'POST', body: { email: email, password: password, setupToken: setupToken } });
+  }
+
+  function changePassword(oldPassword, newPassword) {
+    return api('/auth/change-password', { method: 'POST', body: { oldPassword: oldPassword, newPassword: newPassword } });
   }
 
   function signOut() {
-    var c = client();
-    accessToken = null;
-    if (!c) return Promise.resolve();
-    return c.auth.signOut();
+    signedIn = false;
+    if (!configured()) return Promise.resolve();
+    return api('/auth/logout', { method: 'POST', body: {} }).catch(function () {});
   }
 
-  function onAuth(cb) {
-    var c = client();
-    if (!c) return;
-    c.auth.onAuthStateChange(function (ev, sess) { cb(sess); });
-  }
+  function onAuth(cb) { if (typeof cb === 'function') authHandlers.push(cb); }
 
   /* ---------- products ---------- */
 
@@ -838,30 +641,23 @@
 
     if (remote()) {
       p.id = p.id || uid('p');
-      var payload = productToRow(p);
-      payload.images = (p.images || []).map(function (im, i) {
-        return { src: im.src, role: im.role || 'flat', position: i };
-      });
-      return api('/rpc/save_product', {
-        method: 'POST', auth: true,
-        body: { p: payload, base_version: baseVersion, write_id: writeId }
+      return api('/products', {
+        method: 'POST',
+        body: { product: p, baseVersion: baseVersion, writeId: writeId }
       }).then(function (res) {
-        if (res && res.status === 'conflict') {
-          var err = new Error('conflict');
-          err.conflict = { mine: p, theirs: rowToProduct(res.row) };
-          throw err;
-        }
-        var saved = rowToProduct(res.row);
-        /* save_product returns the product row only; the photos just written
-           are the ones in hand, so keep them instead of blanking the panel */
-        if (!saved.images.length && p.images && p.images.length) saved.images = p.images.slice();
+        var saved = res.row;
         var i = remoteProducts.findIndex(function (x) { return x.id === saved.id; });
         if (i === -1) remoteProducts.unshift(saved); else remoteProducts[i] = saved;
         remoteError = null;
         return saved;
       }).catch(function (e) {
+        if (e.body && e.body.status === 'conflict') {
+          var err = new Error('conflict');
+          err.conflict = { mine: p, theirs: e.body.row };
+          throw err;
+        }
         remoteError = e;
-        if (!e.conflict) console.error('HOMEN: تعذر الحفظ في Supabase', e);
+        console.error('HOMEN: تعذر حفظ المنتج', e);
         throw e;
       });
     }
@@ -887,7 +683,7 @@
   function deleteProduct(id) {
     if (remote()) {
       /* the row, its photos and its uploaded files go together */
-      return api('/rpc/delete_product', { method: 'POST', auth: true, body: { p_id: id } }).then(function () {
+      return api('/products/' + encodeURIComponent(id), { method: 'DELETE' }).then(function () {
         remoteProducts = remoteProducts.filter(function (x) { return x.id !== id; });
         return true;
       }).catch(function (e) { remoteError = e; console.error('HOMEN: تعذر الحذف', e); throw e; });
@@ -1053,7 +849,7 @@
     if (!o) return null;
     Object.assign(o, patch);
     save(d);
-    if (remote() && accessToken) {
+    if (remote() && signedIn) {
       api('/rpc/update_order', { method: 'POST', auth: true, body: { p_id: id, p_patch: patch || {} } })
         .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر تحديث الأوردر في قاعدة البيانات', e); });
     }
@@ -1064,7 +860,7 @@
     var d = data();
     d.orders = d.orders.filter(function (o) { return o.id !== id; });
     save(d);
-    if (remote() && accessToken) {
+    if (remote() && signedIn) {
       api('/rpc/delete_order', { method: 'POST', auth: true, body: { p_id: id } })
         .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حذف الأوردر من قاعدة البيانات', e); });
     }
@@ -1180,6 +976,9 @@
     load: load,
     remoteError: function () { return remoteError; },
     signIn: signIn,
+    setupStatus: setupStatus,
+    setupAdmin: setupAdmin,
+    changePassword: changePassword,
     signOut: signOut,
     authSession: authSession,
     onAuth: onAuth,

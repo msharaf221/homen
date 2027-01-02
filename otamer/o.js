@@ -81,7 +81,7 @@
   /* ---------- auth ----------
      The login screen is built here, never in the HTML, so a deployed page
      can never show a form that does not belong to its mode:
-       1. backend configured  -> Supabase email + password
+       1. backend configured  -> owner email + password (D1)
        2. no backend, local   -> the development password
        3. no backend, hosted  -> the preview panel, sample data, this browser only */
 
@@ -107,7 +107,7 @@
     if (mode === 'preview') {
       form.innerHTML = KICK +
         '<p>لوحة الإدارة في نسخة تجريبية. البيانات اللي هتشوفها نموذجية، وأي تعديل بيتحفظ في المتصفح ده بس ومش بيتبعت لأي حد.</p>' +
-        '<p class="login__note">اللوحة الحقيقية بتتظبط على Supabase — الخطوات في <span class="mono">supabase/README.md</span>.</p>' +
+        '<p class="login__note">اللوحة الحقيقية على الدومين الحي.</p>' +
         '<button type="button" id="demoEnter">افتح اللوحة التجريبية</button>';
       $('#demoEnter').addEventListener('click', function () {
         sessionStorage.setItem('homen.demo', '1');
@@ -116,6 +116,9 @@
       return;
     }
     if (mode === 'remote') {
+      S.setupStatus().then(function (st) {
+        if (st && st.needed) buildSetup(form);
+      });
       form.innerHTML = KICK +
         '<p>لوحة الإدارة — دخول بالبريد وكلمة السر</p>' +
         '<div class="login__err" id="loginErr"></div>' +
@@ -158,6 +161,33 @@
         } else {
           $('#loginErr').textContent = 'كلمة السر غلط';
         }
+      });
+    });
+  }
+
+
+  /* First run on D1: no admin yet. The owner sets email + password once,
+     guarded by the one-time SETUP_TOKEN the deployer put in Pages env. */
+  function buildSetup(form) {
+    form.innerHTML = KICK +
+      '<p>أول تشغيل — اختر بريد وكلمة سر صاحب المتجر (10 حروف على الأقل)</p>' +
+      '<div class="login__err" id="loginErr"></div>' +
+      '<input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="username" required>' +
+      '<input type="password" id="loginPass" placeholder="كلمة السر الجديدة" autocomplete="new-password" required>' +
+      '<input type="password" id="setupToken" placeholder="كود الإعداد لمرة واحدة" autocomplete="off" required>' +
+      '<button type="submit">إنشاء الحساب والدخول</button>';
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = ($('#loginEmail').value || '').trim();
+      var pass = $('#loginPass').value;
+      $('#loginErr').textContent = '';
+      S.setupAdmin(email, pass, $('#setupToken').value).then(function () {
+        return S.signIn(email, pass);
+      }).then(function () {
+        sessionStorage.setItem('homen.sb.on', '1');
+        S.load().then(showApp);
+      }).catch(function (err) {
+        $('#loginErr').textContent = 'الإعداد فشل — ' + ((err && err.message) || 'اتأكد من كود الإعداد وكلمة السر');
       });
     });
   }
@@ -1511,7 +1541,7 @@
 
   /* ---------- the shop's own database ----------
      Empty means local: everything lives in this browser and nothing leaves
-     the device. Filled means the shop reads and writes its own Supabase. */
+     the device. Filled means the shop reads and writes Cloudflare D1. */
   function dbReady() { return S.dbInfo().configured; }
 
   /* Which database is in force, and where it came from. The deployed config is
@@ -1519,75 +1549,31 @@
      a device that has no config. Saying which is which is the difference
      between "I set it" and "the shop uses it". */
   function dbLineText() {
-    var info = S.dbInfo();
-    var db = S.data().settings.db || {};
-    if (info.source === 'config') {
-      return 'متوصلة من supabase/config.js — كل الأجهزة اللي فاتحة الموقع بتستخدم القاعدة دي، وأوردرات العملاء بتوصل هنا.';
-    }
-    if (info.source === 'panel') {
-      if (db.lastTest === 'fail') return 'الرابط أو المفتاح اللي على الجهاز ده مش مظبوط: آخر اختبار فشل.';
-      return 'متوصلة من الإعدادات على الجهاز ده بس: أوردرات العملاء لسه على أجهزتهم. عشان توصل هنا، حط نفس الرابط والمفتاح في supabase/config.js وارفع الموقع.';
-    }
-    return 'مش متوصلة: مفيش رابط ولا مفتاح، والموقع شغال على الجهاز ده.';
-  }
-
-  function dbApi(path, opts) {
-    /* the database that is actually in force, not the fields on this screen */
-    var db = S.dbInfo();
-    opts = opts || {};
-    var headers = { apikey: db.anonKey, 'Content-Type': 'application/json' };
-    headers.Authorization = 'Bearer ' + db.anonKey;
-    if (opts.prefer) headers.Prefer = opts.prefer;
-    var init = { method: opts.method || 'GET', headers: headers };
-    if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
-    return fetch(String(db.url).replace(/\/+$/, '') + '/rest/v1' + path, init).then(function (r) {
-      if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + ' ' + t.slice(0, 160)); });
-      return r.status === 204 ? null : r.json();
-    });
+    return S.dbInfo().configured
+      ? 'متوصلة بـ Cloudflare D1 + R2 — كل الأجهزة اللي فاتحة الموقع بتستخدم نفس القاعدة.'
+      : 'نسخة محلية: البيانات على الجهاز ده بس.';
   }
 
   function wireDatabase() {
-    var save = $('#dbSave'), test = $('#dbTest'), push = $('#dbPush');
-    if (!save) return;
-    function readFields() {
-      return { url: ($('#dbUrl').value || '').trim(), anonKey: ($('#dbKey').value || '').trim() };
-    }
-    function persist(patch) {
-      var d = S.data();
-      d.settings.db = Object.assign({}, d.settings.db || {}, readFields(), patch || {});
-      S.save(d);
-      $('#dbPill').textContent = dbReady() ? 'متوصلة' : 'مش متوصلة';
-      $('#dbLine').textContent = dbLineText();
-    }
-    save.addEventListener('click', function () {
-      persist({});
-      toast('اتحفظ');
-    });
+    var test = $('#dbTest'), push = $('#dbPush');
+    if (!test) return;
     test.addEventListener('click', function () {
-      var f = readFields();
-      if (!f.url || !f.anonKey) { persist({ lastTest: '' }); toast('حط الرابط والمفتاح الأول'); return; }
-      persist({ lastTest: 'testing' });
       $('#dbLine').textContent = 'بنجرب...';
-      dbApi('/products?select=id&limit=1').then(function () {
-        persist({ lastTest: 'ok' });
-        toast('متوصلة');
-      }).catch(function (e) {
-        persist({ lastTest: 'fail' });
-        $('#dbLine').textContent = 'الرابط أو المفتاح مش مظبوط: ' + (e && e.message ? e.message.slice(0, 90) : 'مفيش رد');
-      });
+      fetch('/api/bootstrap').then(function (r) {
+        $('#dbLine').textContent = r.ok ? 'متوصلة — القاعدة بترد.' : 'القاعدة مش بترد (' + r.status + ').';
+        toast(r.ok ? 'متوصلة' : 'مش متوصلة');
+      }).catch(function () { $('#dbLine').textContent = 'مفيش اتصال بالقاعدة.'; });
     });
     push.addEventListener('click', function () {
-      if (!dbReady()) { toast('حط الرابط والمفتاح الأول'); return; }
       var d = S.data();
       var counts = { products: (d.products || []).length, orders: (d.orders || []).length, customers: (d.customers || []).length };
       openDrawer('ارفع بيانات الجهاز', [
         '<p style="font-size:13.5px;line-height:1.8;margin-top:0">هيترفع من الجهاز ده:</p>',
         '<div class="order-line"><span>منتجات</span><b>' + counts.products + '</b></div>',
-        '<div class="order-line"><span>أوردرات</span><b>' + counts.orders + '</b></div>',
         '<div class="order-line"><span>عملاء</span><b>' + counts.customers + '</b></div>',
-        '<p style="font-size:13px;color:#6f6d68">اللي موجود على قاعدة البيانات هيتكتب فوقه. البيانات على الجهاز مش هتتمسح.</p>',
+        '<p style="font-size:13px;color:#6f6d68">المنتجات والإعدادات على القاعدة هيتكتب فوقها. الأوردرات مش بتتلمس.</p>',
         '<p id="pushLine" style="font-size:13px;color:#8c2b2b;display:none"></p>',
-        '<div class="sheet-actions"><button class="b b--md b--primary" id="pushYes">ارفع ' + (counts.products + counts.orders) + ' صف</button>' +
+        '<div class="sheet-actions"><button class="b b--md b--primary" id="pushYes">ارفع</button>' +
         '<button class="b b--md b--secondary" id="pushNo">إلغاء</button></div>'
       ].join(''));
       $('#pushNo').addEventListener('click', closeDrawer);
@@ -1595,13 +1581,11 @@
         var btn = $('#pushYes');
         btn.disabled = true;
         btn.textContent = 'بنرفع...';
-        var line = $('#pushLine');
-        /* the upload is the owner's: it carries the signed-in session, and it
-           writes the public row and the shop's row, never one into the other */
         Promise.resolve(S.pushLocal(d)).then(function () {
           closeDrawer();
           toast('اترفع');
         }).catch(function (e) {
+          var line = $('#pushLine');
           line.style.display = 'block';
           line.textContent = 'وقف الرفع: ' + (e && e.message ? e.message.slice(0, 120) : 'مفيش اتصال');
           btn.disabled = false;
@@ -1651,10 +1635,8 @@
       '  <div class="f f--full"><button class="b b--md b--primary" type="submit">تغيير كلمة السر</button></div>',
       '</form></div>',
       '<div class="panel"><div class="panel__head"><h3>قاعدة بيانات المحل</h3><span class="pill" id="dbPill">' + (dbReady() ? 'متوصلة' : 'مش متوصلة') + '</span></div>',
-      '<p style="font-size:13px;color:#6f6d68;margin-top:0">سيبها فاضية والموقع هيشتغل على الجهاز ده لوحده. لما يبقى عندك مشروع Supabase، حط الرابط والمفتاح العام هنا. الأوردرات اللي على الجهاز ده مش هتظهر على جهاز تاني غير لما تتوصل قاعدة البيانات.</p>',
+      '<p style="font-size:13px;color:#6f6d68;margin-top:0">الداتا على Cloudflare D1 والصور على R2. كل الأجهزة شايفة نفس البيانات، وأوردرات العملاء بتوصل هنا على طول.</p>',
       '<div class="form-grid">',
-      '  <div class="f f--full"><label>الرابط (Project URL)</label><input id="dbUrl" value="' + esc((s.db && s.db.url) || '') + '" placeholder="https://xxxx.supabase.co" spellcheck="false"></div>',
-      '  <div class="f f--full"><label>المفتاح العام (anon key)</label><input id="dbKey" value="' + esc((s.db && s.db.anonKey) || '') + '" placeholder="eyJhbGciOi..." spellcheck="false"></div>',
       '  <div class="f f--full" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">',
       '    <button class="b b--md b--primary" id="dbSave" type="button">حفظ</button>',
       '    <button class="b b--md b--secondary" id="dbTest" type="button">اختبار الاتصال</button>',
@@ -1717,6 +1699,12 @@
       e.preventDefault();
       var fd = new FormData(e.target);
       var oldP = fd.get('old'), newP = fd.get('new');
+      if (S.configured()) {
+        S.changePassword(oldP, newP).then(function () {
+          toast('اتغيرت'); e.target.reset();
+        }).catch(function () { toast('كلمة السر الحالية غلط أو الجديدة قصيرة (10 حروف على الأقل)'); });
+        return;
+      }
       S.hash(oldP).then(function (h) {
         if (h !== S.data().settings.adminPassHash) { toast('كلمة السر الحالية غلط'); return null; }
         return S.hash(newP).then(function (h2) {

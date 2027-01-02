@@ -1,0 +1,12 @@
+name = "homen-wear"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "homen-db"
+database_id = "12999760-db69-4eb9-973b-5ffb4ab7103f"
+
+[[r2_buckets]]
+binding = "PRODUCT_IMAGES"
+bucket_name = "homen-product-images"
