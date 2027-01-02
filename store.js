@@ -847,10 +847,16 @@
     var d = data();
     var o = d.orders.filter(function (x) { return x.id === id; })[0];
     if (!o) return null;
+    if (patch && patch.status === 'cancelled' && o.status !== 'cancelled') {
+      (o.items || []).forEach(function (l) {
+        var p = d.products.filter(function (x) { return x.id === l.id; })[0];
+        if (p && p.sizes && typeof p.sizes[l.size] === 'number') p.sizes[l.size] += l.qty;
+      });
+    }
     Object.assign(o, patch);
     save(d);
     if (remote() && signedIn) {
-      api('/rpc/update_order', { method: 'POST', auth: true, body: { p_id: id, p_patch: patch || {} } })
+      api('/orders/' + encodeURIComponent(id), { method: 'PATCH', auth: true, body: patch || {} })
         .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر تحديث الأوردر في قاعدة البيانات', e); });
     }
     return o;
@@ -861,7 +867,7 @@
     d.orders = d.orders.filter(function (o) { return o.id !== id; });
     save(d);
     if (remote() && signedIn) {
-      api('/rpc/delete_order', { method: 'POST', auth: true, body: { p_id: id } })
+      api('/orders/' + encodeURIComponent(id), { method: 'DELETE', auth: true })
         .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حذف الأوردر من قاعدة البيانات', e); });
     }
     return d.orders;

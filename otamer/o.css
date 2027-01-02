@@ -1240,3 +1240,9 @@ body{background:#f1f1f1;font-size:14px}
 html, body { overflow-x: clip; overscroll-behavior-x: none; }
 input, select, textarea { font-size: 16px; }
 .model-center { display: flex; justify-content: center; }
+
+/* live-test fixes 2027-01-02: order tabs + bulk bar fit phone width */
+.otabs { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.otabs > * { flex: none; }
+.pbulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; }
+.pbulk__acts { display: flex; flex-wrap: wrap; gap: 6px; }

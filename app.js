@@ -419,6 +419,11 @@
     });
 
     q('#checkoutForm').addEventListener('submit', submitOrder);
+    qa('#checkoutForm input, #checkoutForm select, #checkoutForm textarea', st).forEach(function (el) {
+      ['input', 'change'].forEach(function (ev) {
+        el.addEventListener(ev, function () { if (el.name) fieldError(el.name, ''); });
+      });
+    });
   }
 
   function fieldError(name, msg) {
@@ -1150,7 +1155,8 @@
     var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
     var saved = JSON.parse(localStorage.getItem('homen.saved') || '[]');
     var media = (S.imagesOf(p).all || []).slice();
-    var shots = media.filter(function (im) { return im.role !== 'video'; }).slice(0, 6).map(function (im) { return im.src; });
+    var shotImgs = media.filter(function (im) { return im.role !== 'video'; }).slice(0, 6);
+    var shots = shotImgs.map(function (im) { return im.src; });
     var videoSrc = S.imagesOf(p).video || '';
     if (videoSrc) shots.push(videoSrc);
     if (!shots.length) shots = [''];
@@ -1158,6 +1164,9 @@
 
     function caption(src) {
       if (isVideo(src)) return 'On body — video';
+      var im = shotImgs.filter(function (x) { return x.src === src; })[0];
+      if (im && im.role === 'model') return 'On model';
+      if (im && im.role === 'flat') return 'Flat lay';
       if (/arabic/.test(src)) return 'Arabic calligraphy';
       if (/mask/.test(src)) return 'Mask print';
       if (/plain/.test(src)) return 'Plain — no print';
