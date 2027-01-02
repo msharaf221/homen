@@ -1161,7 +1161,8 @@
       '<div style="margin:18px 0 8px;font-size:12.5px;color:#6f6d68">الصور</div>',
       '<div class="thumb-row" id="thumbRow">' + thumbsHTML(S.imagesOf(p).all) + '</div>',
       '<div class="form-grid" style="margin-top:10px">',
-      '  <div class="f f--full"><label>ارفع صور من الجهاز (لحد ١٠ صور مرة واحدة — الصور الكبيرة بتتصغر تلقائيًا)</label><input id="imgFile" type="file" accept="image/*" multiple></div>',
+      '  <div class="f f--full"><label>ارفع صور من الجهاز (لحد ١٠ صور، كل صورة لحد ١٠ ميجا — وبتتصغر تلقائيًا قبل الرفع)</label><input id="imgFile" type="file" accept="image/*" multiple></div>',
+      '  <div class="f f--full"><label>فيديو على الطبيعة (لحد 4K، أقصى حجم 50 ميجا)</label><input id="vidFile" type="file" accept="video/mp4,video/webm,video/quicktime"></div>',
       '</div>',
       '<p style="font-size:12px;color:#6f6d68;margin:8px 0 0">أول صورة أساسية (بدون موديل)، والتانية على موديل، والباقي صور إضافية — وتقدر تغيّر دور أي صورة من تحتها. من غير صور المنتج هيظهر من غير صورة.</p>',
       '<div class="form-actions">',
@@ -1175,7 +1176,7 @@
     var images = S.imagesOf(p).all.slice();
 
     function roleLabel(r) {
-      return r === 'flat' ? 'أساسية' : (r === 'model' ? 'على موديل' : 'صورة تانية');
+      return r === 'flat' ? 'أساسية' : (r === 'model' ? 'على موديل' : (r === 'video' ? 'فيديو على الطبيعة' : 'صورة تانية'));
     }
 
     function thumbsHTML(list) {
@@ -1183,16 +1184,16 @@
         var src = im.src;
         var show = /^(data:|https?:|blob:|\/)/.test(src) || src.indexOf('../') === 0 ? src : '../' + src;
         return '<div class="thumb">' +
-          '<img src="' + esc(show) + '" alt="">' +
+          (im.role === 'video' ? '<video src="' + esc(show) + '" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>' : '<img src="' + esc(show) + '" alt="">') +
           /* the select is the pointer-device control; the segments below are
              the thumb-sized one the phone layout shows instead */
           '<select class="thumb__role" data-role-img="' + i + '" aria-label="دور الصورة">' +
-            S.ROLES.map(function (r) {
+            (im.role === 'video' ? ['video'] : ['flat', 'model', 'flip']).map(function (r) {
               return '<option value="' + r + '"' + (im.role === r ? ' selected' : '') + '>' + roleLabel(r) + '</option>';
             }).join('') +
           '</select>' +
           '<div class="thumb__roles" role="group" aria-label="دور الصورة">' +
-            S.ROLES.map(function (r) {
+            (im.role === 'video' ? ['video'] : ['flat', 'model', 'flip']).map(function (r) {
               return '<button type="button" class="' + (im.role === r ? 'is-on' : '') + '" data-role-btn="' + i + '" data-role="' + r + '"' +
                 (im.role === r ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + roleLabel(r) + '</button>';
             }).join('') +
@@ -1233,8 +1234,12 @@
       return 'flip';
     }
 
-    /* phone photos are several MB: shrink in the browser instead of refusing */
+    /* phone photos are several MB: accept up to 10MB each and shrink in
+       the browser before upload; only above 10MB or a non-image is refused */
+    var MAX_IMG = 10 * 1024 * 1024;
     function shrink(file) {
+      if (file.size > MAX_IMG) return Promise.reject(new Error('الصورة أكبر من ١٠ ميجا — اختار صورة أصغر'));
+      if (file.type && file.type.indexOf('image/') !== 0) return Promise.reject(new Error('الملف ده مش صورة'));
       if (file.size <= 900 * 1024) return Promise.resolve(file);
       return new Promise(function (resolve) {
         var url = URL.createObjectURL(file), img = new Image();
@@ -1248,7 +1253,7 @@
             resolve(b ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file);
           }, 'image/jpeg', 0.82);
         };
-        img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(file.size <= 900 * 1024 ? file : null); };
         img.src = url;
       });
     }
@@ -1263,16 +1268,33 @@
       files.reduce(function (chain, f) {
         return chain.then(function () {
           return shrink(f).then(function (small) {
+            if (!small) throw new Error('المتصفح معرفش يقرا الصورة دي — جرّب JPG أو PNG');
             return S.uploadImage(small, p.id || 'new');
           }).then(function (up) {
             images.push({ src: up.src, role: nextRole(), path: up.path || null });
             done++; paintThumbs();
-          }).catch(function (err) { failed++; if (err && err.code === 'SESSION_EXPIRED') toast(err.message); });
+          }).catch(function (err) { failed++; if (err && err.message) toast(err.message); });
         });
       }, Promise.resolve()).then(function () {
         paintThumbs();
         toast(failed ? ('اتضاف ' + done + ' وفشل ' + failed + ' — جرب اللي فشل تاني')
                      : ('اتضاف ' + done + (done === 1 ? ' صورة' : ' صور') + ' — حدد دور كل صورة تحتها'));
+      });
+    });
+
+    $('#vidFile').addEventListener('change', function (e) {
+      var f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      if (f.size > 50 * 1024 * 1024) { toast('الفيديو أكبر من 50 ميجا — قصّره أو قلّل جودته شوية'); return; }
+      toast('بيترفع الفيديو…');
+      S.uploadImage(f, p.id || 'new').then(function (up) {
+        images = images.filter(function (im) { return im.role !== 'video'; });
+        images.push({ src: up.src, role: 'video', path: up.path || null });
+        paintThumbs();
+        toast('اتضاف الفيديو على الطبيعة');
+      }).catch(function (err) {
+        toast('رفع الفيديو فشل — ' + ((err && err.message) || 'جرب تاني'));
       });
     });
 

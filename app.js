@@ -1149,10 +1149,15 @@
     var stock = S.stockOf(p);
     var off = p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
     var saved = JSON.parse(localStorage.getItem('homen.saved') || '[]');
-    var shots = (S.imagesOf(p).all || []).slice(0, 4).map(function (im) { return im.src; });
+    var media = (S.imagesOf(p).all || []).slice();
+    var shots = media.filter(function (im) { return im.role !== 'video'; }).slice(0, 6).map(function (im) { return im.src; });
+    var videoSrc = S.imagesOf(p).video || '';
+    if (videoSrc) shots.push(videoSrc);
     if (!shots.length) shots = [''];
+    function isVideo(src) { return !!videoSrc && src === videoSrc; }
 
     function caption(src) {
+      if (isVideo(src)) return 'On body — video';
       if (/arabic/.test(src)) return 'Arabic calligraphy';
       if (/mask/.test(src)) return 'Mask print';
       if (/plain/.test(src)) return 'Plain — no print';
@@ -1182,7 +1187,8 @@
     host.innerHTML = [
       '<section class="pd__media">',
       '  <div class="pd__stage">',
-      '    <img id="pdMain" src="' + esc(shots[0]) + '" alt="' + esc(p.name + ' ' + p.color) + '">',
+      '    <img id="pdMain" src="' + esc(isVideo(shots[0]) ? '' : shots[0]) + '" alt="' + esc(p.name + ' ' + p.color) + '">',
+      videoSrc ? '    <video id="pdVideo" src="' + esc(videoSrc) + '" poster="' + esc(S.imagesOf(p).flat) + '" controls playsinline muted loop preload="metadata" style="display:none"></video>' : '',
       shots.length > 1 ? '    <button class="pd__nav pd__nav--prev" id="pdPrev" aria-label="Previous image"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 2L4 8l6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '',
       shots.length > 1 ? '    <button class="pd__nav pd__nav--next" id="pdNext" aria-label="Next image"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2l6 6-6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '',
       '  </div>',
@@ -1248,7 +1254,7 @@
 
       '<div class="pd-lb" id="pdLb" aria-hidden="true">',
       '  <button class="pd-lb__close" id="pdLbClose" aria-label="Close">×</button>',
-      '  <img id="pdLbImg" src="' + esc(shots[0]) + '" alt="">',
+      '  <img id="pdLbImg" src="' + esc(isVideo(shots[0]) ? '' : shots[0]) + '" alt="">',
       '</div>'
     ].join('\n');
 
@@ -1258,10 +1264,16 @@
     var capEl = q('#pdCap');
     var idxEl = q('#pdIdx');
     var lbImg = q('#pdLbImg');
+    var vid = q('#pdVideo');
     function show(i) {
       idx = (i + shots.length) % shots.length;
-      main.src = shots[idx];
-      lbImg.src = shots[idx];
+      var v = isVideo(shots[idx]);
+      main.style.display = v ? 'none' : '';
+      if (vid) {
+        vid.style.display = v ? 'block' : 'none';
+        if (v) { vid.play().catch(function () {}); } else { vid.pause(); }
+      }
+      if (!v) { main.src = shots[idx]; lbImg.src = shots[idx]; }
       capEl.textContent = caption(shots[idx]);
       idxEl.textContent = idx + 1;
       qa('[data-dot]').forEach(function (d) { d.classList.toggle('is-on', Number(d.getAttribute('data-dot')) === idx); });
@@ -1295,7 +1307,7 @@
       lb.setAttribute('aria-hidden', open ? 'false' : 'true');
       document.body.style.overflow = open ? 'hidden' : '';
     }
-    q('#pdExpand').addEventListener('click', function () { lbOpen(true); });
+    q('#pdExpand').addEventListener('click', function () { if (isVideo(shots[idx]) && vid && vid.requestFullscreen) { vid.requestFullscreen(); } else { lbOpen(true); } });
     q('#pdLbClose').addEventListener('click', function () { lbOpen(false); });
     lb.addEventListener('click', function (e) { if (e.target === lb) lbOpen(false); });
     document.addEventListener('keydown', function (e) {
