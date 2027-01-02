@@ -15,7 +15,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  // Supabase and every other cross-origin/API request always go to the network.
+  // API and every other cross-origin/API request always go to the network.
   if (url.origin !== self.location.origin) return;
   if (/\/(?:rest|auth|storage|realtime)\/v1\//.test(url.pathname)) return;
 
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const freshFirst = /\.(?:html|js|css|json|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/supabase/config.js');
+  const freshFirst = /\.(?:html|js|css|json|webmanifest)$/.test(url.pathname);
   if (freshFirst) {
     event.respondWith(fetch(request).then((response) => {
       if (response.ok) {
