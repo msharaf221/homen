@@ -366,7 +366,8 @@ export async function handle(request, env) {
     if (isImage && file.size > 10 * 1024 * 1024) return json({ status: 'rejected', reason: 'size_10mb' }, 413);
     if (isVideo && file.size > 200 * 1024 * 1024) return json({ status: 'rejected', reason: 'size_video' }, 413);
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const key = `products/${productId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const scope = form.get('scope') === 'site' ? 'site' : 'products';
+    const key = `${scope}/${productId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     await env.PRODUCT_IMAGES.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
     return json({ src: `/api/image/${key}`, path: key, storage: 'r2' });
   }
