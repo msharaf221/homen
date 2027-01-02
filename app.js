@@ -622,9 +622,6 @@
       flip ? '    <span class="card__dots" aria-hidden="true"><i></i><i></i></span>' : '',
       off ? '    <span class="card__off">' + off + '% OFF</span>' : '',
       '  </a>',
-      '  <button class="card__quick" type="button" data-quick="' + esc(p.id) + '" aria-label="Choose a size for ' + esc(p.name + ' ' + p.color) + '"' + (soldOut ? ' aria-disabled="true"' : '') + '>',
-      '    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.6"/></svg>',
-      '  </button>',
       '  <div class="card__body">',
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
       variantLabel(p) ? '    <span class="card__variant">' + esc(variantLabel(p)) + '</span>' : '',
@@ -635,6 +632,7 @@
          switched to an on-model shot and this one could not. When nothing has
          one, the single line under the toolbar carries the fact alone. */
       (modelOn() && !im.model && anyModel()) ? '    <span class="card__nomodel">No on-model photo</span>' : '',
+      '    <button class="card__add" type="button" data-quick="' + esc(p.id) + '" aria-label="Add ' + esc(p.name + ' ' + p.color) + ' to cart"' + (soldOut ? ' aria-disabled="true"' : '') + '>' + (soldOut ? 'Sold out' : 'Add to cart') + '</button>',
       '  </div>',
       '</article>'
     ].join('\n');
