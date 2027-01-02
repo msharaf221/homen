@@ -168,6 +168,21 @@ async function saveProduct(request, env) {
   return json({ status: cur ? 'ok' : 'created', row: all.find(x => x.id === p.id) });
 }
 
+async function restoreStock(env, order) {
+  for (const line of order.items || []) {
+    const prod = await env.DB.prepare('SELECT sizes FROM products WHERE id = ?').bind(line.id).first();
+    if (!prod) continue;
+    const sizes = JSON.parse(prod.sizes || '{}');
+    if (typeof sizes[line.size] === 'number') sizes[line.size] += Number(line.qty) || 0;
+    await env.DB.prepare("UPDATE products SET sizes = ?, version = version + 1, updated_at = datetime('now') WHERE id = ?")
+      .bind(JSON.stringify(sizes), line.id).run();
+  }
+}
+function r2KeyFromSrc(src) {
+  const m = String(src || '').match(/^\/api\/image\/(.+)$/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 export async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api\/?/, '');
@@ -281,13 +296,19 @@ export async function handle(request, env) {
   if (path === 'products' && method === 'POST') return saveProduct(request, env);
   if (path.startsWith('products/') && method === 'DELETE') {
     const id = decodeURIComponent(path.slice('products/'.length));
+    const imgRows = await env.DB.prepare('SELECT src FROM product_images WHERE product_id = ?').bind(id).all();
+    const prodRow = await env.DB.prepare('SELECT video_src FROM products WHERE id = ?').bind(id).first();
     await env.DB.batch([
       env.DB.prepare('DELETE FROM product_images WHERE product_id = ?').bind(id),
       env.DB.prepare('DELETE FROM products WHERE id = ?').bind(id)
     ]);
     if (env.PRODUCT_IMAGES) {
+      const keys = new Set();
+      for (const r of imgRows.results) { const k = r2KeyFromSrc(r.src); if (k) keys.add(k); }
+      const vk = prodRow && r2KeyFromSrc(prodRow.video_src); if (vk) keys.add(vk);
       const listed = await env.PRODUCT_IMAGES.list({ prefix: `products/${id}/` });
-      for (const o of listed.objects) await env.PRODUCT_IMAGES.delete(o.key);
+      for (const o of listed.objects) keys.add(o.key);
+      for (const k of keys) await env.PRODUCT_IMAGES.delete(k);
     }
     return json({ status: 'deleted', id });
   }
@@ -297,10 +318,16 @@ export async function handle(request, env) {
     const orders = state.orders || [];
     const idx = orders.findIndex(o => o.id === id);
     if (idx === -1) return json({ status: 'not_found' }, 404);
-    if (method === 'DELETE') { orders.splice(idx, 1); state.orders = orders; await putRow(env, 'shop_state', state); return json({ status: 'ok' }); }
+    if (method === 'DELETE') {
+      const gone = orders[idx];
+      orders.splice(idx, 1); state.orders = orders; await putRow(env, 'shop_state', state);
+      if (gone.status !== 'cancelled') await restoreStock(env, gone);
+      return json({ status: 'ok' });
+    }
     const patch = await request.json().catch(() => ({}));
     const cur = orders[idx];
     if (patch.status && patch.status !== cur.status) {
+      if (patch.status === 'cancelled') await restoreStock(env, cur);
       cur.status = patch.status;
       cur.history = [...(cur.history || []), { status: patch.status, at: new Date().toISOString(), note: patch.note || '' }];
     }
@@ -308,6 +335,22 @@ export async function handle(request, env) {
     state.orders = orders;
     await putRow(env, 'shop_state', state);
     return json({ status: 'ok', order: cur });
+  }
+  if (path === 'admin/cleanup-images' && method === 'POST') {
+    if (!env.PRODUCT_IMAGES) return json({ status: 'not_configured' }, 501);
+    const referenced = new Set();
+    const imgs = await env.DB.prepare('SELECT src FROM product_images').all();
+    for (const r of imgs.results) { const k = r2KeyFromSrc(r.src); if (k) referenced.add(k); }
+    const vids = await env.DB.prepare('SELECT video_src FROM products').all();
+    for (const r of vids.results) { const k = r2KeyFromSrc(r.video_src); if (k) referenced.add(k); }
+    const deleted = [];
+    let cursor;
+    do {
+      const listed = await env.PRODUCT_IMAGES.list({ prefix: 'products/', cursor });
+      for (const o of listed.objects) if (!referenced.has(o.key)) { await env.PRODUCT_IMAGES.delete(o.key); deleted.push(o.key); }
+      cursor = listed.truncated ? listed.cursor : undefined;
+    } while (cursor);
+    return json({ status: 'ok', deleted });
   }
   if (path === 'upload-image' && method === 'POST') {
     if (!env.PRODUCT_IMAGES) return json({ status: 'not_configured', reason: 'R2 binding PRODUCT_IMAGES missing' }, 501);

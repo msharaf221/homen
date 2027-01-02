@@ -421,3 +421,13 @@
 html, body { overflow-x: clip; overscroll-behavior-x: none; }
 input, select, textarea { font-size: 16px; }
 .model-center { display: flex; justify-content: center; }
+
+/* live-test fixes 2027-01-02: Arabic headings wrap, logo keeps ratio,
+   product/cart images not cropped, hero scroll not stuck */
+h1, h2, h3, .ar, [dir="rtl"] { overflow-wrap: break-word; }
+.hero--short h1, .statement h2 { max-width: 100%; }
+.head .logo, .logo__emblem { flex: none; }
+.logo__emblem { object-fit: contain; aspect-ratio: auto; }
+.pd__stage img, .pd-lb img { object-fit: contain !important; }
+.line img, .cart-line img { object-fit: contain !important; background: #e9e7e3; }
+.hero { touch-action: pan-y; }

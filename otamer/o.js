@@ -267,7 +267,7 @@
   /* ---------- views ---------- */
 
   function render() {
-    var v = (location.hash || '#overview').replace('#', '');
+    var v = (location.hash || '#overview').replace('#', ''); if (v === 'media') v = 'content';
     if (!['overview', 'orders', 'products', 'stock', 'customers', 'content', 'settings', 'backup', 'more'].includes(v)) v = 'overview';
     currentView = v;
     $$('.side a[data-nav]').forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('data-nav') === v); });
@@ -716,7 +716,7 @@
   function thumbSrc(p) {
     var s = S.imagesOf(p).flat || '';
     if (!s) return '';
-    if (s.charAt(0) === 'd') return s;
+    if (/^(data:|https?:|blob:|\/)/.test(s)) return s;
     return s.indexOf('../') === 0 ? s : '../' + s;
   }
 
