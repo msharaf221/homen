@@ -272,7 +272,7 @@
      Every product carries photos tagged flat (garment on white), model (worn)
      and flip (the second photo the card shows). Strings from older data are
      migrated on read: [0] -> flat, [1] -> flip. */
-  var ROLES = ['flat', 'model', 'flip'];
+  var ROLES = ['flat', 'model', 'flip', 'video'];
 
   function normImages(list) {
     if (!Array.isArray(list)) return [];
@@ -330,6 +330,7 @@
       flat: by('flat') || (list[0] && list[0].src) || '',
       model: by('model'),
       flip: by('flip'),
+      video: by('video'),
       all: list
     };
   }
