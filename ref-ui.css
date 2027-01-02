@@ -1870,3 +1870,20 @@ body #checkoutStage [lang="ar"] { letter-spacing: 0; }
   outline: 1px solid rgba(246, 245, 242, .6);
   outline-offset: 4px;
 }
+
+/* model switch centred in the page, not pushed to either side */
+.toolbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.toolbar__left { justify-self: start; }
+.toolbar__center { justify-self: center; display: flex; justify-content: center; }
+.toolbar__right { justify-self: end; }
+.model-center { display: flex; justify-content: center; margin: 4px 0 14px; }
+@media (max-width: 860px) {
+  .toolbar { grid-template-columns: 1fr auto 1fr; }
+  .toolbar__left .density { display: none; }
+}
+
+/* homen-refactor-2027: no sideways page drift, no iPhone focus zoom,
+   model toggle centred in the page */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+input, select, textarea { font-size: 16px; }
+.model-center { display: flex; justify-content: center; }

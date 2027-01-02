@@ -44,7 +44,7 @@ body {
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body.is-locked { overflow: hidden; }
@@ -1759,3 +1759,9 @@ body[data-page="contact"] .ed-link { color: var(--ink); }
   .split__panel:nth-child(2):hover img { transform: scale(1.32); }
   .split__title { font-size: clamp(30px, 9vw, 42px); }
 }
+
+/* homen-refactor-2027: no sideways page drift, no iPhone focus zoom,
+   model toggle centred in the page */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+input, select, textarea { font-size: 16px; }
+.model-center { display: flex; justify-content: center; }

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /otamer/
-Sitemap: https://msharaf221.github.io/homen/sitemap.xml
+Sitemap: https://homen-wear.pages.dev/sitemap.xml

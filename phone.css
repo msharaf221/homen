@@ -30,7 +30,7 @@
   }
 
   html { -webkit-text-size-adjust: 100%; }
-  html, body { max-width: 100%; overflow-x: hidden; }
+  html, body { max-width: 100%; overflow-x: clip; }
   main, .wrap, .pd, .split, .caps, .grid-products, .toolbar { min-width: 0; }
 
   /* ---------- chrome: a 48px bar with 44px targets ---------- */
@@ -415,3 +415,9 @@
   .card__sw { width: 22px; height: 22px; }
   .card__sw::before { inset: 5px; }
 }
+
+/* homen-refactor-2027: no sideways page drift, no iPhone focus zoom,
+   model toggle centred in the page */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+input, select, textarea { font-size: 16px; }
+.model-center { display: flex; justify-content: center; }

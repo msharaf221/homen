@@ -278,7 +278,7 @@
     if (!Array.isArray(list)) return [];
     return list.map(function (im, i) {
       if (typeof im === 'string') return { src: im, role: i === 0 ? 'flat' : (i === 1 ? 'flip' : 'flat') };
-      return { src: im.src || '', role: ROLES.indexOf(im.role) > -1 ? im.role : 'flat' };
+      return { src: im.src || '', role: ROLES.indexOf(im.role) > -1 ? im.role : 'flat', path: im.path || null };
     }).filter(function (im) { return !!im.src; });
   }
 
@@ -448,6 +448,13 @@
 
   function api(path, opts) {
     opts = opts || {};
+    /* an authenticated write with no real session must say so, never fall
+       back to the anon key and fail silently against RLS */
+    if (opts.auth && !accessToken) {
+      var se = new Error('انتهت جلسة الدخول — سجل دخولك تاني وبعدين احفظ');
+      se.code = 'SESSION_EXPIRED';
+      return Promise.reject(se);
+    }
     var headers = { apikey: CFG.anonKey, 'Content-Type': 'application/json' };
     headers.Authorization = 'Bearer ' + ((opts.auth && accessToken) ? accessToken : CFG.anonKey);
     if (opts.prefer) headers.Prefer = opts.prefer;
@@ -461,7 +468,7 @@
     });
   }
 
-  var PRODUCT_COLS = 'id,name,name_ar,color,color_ar,price,compare_at,category,drop_name,badge,variant,featured,visible,sizes,description,description_ar,sort,product_images(src,role,position)';
+  var PRODUCT_COLS = 'id,version,name,name_ar,color,color_ar,price,compare_at,category,drop_name,badge,variant,featured,visible,sizes,description,description_ar,sort,product_images(src,role,position)';
 
   function rowToProduct(r) {
     var imgs = (r.product_images || []).slice().sort(function (a, b) { return (a.position || 0) - (b.position || 0); });
@@ -484,7 +491,7 @@
       descAr: r.description_ar || '',
       sort: Number(r.sort) || 0,
       version: Number(r.version) || 1,
-      images: imgs.map(function (i) { return { src: i.src, role: i.role }; })
+      images: imgs.map(function (i) { return { src: i.src, role: i.role, path: i.path || null }; })
     };
   }
 
@@ -634,7 +641,14 @@
         fr.readAsDataURL(file);
       });
     }
-    return c.storage.from('product-images').upload(path, file, { contentType: file.type, upsert: false })
+    return authSession().then(function (sess) {
+      if (!sess) {
+        var se = new Error('انتهت جلسة الدخول — سجل دخولك تاني وبعدين ارفع الصور');
+        se.code = 'SESSION_EXPIRED';
+        throw se;
+      }
+      return c.storage.from('product-images').upload(path, file, { contentType: file.type || 'image/jpeg', upsert: false });
+    })
       .then(function (r) {
         if (r.error) throw r.error;
         var pub = c.storage.from('product-images').getPublicUrl(path);
@@ -837,6 +851,9 @@
           throw err;
         }
         var saved = rowToProduct(res.row);
+        /* save_product returns the product row only; the photos just written
+           are the ones in hand, so keep them instead of blanking the panel */
+        if (!saved.images.length && p.images && p.images.length) saved.images = p.images.slice();
         var i = remoteProducts.findIndex(function (x) { return x.id === saved.id; });
         if (i === -1) remoteProducts.unshift(saved); else remoteProducts[i] = saved;
         remoteError = null;
