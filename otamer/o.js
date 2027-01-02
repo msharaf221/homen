@@ -697,7 +697,7 @@
       '<a class="b b--md b--primary" href="' + wa + '" target="_blank" rel="noopener">واتساب العميل</a>',
       '<a class="b b--md b--secondary" href="tel:' + esc(o.customer.phone) + '">اتصال</a>',
       '<button class="b b--md b--secondary" type="button" id="printOrder">طباعة</button>',
-      '<button class="b b--sm b--destructive" data-del-order="' + esc(o.id) + '" style="margin-right:auto">حذف الأوردر</button>',
+      '<button type="button" class="b b--sm b--destructive" data-del-order="' + esc(o.id) + '" style="margin-right:auto">حذف الأوردر</button>',
       '</div>'
     ].join(''));
     var pr=$('#printOrder'); if(pr) pr.addEventListener('click',function(){
@@ -1884,6 +1884,37 @@
         return;
       }
 
+      var dord = t.closest('[data-del-order]');
+      if (dord) {
+        /* inline confirm: native dialog is silently blocked in some
+           PWA/embedded browsers, which made delete look dead */
+        if (!dord.getAttribute('data-armed')) {
+          dord.setAttribute('data-armed', '1');
+          dord.textContent = 'متأكد؟ دوس تاني للحذف النهائي';
+          setTimeout(function () {
+            if (document.body.contains(dord)) {
+              dord.removeAttribute('data-armed');
+              dord.textContent = 'حذف الأوردر';
+            }
+          }, 5000);
+          return;
+        }
+        var delId = dord.getAttribute('data-del-order');
+        dord.disabled = true;
+        dord.textContent = 'بيتحذف…';
+        Promise.resolve(S.deleteOrder(delId)).then(function () {
+          closeDrawer();
+          render();
+          toast('اتحذف الأوردر');
+        }).catch(function (err) {
+          dord.disabled = false;
+          dord.removeAttribute('data-armed');
+          dord.textContent = 'حذف الأوردر';
+          toast('حذف الأوردر فشل — ' + ((err && err.message) || 'جرب تاني'));
+        });
+        return;
+      }
+
       var od = t.closest('[data-order]');
       if (od) { orderDetail(od.getAttribute('data-order')); return; }
 
@@ -1895,22 +1926,6 @@
         return;
       }
 
-      var dord = t.closest('[data-del-order]');
-      if (dord) {
-        if (confirm('تحذف الأوردر نهائي؟')) {
-          var delId = dord.getAttribute('data-del-order');
-          dord.disabled = true;
-          Promise.resolve(S.deleteOrder(delId)).then(function () {
-            closeDrawer();
-            render();
-            toast('اتحذف');
-          }).catch(function (err) {
-            render();
-            toast('الحذف فشل — ' + ((err && err.message) || 'جرب تاني'));
-          });
-        }
-        return;
-      }
     });
 
     document.addEventListener('keydown', function (e) {
