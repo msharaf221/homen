@@ -854,23 +854,39 @@
       });
     }
     Object.assign(o, patch);
-    save(d);
+    /* local write only: save() would also POST /admin/state concurrently,
+       and that whole-row write could resurrect the pre-patch order */
+    memoryFallback = d; write(d);
     if (remote() && signedIn) {
-      api('/orders/' + encodeURIComponent(id), { method: 'PATCH', auth: true, body: patch || {} })
-        .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر تحديث الأوردر في قاعدة البيانات', e); });
+      return api('/orders/' + encodeURIComponent(id), { method: 'PATCH', auth: true, body: patch || {} })
+        .then(function () { return o; })
+        .catch(function (e) { remoteError = e; return refresh().then(function () { throw e; }); });
     }
-    return o;
+    return Promise.resolve(o);
   }
 
   function deleteOrder(id) {
     var d = data();
     d.orders = d.orders.filter(function (o) { return o.id !== id; });
-    save(d);
+    /* local write only, then await the server: save() here fired a
+       concurrent POST /admin/state whose whole-row shop_state write
+       raced the DELETE and brought the order back on reload */
+    memoryFallback = d; write(d);
     if (remote() && signedIn) {
-      api('/orders/' + encodeURIComponent(id), { method: 'DELETE', auth: true })
-        .catch(function (e) { remoteError = e; console.error('HOMEN: تعذر حذف الأوردر من قاعدة البيانات', e); });
+      return api('/orders/' + encodeURIComponent(id), { method: 'DELETE', auth: true })
+        .then(function () { return d.orders; })
+        .catch(function (e) {
+          if (e.status === 404) return d.orders; /* already gone server-side */
+          remoteError = e;
+          return refresh().then(function () { throw e; });
+        });
     }
-    return d.orders;
+    return Promise.resolve(d.orders);
+  }
+
+  function cleanupImages() {
+    if (!remote() || !signedIn) return Promise.reject(new Error('سجل دخولك الأول'));
+    return api('/admin/cleanup-images', { method: 'POST', body: {} });
   }
 
   function stats() {
@@ -1020,6 +1036,7 @@
     uploadImage: uploadImage,
     updateOrder: updateOrder,
     deleteOrder: deleteOrder,
+    cleanupImages: cleanupImages,
     stats: stats,
     salesByDay: salesByDay,
     waNumber: waNumber,

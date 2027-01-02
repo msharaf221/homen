@@ -1,4 +1,4 @@
-const CACHE = 'homen-pwa-v1';
+const CACHE = 'homen-pwa-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './pwa.js', './favicon.png', './emblem-380.png'];
 
 self.addEventListener('install', (event) => {
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
 
   const freshFirst = /\.(?:html|js|css|json|webmanifest)$/.test(url.pathname);
   if (freshFirst) {
-    event.respondWith(fetch(request).then((response) => {
+    event.respondWith(fetch(request, { cache: 'no-cache' }).then((response) => {
       if (response.ok) {
         const copy = response.clone();
         caches.open(CACHE).then((cache) => cache.put(request, copy));
