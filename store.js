@@ -107,7 +107,32 @@
       lookbookArabic: 'بعيد عن الأنظار',
       contactTitle: 'ORDER ON WHATSAPP',
       contactArabic: 'اطلب على واتساب',
-      footerNote: 'More than brand™ — Cairo, Egypt'
+      footerNote: 'More than brand™ — Cairo, Egypt',
+      splitHoodiesKick: 'Cut once, never restocked',
+      splitHoodiesTitle: 'Hoodies',
+      splitSetsKick: 'Winter // 27',
+      splitSetsTitle: 'Sets',
+      tileHoodiesTitle: 'Hoodies',
+      tileHoodiesSub: 'Cut once, never restocked',
+      tileSetsTitle: 'Sets',
+      tileSetsSub: 'Wide leg, heavy fleece',
+      tileAllTitle: 'All pieces',
+      tileAllSub: 'Winter // 27',
+      storyKicker: 'Our story — made in Egypt',
+      storyArabic: 'قصتنا — الحياة لمن يجرؤ',
+      images: {
+        logo: 'emblem-380.png',
+        hero: 'hero-keffiyeh-portrait.jpg',
+        splitHoodies: 'hero-desert.webp',
+        splitSets: 'look-window.webp',
+        tileHoodies: 'hero-desert.webp',
+        tileSets: 'look-window.webp',
+        tileAll: 'hero-keffiyeh-900.webp',
+        storyHero: 'look-window.webp',
+        storyTruck: 'hero-truck.webp',
+        storyFull: 'hero-keffiyeh-900.webp',
+        monogram: 'logo-mark-white.png'
+      }
     },
     products: [
       {
@@ -445,7 +470,10 @@
     remoteProducts = res.products || [];
     var d = data();
     if (res.settings) d.settings = Object.assign({}, d.settings, res.settings);
-    if (res.content && Object.keys(res.content).length) d.content = res.content;
+    if (res.content && Object.keys(res.content).length) {
+      d.content = Object.assign({}, clone(SEED.content), res.content);
+      d.content.images = Object.assign({}, clone(SEED.content.images), res.content.images || {});
+    }
     if (isAdmin) {
       if (res.orders) d.orders = res.orders;
       if (res.customers) d.customers = res.customers;
@@ -487,7 +515,7 @@
   }
   function liveState() { return { dropped: false, active: !!pollTimer }; }
 
-  function uploadImage(file, productId) {
+  function uploadImage(file, productId, scope) {
     if (!configured()) {
       return new Promise(function (res, rej) {
         var fr = new FileReader();
@@ -499,6 +527,7 @@
     var fd = new FormData();
     fd.append('file', file);
     fd.append('productId', productId || 'unassigned');
+    if (scope) fd.append('scope', scope);
     return fetch('/api/upload-image', { method: 'POST', body: fd, credentials: 'same-origin' })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (body) {

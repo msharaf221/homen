@@ -31,7 +31,7 @@
 <header class="head" id="siteHead">
   <div class="head__in">
     <a class="logo" href="index.html" aria-label="HOMEN home">
-      <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
+      <picture><source type="image/webp" srcset="emblem-380.webp"><img class="logo__emblem" data-img-key="logo" src="emblem-380.png" alt="HOMEN" width="180" height="64"></picture>
     </a>
     <span class="head__tag mono">Winter // 27</span>
     <nav class="head__nav">
@@ -57,12 +57,12 @@
 
 <main>
   <section class="hero hero--short hero--about">
-    <div class="hero__media" data-img="look-window.webp"></div>
+    <div class="hero__media" data-img="look-window.webp" data-img-key="storyHero"></div>
     <div class="hero__veil"></div>
     <div class="hero__in">
-      <div class="hero__kicker mono">Our story &mdash; made in Egypt</div>
-      <h1>A BRAND WITH A MISSION</h1>
-      <div class="hero__ar" lang="ar" dir="rtl">قصتنا — الحياة لمن يجرؤ</div>
+      <div class="hero__kicker mono" data-content="storyKicker">Our story — made in Egypt</div>
+      <h1 data-content="aboutTitle">A BRAND WITH A MISSION</h1>
+      <div class="hero__ar" lang="ar" dir="rtl" data-content="storyArabic">قصتنا — الحياة لمن يجرؤ</div>
     </div>
   </section>
 
@@ -75,20 +75,20 @@
           <p>HOMEN started as "<span class="ar-inline" lang="ar" dir="rtl">مُجتمعنا</span>" — our community — before it was a label. A group of people who wanted clothes that said something in Arabic without shouting it, cut heavy, worn quiet.</p>
           <p>Every drop is small, numbered and cut once. When a piece is gone it does not come back. That is not marketing; it is how we keep the quality and the people in the same room.</p>
         </div>
-        <div class="statement__media"><img src="hero-truck.webp" alt="HOMEN"></div>
+        <div class="statement__media"><img data-img-key="storyTruck" src="hero-truck.webp" alt="HOMEN"></div>
       </div>
     </div>
   </section>
 
   <section class="ed-full">
-    <img src="hero-keffiyeh-900.webp" alt="HOMEN winter 27">
+    <img data-img-key="storyFull" src="hero-keffiyeh-900.webp" alt="HOMEN winter 27">
     <div class="ed-full__cap mono">Winter // 27 &mdash; cut once, never restocked</div>
   </section>
 
   <section class="section">
     <div class="wrap">
       <div class="statement statement--flip">
-        <div class="statement__media reveal"><img src="hero-truck.webp" alt="HOMEN off the radar"></div>
+        <div class="statement__media reveal"><img data-img-key="storyTruck" src="hero-truck.webp" alt="HOMEN off the radar"></div>
         <div class="statement__text reveal">
           <div class="mono" style="color:var(--mute);margin-bottom:14px">// 02 — The mission</div>
           <h2>Off the radar, on the mission</h2>
@@ -125,7 +125,7 @@
 
   <section class="section monogram-band">
     <div class="wrap">
-      <picture><source type="image/webp" srcset="logo-mark-white.webp"><img class="monogram" src="logo-mark-white.png" alt="HOMEN monogram" width="180" height="186"></picture>
+      <picture><source type="image/webp" srcset="logo-mark-white.webp"><img class="monogram" data-img-key="monogram" src="logo-mark-white.png" alt="HOMEN monogram" width="180" height="186"></picture>
       <div class="monogram-band__line mono">More than brand™</div>
     </div>
   </section>

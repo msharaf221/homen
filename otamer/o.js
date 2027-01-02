@@ -1502,22 +1502,63 @@
 
   function viewContent() {
     var c = S.data().content;
+    c.images = c.images || {};
     var fields = [
       ['heroKicker', 'سطر فوق العنوان في الهيرو'],
       ['heroTitle', 'عنوان الهيرو'],
       ['heroArabic', 'العربي تحت العنوان'],
       ['heroSub', 'الوصف تحت الهيرو'],
+      ['splitHoodiesKick', 'سطر قسم الهوديز تحت الهيرو'],
+      ['splitHoodiesTitle', 'كلمة قسم الهوديز تحت الهيرو'],
+      ['splitSetsKick', 'سطر قسم السيتس تحت الهيرو'],
+      ['splitSetsTitle', 'كلمة قسم السيتس تحت الهيرو'],
+      ['tileHoodiesTitle', 'اسم قسم Hoodies في اللانشز'],
+      ['tileHoodiesSub', 'سطر قسم Hoodies في اللانشز'],
+      ['tileSetsTitle', 'اسم قسم Sets في اللانشز'],
+      ['tileSetsSub', 'سطر قسم Sets في اللانشز'],
+      ['tileAllTitle', 'اسم قسم All pieces في اللانشز'],
+      ['tileAllSub', 'سطر قسم All pieces في اللانشز'],
+      ['storyKicker', 'سطر فوق عنوان صفحة الستوري'],
+      ['aboutTitle', 'عنوان صفحة الستوري'],
+      ['storyArabic', 'العربي تحت عنوان الستوري'],
       ['dropTitle', 'عنوان الدرُوب'],
       ['dropArabic', 'الدرُوب بالعربي'],
       ['lookbookTitle', 'عنوان اللوك بوك'],
       ['lookbookArabic', 'اللوك بوك بالعربي'],
-      ['aboutTitle', 'عنوان البراند'],
       ['aboutArabic', 'البراند بالعربي'],
       ['contactTitle', 'عنوان التواصل'],
       ['contactArabic', 'التواصل بالعربي'],
       ['footerNote', 'سطر الفوتر']
     ];
+    var slots = [
+      ['logo', 'اللوجو اللي فوق'],
+      ['hero', 'صورة الهيرو'],
+      ['splitHoodies', 'صورة قسم الهوديز تحت الهيرو'],
+      ['splitSets', 'صورة قسم السيتس تحت الهيرو'],
+      ['tileHoodies', 'صورة Hoodies في اللانشز'],
+      ['tileSets', 'صورة Sets في اللانشز'],
+      ['tileAll', 'صورة All pieces في اللانشز'],
+      ['storyHero', 'صورة هيرو صفحة الستوري'],
+      ['storyTruck', 'صور الستوري الجانبية'],
+      ['storyFull', 'صورة الستوري العريضة'],
+      ['monogram', 'المونوغرام آخر صفحة الستوري']
+    ];
+    function slotSrc(key) {
+      var s = c.images[key] || '';
+      return /^(data:|https?:|blob:|\/)/.test(s) ? s : '../' + s;
+    }
     $('#view').innerHTML = [
+      '<div class="panel"><div class="panel__head"><h3>صور الموقع</h3></div>',
+      '<p style="font-size:13px;color:#6f6d68;margin:0 0 14px">اختار صورة من جهازك، شوفها في المعاينة، وبعدين احفظ — هتظهر على الموقع على طول. الصورة الحالية تفضل زي ما هي لحد ما تغيرها.</p>',
+      '<div class="site-imgs">',
+      slots.map(function (sl) {
+        return '<div class="site-img"><label>' + sl[1] + '</label>' +
+          '<img data-slot-img="' + sl[0] + '" src="' + esc(slotSrc(sl[0])) + '" alt="">' +
+          '<input type="file" accept="image/*" data-slot-file="' + sl[0] + '">' +
+          '<button class="b b--md b--secondary" type="button" data-slot-reset="' + sl[0] + '">رجّع الأصلية</button></div>';
+      }).join(''),
+      '</div>',
+      '<div class="sheet-actions"><button class="b b--md b--primary" id="saveSiteImages" type="button">حفظ الصور</button></div></div>',
       '<div class="panel"><div class="panel__head"><h3>نصوص الموقع</h3><button class="b b--md b--primary" id="saveContent">حفظ</button></div>',
       '<form id="contentForm" class="form-grid">',
       fields.map(function (f) {
@@ -1527,6 +1568,81 @@
       '<div class="f f--full"><label>نص البراند (الفقرة الطويلة)</label><textarea name="aboutBody" style="min-height:120px">' + esc(c.aboutBody || '') + '</textarea></div>',
       '</form></div>'
     ].join('');
+
+    var pending = {};
+    var DEFAULTS = {
+      logo: 'emblem-380.png', hero: 'hero-keffiyeh-portrait.jpg',
+      splitHoodies: 'hero-desert.webp', splitSets: 'look-window.webp',
+      tileHoodies: 'hero-desert.webp', tileSets: 'look-window.webp',
+      tileAll: 'hero-keffiyeh-900.webp', storyHero: 'look-window.webp',
+      storyTruck: 'hero-truck.webp', storyFull: 'hero-keffiyeh-900.webp',
+      monogram: 'logo-mark-white.png'
+    };
+    $$('[data-slot-file]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var f = inp.files && inp.files[0];
+        if (!f) return;
+        if (f.size > 10 * 1024 * 1024) { toast('الصورة أكبر من ١٠ ميجا — اختار صورة أصغر'); inp.value = ''; return; }
+        if (f.type && f.type.indexOf('image/') !== 0) { toast('الملف ده مش صورة'); inp.value = ''; return; }
+        var key = inp.getAttribute('data-slot-file');
+        pending[key] = f;
+        var img = $('[data-slot-img="' + key + '"]');
+        if (img) img.src = URL.createObjectURL(f);
+        toast('دي معاينة — دوس «حفظ الصور» عشان تظهر على الموقع');
+      });
+    });
+    $$('[data-slot-reset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-slot-reset');
+        pending[key] = DEFAULTS[key];
+        var img = $('[data-slot-img="' + key + '"]');
+        if (img) img.src = '../' + DEFAULTS[key];
+        toast('هترجع للأصلية لما تدوس «حفظ الصور»');
+      });
+    });
+    $('#saveSiteImages').addEventListener('click', function () {
+      var keys = Object.keys(pending);
+      if (!keys.length) { toast('مفيش صور جديدة — اختار صورة الأول'); return; }
+      var btn = $('#saveSiteImages');
+      busyBtn(btn, true, 'بيتحفظ…', 'حفظ الصور');
+      function shrinkSite(file, key) {
+        if (key === 'logo' || key === 'monogram' || file.size <= 900 * 1024) return Promise.resolve(file);
+        return new Promise(function (resolve) {
+          var url = URL.createObjectURL(file), img = new Image();
+          img.onload = function () {
+            URL.revokeObjectURL(url);
+            var scale = Math.min(1, 1920 / Math.max(img.width, img.height));
+            var cv = document.createElement('canvas');
+            cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            cv.toBlob(function (b) {
+              resolve(b ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file);
+            }, 'image/jpeg', 0.85);
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+          img.src = url;
+        });
+      }
+      keys.reduce(function (chain, key) {
+        return chain.then(function () {
+          var v = pending[key];
+          if (typeof v === 'string') { c.images[key] = v; return; }
+          return shrinkSite(v, key).then(function (small) {
+            return S.uploadImage(small, key, 'site');
+          }).then(function (up) { c.images[key] = up.src; });
+        });
+      }, Promise.resolve()).then(function () {
+        var d = S.data();
+        d.content.images = c.images;
+        S.save(d);
+        pending = {};
+        busyBtn(btn, false, 'بيتحفظ…', 'حفظ الصور');
+        toast('اتحفظت الصور — ظهرت على الموقع');
+      }).catch(function (err) {
+        busyBtn(btn, false, 'بيتحفظ…', 'حفظ الصور');
+        toast('حفظ الصور فشل — ' + ((err && err.message) || 'جرب تاني'));
+      });
+    });
 
     $('#saveContent').addEventListener('click', function () {
       var fd = new FormData($('#contentForm'));

@@ -623,7 +623,7 @@
       off ? '    <span class="card__off">' + off + '% OFF</span>' : '',
       '  </a>',
       '  <button class="card__quick" type="button" data-quick="' + esc(p.id) + '" aria-label="Choose a size for ' + esc(p.name + ' ' + p.color) + '"' + (soldOut ? ' aria-disabled="true"' : '') + '>',
-      '    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
+      '    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.6"/></svg>',
       '  </button>',
       '  <div class="card__body">',
       '    <a class="card__name" href="' + href + '">' + esc(p.name) + '</a>',
@@ -925,6 +925,19 @@
         if (key === 'whatsappDisplay' && el.tagName === 'A') {
           el.href = socialUrl(s.whatsappLink) || ('https://wa.me/' + S.waNumber());
         }
+      }
+    });
+
+    var imgs = c.images || {};
+    qa('[data-img-key]').forEach(function (el) {
+      var src = imgs[el.getAttribute('data-img-key')];
+      if (!src) return;
+      if (el.tagName === 'IMG') {
+        el.src = src;
+        var pic = el.closest('picture');
+        if (pic) qa('source', pic).forEach(function (so) { so.remove(); });
+      } else {
+        el.style.backgroundImage = 'url("' + src + '")';
       }
     });
 
