@@ -1234,3 +1234,9 @@ body{background:#f1f1f1;font-size:14px}
 .vfunnel{display:grid;gap:12px}.vfunnel__row{display:grid;grid-template-columns:90px 1fr 34px;gap:10px;align-items:center}
 .vnote{color:#666;line-height:1.8}.vlinks{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:767px){.vanalytics{padding:16px!important;border-radius:16px!important}.vanalytics__head{flex-direction:column}.vanalytics h3{font-size:22px}.vanalytics .vkpi{padding:13px}.vanalytics .vkpi b{font-size:22px}.vfunnel__row{grid-template-columns:76px 1fr 28px}}
+
+/* homen-refactor-2027: no sideways page drift, no iPhone focus zoom,
+   model toggle centred in the page */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+input, select, textarea { font-size: 16px; }
+.model-center { display: flex; justify-content: center; }
