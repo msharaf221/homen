@@ -1641,6 +1641,7 @@
       '    <button class="b b--md b--primary" id="dbSave" type="button">حفظ</button>',
       '    <button class="b b--md b--secondary" id="dbTest" type="button">اختبار الاتصال</button>',
       '    <button class="b b--md b--secondary" id="dbPush" type="button">ارفع بيانات الجهاز</button>',
+      '    <button class="b b--md b--secondary" id="dbCleanup" type="button">تنضيف الصور اليتيمة</button>',
       '  </div>',
       '</div>',
       '<p id="dbLine" style="font-size:13px;margin:8px 0 0;color:#6f6d68">' + dbLineText() + '</p>',
@@ -1649,6 +1650,17 @@
       '<p style="font-size:13px;color:#6f6d68;margin-top:0">إرجاع المتجر لحالته الأولى: المنتجات والأوردرات والعملاء هيتمسحوا ويرجعوا بيانات البداية.</p>',
       '<button class="b b--sm b--destructive" id="resetStore">مسح كل البيانات وإرجاع البداية</button></div>'
     ].join('');
+
+    var cleanupBtn = $('#dbCleanup');
+    if (cleanupBtn) cleanupBtn.addEventListener('click', function () {
+      cleanupBtn.disabled = true;
+      Promise.resolve(S.cleanupImages()).then(function (res) {
+        var n = (res && res.deleted && res.deleted.length) || 0;
+        toast(n ? ('اتنضفت ' + n + ' صورة يتيمة') : 'مفيش صور يتيمة');
+      }).catch(function (err) {
+        toast('التنضيف فشل — ' + ((err && err.message) || 'جرب تاني'));
+      }).then(function () { cleanupBtn.disabled = false; });
+    });
 
     $('#saveSettings').addEventListener('click', function () {
       var fd = new FormData($('#settingsForm'));
@@ -1886,10 +1898,16 @@
       var dord = t.closest('[data-del-order]');
       if (dord) {
         if (confirm('تحذف الأوردر نهائي؟')) {
-          S.deleteOrder(dord.getAttribute('data-del-order'));
-          closeDrawer();
-          render();
-          toast('اتحذف');
+          var delId = dord.getAttribute('data-del-order');
+          dord.disabled = true;
+          Promise.resolve(S.deleteOrder(delId)).then(function () {
+            closeDrawer();
+            render();
+            toast('اتحذف');
+          }).catch(function (err) {
+            render();
+            toast('الحذف فشل — ' + ((err && err.message) || 'جرب تاني'));
+          });
         }
         return;
       }

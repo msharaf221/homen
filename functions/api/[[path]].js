@@ -287,10 +287,12 @@ export async function handle(request, env) {
     const pubSettings = {}; const privSettings = {};
     for (const [k, v] of Object.entries(settings)) (PUBLIC_SETTING_KEYS.includes(k) ? pubSettings : privSettings)[k] = v;
     await putRow(env, 'shop_public', { settings: pubSettings, content: body.content || {} });
-    const state = await getRow(env, 'shop_state');
-    state.settings = privSettings;
-    if (Array.isArray(body.customers)) state.customers = body.customers;
-    await putRow(env, 'shop_state', state); /* orders untouched: a panel save can never drop an order */
+    /* atomic json_set on settings/customers only: a whole-row read-modify-write
+       here raced order DELETE/PATCH and resurrected deleted orders */
+    await env.DB.prepare(`INSERT INTO shop_state (id, data) VALUES ('default', json_object('settings', json(?), 'customers', json(?), 'orders', json('[]')))
+      ON CONFLICT(id) DO UPDATE SET data = json_set(data, '$.settings', json(?), '$.customers', json(?)), updated_at = datetime('now')`)
+      .bind(JSON.stringify(privSettings), JSON.stringify(Array.isArray(body.customers) ? body.customers : []),
+            JSON.stringify(privSettings), JSON.stringify(Array.isArray(body.customers) ? body.customers : [])).run();
     return json({ status: 'ok' });
   }
   if (path === 'products' && method === 'POST') return saveProduct(request, env);
